@@ -1,0 +1,34 @@
+name: Refresh Bun lockfile and verify build
+
+on:
+  push:
+    branches:
+      - fix/netlify-tanstack-start
+
+permissions:
+  contents: write
+
+jobs:
+  install-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/netlify-tanstack-start
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Resolve dependencies and refresh lockfile
+        run: bun install
+      - name: Commit refreshed lockfile
+        run: |
+          if ! git diff --quiet -- bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add bun.lock
+            git commit -m "chore: refresh Bun lockfile for Netlify adapter"
+            git push origin HEAD:fix/netlify-tanstack-start
+          fi
+      - name: Verify production build
+        run: bun run build
