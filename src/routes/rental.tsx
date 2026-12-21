@@ -1,0 +1,181 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { MapPin, ShieldCheck, Wrench, X } from "lucide-react";
+import { toast } from "sonner";
+import { catalogQuery } from "@/lib/queries";
+import { formatMRU, toIso } from "@/lib/format";
+import { supabase } from "@/integrations/supabase/client";
+import { PageHeader } from "@/components/PageHeader";
+import { EmptyState } from "@/components/EmptyState";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+export const Route = createFileRoute("/rental")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery("", "rental")),
+  head: () => ({
+    meta: [
+      { title: "تأجير المعدات والأدوات | TIMINIT" },
+      {
+        name: "description",
+        content: "استأجر معدات البناء والزراعة والأدوات المهنية في موريتانيا بمواعيد وأسعار واضحة.",
+      },
+      { property: "og:title", content: "TIMINIT Rental" },
+      { property: "og:description", content: "معدات وأدوات للتأجير عند الحاجة." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: RentalPage,
+});
+function RentalPage() {
+  const { data } = useSuspenseQuery(catalogQuery("", "rental"));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const item = data.rentals.find((x) => x.id === selected);
+  async function book(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected) return;
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      navigate({ to: "/auth", search: { redirect: "/rental" } });
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.rpc("book_rental", {
+      p_item_id: selected,
+      p_starts_at: toIso(start),
+      p_ends_at: toIso(end),
+    });
+    setLoading(false);
+    if (error) {
+      toast.error(
+        error.message.includes("no_overlapping")
+          ? "المعدة محجوزة في هذه الفترة"
+          : "تعذر الحجز، تحقق من الفترة وحاول مجدداً",
+      );
+      return;
+    }
+    toast.success("تم تسجيل حجز التأجير");
+    navigate({ to: "/account" });
+  }
+  return (
+    <>
+      <PageHeader
+        eyebrow="TIMINIT RENTAL"
+        title="المعدة المناسبة، دون شرائها"
+        description="أدوات ومعدات للأعمال والمناسبات والمشاريع، بحجز زمني يمنع تضارب الفترات."
+        icon={Wrench}
+      />
+      <div className="section-shell py-8">
+        {data.rentals.length === 0 ? (
+          <EmptyState
+            icon={Wrench}
+            title="لا توجد معدات متاحة حالياً"
+            description="انشر معداتك الحقيقية بسعر اليوم والضمان المطلوب، وستظهر هنا للحجز."
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.rentals.map((rental) => (
+              <article key={rental.id} className="surface-card rounded-2xl p-5">
+                <div className="flex items-center justify-between">
+                  <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
+                    <Wrench />
+                  </span>
+                  {Number(rental.deposit_mru) > 0 && (
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <ShieldCheck className="size-4" />
+                      ضمان: {formatMRU(rental.deposit_mru)}
+                    </span>
+                  )}
+                </div>
+                <h2 className="mt-4 text-lg font-bold">{rental.name}</h2>
+                <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                  {rental.description || "معدة متاحة للتأجير من نشاط مسجل على TIMINIT."}
+                </p>
+                <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
+                  <MapPin className="size-4" />
+                  {rental.businesses?.name} · {rental.city}
+                </p>
+                <div className="mt-5 flex items-center justify-between">
+                  <div>
+                    <strong className="text-primary">{formatMRU(rental.price_per_day_mru)}</strong>
+                    <span className="text-xs text-muted-foreground"> / يوم</span>
+                  </div>
+                  <Button size="sm" onClick={() => setSelected(rental.id)}>
+                    احجز المعدة
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+      {item && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-end bg-foreground/45 sm:place-items-center sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelected(null);
+          }}
+        >
+          <form
+            onSubmit={book}
+            className="w-full max-w-lg rounded-t-3xl bg-card p-6 sm:rounded-3xl"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="flex justify-between">
+              <div>
+                <p className="text-xs font-bold text-primary">فترة التأجير</p>
+                <h2 className="mt-1 text-xl font-extrabold">{item.name}</h2>
+              </div>
+              <button type="button" onClick={() => setSelected(null)} aria-label="إغلاق">
+                <X />
+              </button>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="rental-start">بداية التأجير</Label>
+                <Input
+                  id="rental-start"
+                  type="datetime-local"
+                  required
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                  min={new Date(Date.now() + 3600000).toISOString().slice(0, 16)}
+                  className="mt-2"
+                />
+              </div>
+              <div>
+                <Label htmlFor="rental-end">نهاية التأجير</Label>
+                <Input
+                  id="rental-end"
+                  type="datetime-local"
+                  required
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                  min={start || undefined}
+                  className="mt-2"
+                />
+              </div>
+            </div>
+            <div className="mt-5 rounded-xl bg-muted p-4 text-sm">
+              السعر اليومي:{" "}
+              <strong className="text-primary">{formatMRU(item.price_per_day_mru)}</strong>
+              <p className="mt-1 text-xs text-muted-foreground">
+                يحتسب النظام المدة الفعلية، وأي يوم بدأ يُحتسب يوماً كاملاً.
+              </p>
+            </div>
+            <Button disabled={loading} className="mt-5 h-11 w-full">
+              {loading ? "جارٍ التحقق من التوفر..." : "تأكيد حجز التأجير"}
+            </Button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
