@@ -30,5 +30,11 @@ jobs:
             git commit -m "chore: refresh Bun lockfile for Netlify adapter"
             git push origin HEAD:fix/netlify-tanstack-start
           fi
-      - name: Verify production build
-        run: bun run build
+      - name: Verify production build and Netlify output
+        run: |
+          bun run build
+          echo '--- Build output directories ---'
+          find dist -maxdepth 3 -type d -print 2>/dev/null || true
+          echo '--- Root entries ---'
+          ls -la
+          test -d dist/client || { echo 'ERROR: dist/client was not generated'; exit 1; }
