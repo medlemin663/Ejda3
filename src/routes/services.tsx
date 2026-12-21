@@ -1,0 +1,179 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { CalendarCheck2, Clock3, MapPin, X } from "lucide-react";
+import { toast } from "sonner";
+import { catalogQuery } from "@/lib/queries";
+import { formatMRU, toIso } from "@/lib/format";
+import { supabase } from "@/integrations/supabase/client";
+import { PageHeader } from "@/components/PageHeader";
+import { EmptyState } from "@/components/EmptyState";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+
+export const Route = createFileRoute("/services")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery("", "services")),
+  head: () => ({
+    meta: [
+      { title: "الخدمات والمواعيد | TIMINIT" },
+      {
+        name: "description",
+        content: "احجز خدمات مهنية وحرفية ومنزلية في موريتانيا بمواعيد واضحة ودون حجز مزدوج.",
+      },
+      { property: "og:title", content: "TIMINIT Services" },
+      { property: "og:description", content: "اختر خدمتك وموعدك من مقدمي خدمات محليين." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: ServicesPage,
+});
+
+function ServicesPage() {
+  const { data } = useSuspenseQuery(catalogQuery("", "services"));
+  const [selected, setSelected] = useState<string | null>(null);
+  const [date, setDate] = useState("");
+  const [notes, setNotes] = useState("");
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const service = data.services.find((item) => item.id === selected);
+  async function book(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selected) return;
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) {
+      navigate({ to: "/auth", search: { redirect: "/services" } });
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.rpc("book_appointment", {
+      p_service_id: selected,
+      p_starts_at: toIso(date),
+      p_notes: notes,
+    });
+    setLoading(false);
+    if (error) {
+      toast.error(
+        error.message.includes("no_overlapping")
+          ? "هذا الموعد محجوز، اختر وقتاً آخر"
+          : "تعذر حجز الموعد، تحقق من الوقت وحاول مجدداً",
+      );
+      return;
+    }
+    toast.success("تم تسجيل حجزك بنجاح");
+    setSelected(null);
+    setDate("");
+    setNotes("");
+    queryClient.invalidateQueries({ queryKey: ["account"] });
+    navigate({ to: "/account" });
+  }
+  return (
+    <>
+      <PageHeader
+        eyebrow="TIMINIT SERVICES"
+        title="خبرتك المطلوبة، في موعدك"
+        description="خدمات مهنية وحرفية ومنزلية، بسعر ومدة واضحين وحجز يمنع تضارب المواعيد."
+        icon={CalendarCheck2}
+      />
+      <div className="section-shell py-8">
+        {data.services.length === 0 ? (
+          <EmptyState
+            icon={CalendarCheck2}
+            title="لا توجد خدمات منشورة بعد"
+            description="أضف خدمتك الحقيقية وحدد سعرها ومدتها ومدينتك لتظهر هنا ويمكن حجزها."
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.services.map((item) => (
+              <article key={item.id} className="surface-card flex flex-col rounded-2xl p-5">
+                <div className="flex items-center justify-between">
+                  <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
+                    <CalendarCheck2 />
+                  </span>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <Clock3 className="size-4" />
+                    {item.duration_minutes} دقيقة
+                  </span>
+                </div>
+                <h2 className="mt-4 text-lg font-bold">{item.name}</h2>
+                <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                  {item.description || "خدمة مقدمة عبر صفحة نشاط مسجلة على TIMINIT."}
+                </p>
+                <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
+                  <MapPin className="size-4" />
+                  {item.businesses?.name} · {item.city}
+                </p>
+                <div className="mt-5 flex items-center justify-between">
+                  <strong className="text-primary">{formatMRU(item.price_mru)}</strong>
+                  <Button size="sm" onClick={() => setSelected(item.id)}>
+                    احجز موعداً
+                  </Button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+      {service && (
+        <div
+          className="fixed inset-0 z-50 grid place-items-end bg-foreground/45 p-0 sm:place-items-center sm:p-4"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelected(null);
+          }}
+        >
+          <form
+            onSubmit={book}
+            className="w-full max-w-lg rounded-t-3xl bg-card p-6 shadow-2xl sm:rounded-3xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`حجز ${service.name}`}
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="text-xs font-bold text-primary">حجز موعد</p>
+                <h2 className="mt-1 text-xl font-extrabold">{service.name}</h2>
+              </div>
+              <button type="button" onClick={() => setSelected(null)} aria-label="إغلاق">
+                <X />
+              </button>
+            </div>
+            <div className="mt-5">
+              <Label htmlFor="appointment-date">التاريخ والوقت</Label>
+              <Input
+                id="appointment-date"
+                type="datetime-local"
+                required
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                min={new Date(Date.now() + 3600000).toISOString().slice(0, 16)}
+                className="mt-2 h-11"
+              />
+            </div>
+            <div className="mt-4">
+              <Label htmlFor="appointment-notes">تفاصيل الخدمة</Label>
+              <Textarea
+                id="appointment-notes"
+                maxLength={1000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className="mt-2"
+                placeholder="اشرح لمقدم الخدمة ما تحتاجه..."
+              />
+            </div>
+            <div className="mt-5 flex items-center justify-between rounded-xl bg-muted p-4">
+              <span className="text-sm">سعر الخدمة</span>
+              <strong className="text-primary">{formatMRU(service.price_mru)}</strong>
+            </div>
+            <Button disabled={loading} className="mt-5 h-11 w-full">
+              {loading ? "جارٍ التحقق من الموعد..." : "تأكيد الحجز"}
+            </Button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

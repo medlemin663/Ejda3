@@ -1,0 +1,411 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { z } from "zod";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  Phone,
+  ShieldCheck,
+} from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+export const Route = createFileRoute("/auth")({
+  validateSearch: z.object({
+    redirect: z.string().startsWith("/").optional().catch("/account"),
+    ref: z.string().max(20).optional(),
+  }),
+  head: () => ({
+    meta: [
+      { title: "الدخول أو إنشاء حساب | TIMINIT" },
+      {
+        name: "description",
+        content: "أنشئ حساب TIMINIT الموحد أو سجّل الدخول لإدارة طلباتك وحجوزاتك وأعمالك.",
+      },
+      { property: "og:title", content: "حسابك في TIMINIT" },
+      { property: "og:description", content: "حساب واحد لكل خدماتك وأعمالك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: AuthPage,
+});
+
+type Mode = "login" | "signup" | "phone" | "forgot";
+
+function AuthPage() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<Mode>("login");
+  const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [form, setForm] = useState({
+    fullName: "",
+    email: "",
+    phone: "+222",
+    city: "نواكشوط",
+    password: "",
+    otp: "",
+    terms: false,
+  });
+  const destination = search.redirect || "/account";
+  const update = (key: string, value: string | boolean) =>
+    setForm((old) => ({ ...old, [key]: value }));
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setLoading(true);
+    try {
+      if (mode === "signup") {
+        if (!form.terms) throw new Error("يجب الموافقة على الشروط وسياسة الخصوصية");
+        if (!/^\+222[2-4]\d{7}$/.test(form.phone.replace(/\s/g, "")))
+          throw new Error("أدخل رقماً موريتانياً صحيحاً بصيغة +222XXXXXXXX");
+        const { data, error } = await supabase.auth.signUp({
+          email: form.email,
+          password: form.password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: {
+              full_name: form.fullName,
+              city: form.city,
+              phone: form.phone,
+              terms_accepted: true,
+              referral_code: search.ref || "",
+            },
+          },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          toast.success("تم إنشاء حسابك. راجع بريدك لتأكيد الحساب ثم سجّل الدخول.");
+          setMode("login");
+          return;
+        }
+      } else if (mode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: form.email,
+          password: form.password,
+        });
+        if (error) throw error;
+      } else if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(form.email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        toast.success("إذا كان البريد مسجلاً، ستصلك رسالة استعادة كلمة المرور");
+        setMode("login");
+        return;
+      } else if (mode === "phone") {
+        if (!otpSent) {
+          const { error } = await supabase.auth.signInWithOtp({
+            phone: form.phone,
+            options: {
+              data: { full_name: form.fullName, city: form.city, terms_accepted: form.terms },
+            },
+          });
+          if (error) throw error;
+          setOtpSent(true);
+          toast.success("أُرسل رمز التحقق إلى هاتفك");
+          return;
+        }
+        const { error } = await supabase.auth.verifyOtp({
+          phone: form.phone,
+          token: form.otp,
+          type: "sms",
+        });
+        if (error) throw error;
+      }
+      toast.success(mode === "signup" ? "مرحباً بك في TIMINIT" : "تم تسجيل الدخول بنجاح");
+      navigate({ to: destination });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "تعذر إكمال العملية";
+      toast.error(
+        message.includes("provider") || message.includes("SMS")
+          ? "الدخول بالهاتف يحتاج تفعيل مزود رسائل معتمد أولاً"
+          : message,
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const titles: Record<Mode, [string, string]> = {
+    login: ["مرحباً بعودتك", "سجّل الدخول لمتابعة عملياتك وحجوزاتك"],
+    signup: ["أنشئ حسابك الموحد", "حساب واحد للسوق والخدمات والتأجير والنقل"],
+    phone: ["الدخول برقم الهاتف", "تحقق آمن برمز يصل عبر رسالة SMS"],
+    forgot: ["استعادة كلمة المرور", "سنرسل رابطاً آمناً إلى بريدك الإلكتروني"],
+  };
+  return (
+    <div className="section-shell grid min-h-[calc(100vh-74px)] gap-10 py-8 lg:grid-cols-[.85fr_1.15fr] lg:items-center lg:py-14">
+      <div className="hidden overflow-hidden rounded-3xl bg-primary p-10 text-primary-foreground lg:block">
+        <span className="inline-flex items-center gap-2 rounded-full bg-primary-foreground/10 px-3 py-1.5 text-xs font-bold">
+          <ShieldCheck className="size-4 text-sun" />
+          هوية موحدة وآمنة
+        </span>
+        <h2 className="mt-8 text-4xl font-extrabold leading-[1.4]">
+          حساب واحد.
+          <br />
+          كل إمكانياتك.
+        </h2>
+        <p className="mt-5 leading-8 text-primary-foreground/75">
+          تحوّل بين أدوارك، أدر أكثر من نشاط، وتابع كل عملياتك دون إنشاء حساب جديد.
+        </p>
+        <div className="mt-10 space-y-4">
+          {["ملف شخصي وتفضيلاتك", "أدوار مستقلة وصلاحيات واضحة", "سجل موحد للطلبات والحجوزات"].map(
+            (item) => (
+              <div key={item} className="flex items-center gap-3 text-sm font-semibold">
+                <CheckCircle2 className="size-5 text-sun" />
+                {item}
+              </div>
+            ),
+          )}
+        </div>
+      </div>
+      <div className="mx-auto w-full max-w-md">
+        <div>
+          <p className="text-sm font-bold text-primary">TIMINIT</p>
+          <h1 className="mt-2 text-3xl font-extrabold">{titles[mode][0]}</h1>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{titles[mode][1]}</p>
+        </div>
+        <div className="mt-6 grid grid-cols-2 rounded-xl bg-muted p-1">
+          <button
+            onClick={() => {
+              setMode("login");
+              setOtpSent(false);
+            }}
+            className={`rounded-lg py-2.5 text-sm font-bold ${mode !== "signup" ? "bg-card shadow-sm" : "text-muted-foreground"}`}
+          >
+            تسجيل الدخول
+          </button>
+          <button
+            onClick={() => setMode("signup")}
+            className={`rounded-lg py-2.5 text-sm font-bold ${mode === "signup" ? "bg-card shadow-sm" : "text-muted-foreground"}`}
+          >
+            حساب جديد
+          </button>
+        </div>
+        {mode !== "signup" && (
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => {
+                setMode("login");
+                setOtpSent(false);
+              }}
+              className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold ${mode === "login" || mode === "forgot" ? "border-primary text-primary" : ""}`}
+            >
+              <Mail className="size-4" />
+              البريد الإلكتروني
+            </button>
+            <button
+              onClick={() => setMode("phone")}
+              className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-bold ${mode === "phone" ? "border-primary text-primary" : ""}`}
+            >
+              <Phone className="size-4" />
+              رقم الهاتف
+            </button>
+          </div>
+        )}
+        <form onSubmit={submit} className="mt-6 space-y-4">
+          {mode === "signup" && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="fullName">الاسم الكامل</Label>
+                <Input
+                  id="fullName"
+                  required
+                  minLength={2}
+                  maxLength={100}
+                  value={form.fullName}
+                  onChange={(e) => update("fullName", e.target.value)}
+                  className="mt-2 h-11"
+                  placeholder="مثال: محمد عبد الله"
+                />
+              </div>
+              <div>
+                <Label htmlFor="city">المدينة</Label>
+                <Select value={form.city} onValueChange={(value) => update("city", value)}>
+                  <SelectTrigger className="mt-2 h-11">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[
+                      "نواكشوط",
+                      "نواذيبو",
+                      "روصو",
+                      "كيهيدي",
+                      "الزويرات",
+                      "أطار",
+                      "النعمة",
+                      "كيفة",
+                      "ألاك",
+                      "تجكجة",
+                    ].map((city) => (
+                      <SelectItem key={city} value={city}>
+                        {city}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+          {mode === "phone" ? (
+            <>
+              <div>
+                <Label htmlFor="phone">رقم الهاتف الموريتاني</Label>
+                <Input
+                  id="phone"
+                  dir="ltr"
+                  required
+                  value={form.phone}
+                  onChange={(e) => update("phone", e.target.value)}
+                  className="mt-2 h-11 text-left"
+                  placeholder="+222XXXXXXXX"
+                  disabled={otpSent}
+                />
+              </div>
+              {otpSent && (
+                <div>
+                  <Label htmlFor="otp">رمز التحقق</Label>
+                  <Input
+                    id="otp"
+                    dir="ltr"
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={form.otp}
+                    onChange={(e) => update("otp", e.target.value)}
+                    className="mt-2 h-11 text-left tracking-[.5em]"
+                    placeholder="000000"
+                  />
+                </div>
+              )}
+              <p className="rounded-xl bg-accent p-3 text-xs leading-6 text-accent-foreground">
+                يتطلب إرسال الرمز تفعيل مزود SMS معتمد. لن يظهر أي تأكيد نجاح قبل التحقق الفعلي من
+                الرمز.
+              </p>
+            </>
+          ) : (
+            <div>
+              <Label htmlFor="email">البريد الإلكتروني</Label>
+              <Input
+                id="email"
+                dir="ltr"
+                type="email"
+                required
+                value={form.email}
+                onChange={(e) => update("email", e.target.value)}
+                className="mt-2 h-11 text-left"
+                placeholder="name@example.com"
+              />
+            </div>
+          )}
+          {(mode === "login" || mode === "signup") && (
+            <div>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password">كلمة المرور</Label>
+                {mode === "login" && (
+                  <button
+                    type="button"
+                    onClick={() => setMode("forgot")}
+                    className="text-xs font-bold text-primary"
+                  >
+                    نسيت كلمة المرور؟
+                  </button>
+                )}
+              </div>
+              <div className="relative mt-2">
+                <Input
+                  id="password"
+                  dir="ltr"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={form.password}
+                  onChange={(e) => update("password", e.target.value)}
+                  className="h-11 pl-11 text-left"
+                  placeholder="8 أحرف على الأقل"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute left-3 top-3 text-muted-foreground"
+                  aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                >
+                  {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+                </button>
+              </div>
+            </div>
+          )}
+          {mode === "signup" && (
+            <div>
+              <Label htmlFor="signupPhone">رقم الهاتف الموريتاني</Label>
+              <Input
+                id="signupPhone"
+                dir="ltr"
+                required
+                value={form.phone}
+                onChange={(e) => update("phone", e.target.value)}
+                className="mt-2 h-11 text-left"
+                placeholder="+222XXXXXXXX"
+              />
+              <p className="mt-1.5 text-[11px] text-muted-foreground">
+                يُحفظ في ملفك؛ التحقق برمز SMS يحتاج مزوداً معتمداً.
+              </p>
+            </div>
+          )}
+          {mode === "signup" && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-muted p-3 text-xs leading-6">
+              <input
+                type="checkbox"
+                checked={form.terms}
+                onChange={(e) => update("terms", e.target.checked)}
+                className="mt-1.5 accent-[#0D5F3C]"
+              />
+              <span>
+                أوافق على{" "}
+                <a href="/legal" className="font-bold text-primary underline">
+                  شروط الاستخدام وسياسة الخصوصية
+                </a>{" "}
+                وسياسات السوق والولاء.
+              </span>
+            </label>
+          )}
+          <Button type="submit" size="lg" disabled={loading} className="h-12 w-full rounded-xl">
+            {loading
+              ? "جارٍ التنفيذ..."
+              : mode === "signup"
+                ? "إنشاء حسابي"
+                : mode === "forgot"
+                  ? "إرسال رابط الاستعادة"
+                  : mode === "phone"
+                    ? otpSent
+                      ? "تحقق وادخل"
+                      : "إرسال رمز التحقق"
+                    : "تسجيل الدخول"}
+            <ArrowLeft />
+          </Button>
+        </form>
+        <p className="mt-6 flex items-center justify-center gap-2 text-center text-[11px] text-muted-foreground">
+          <LockKeyhole className="size-4" />
+          بيانات الدخول محمية ولا تُعرض لأي مستخدم آخر.
+        </p>
+      </div>
+    </div>
+  );
+}

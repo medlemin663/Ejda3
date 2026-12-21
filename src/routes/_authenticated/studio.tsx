@@ -1,0 +1,922 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useId, useState } from "react";
+import {
+  Building2,
+  BusFront,
+  CalendarCheck2,
+  ClipboardList,
+  Package,
+  Plus,
+  Store,
+  Wrench,
+} from "lucide-react";
+import { toast } from "sonner";
+import { accountQuery } from "@/lib/queries";
+import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { EmptyState } from "@/components/EmptyState";
+import { StudioOverview } from "@/components/StudioOverview";
+
+export const Route = createFileRoute("/_authenticated/studio")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
+  head: () => ({
+    meta: [
+      { title: "إدارة النشاط | TIMINIT" },
+      {
+        name: "description",
+        content:
+          "إنشاء وإدارة المؤسسات والمحلات والمنتجات والخدمات والمعدات وشركات النقل والرحلات.",
+      },
+      { property: "og:title", content: "استوديو أعمال TIMINIT" },
+      { property: "og:description", content: "أدوات تشغيل الأنشطة والخدمات من حساب واحد." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+  component: StudioPage,
+});
+
+type Tab = "business" | "market" | "services" | "rental" | "transport" | "operations";
+const tabs = [
+  { id: "business", label: "النشاط", icon: Building2 },
+  { id: "market", label: "السوق", icon: Store },
+  { id: "services", label: "الخدمات", icon: CalendarCheck2 },
+  { id: "rental", label: "التأجير", icon: Wrench },
+  { id: "transport", label: "النقل", icon: BusFront },
+  { id: "operations", label: "العمليات", icon: ClipboardList },
+] as const;
+
+function StudioPage() {
+  const { data } = useSuspenseQuery(accountQuery());
+  const [tab, setTab] = useState<Tab>("business");
+  const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
+  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
+  const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
+  const businessIds = data.businesses.map((item) => item.id);
+  const { data: ownerOperations = [] } = useQuery({
+    queryKey: ["owner-operations", businessIds],
+    enabled: businessIds.length > 0,
+    queryFn: async () => {
+      const { data: rows, error } = await supabase
+        .from("operations")
+        .select("id,reference,operation_type,status,amount_mru,created_at,businesses(name)")
+        .in("business_id", businessIds)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return rows;
+    },
+  });
+  const storeIds = business?.stores.map((store) => store.id) ?? [];
+  const { data: inventory = [], refetch: refetchInventory } = useQuery({
+    queryKey: ["studio-inventory", business?.id],
+    enabled: tab === "market" && storeIds.length > 0,
+    queryFn: async () => {
+      const { data: rows, error } = await supabase
+        .from("products")
+        .select("id,name,price_mru,stock,is_active,store_id,stores(name)")
+        .in("store_id", storeIds)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return rows ?? [];
+    },
+  });
+  const { data: transport, refetch: refetchTransport } = useQuery({
+    queryKey: ["transport-studio", business?.id],
+    enabled: tab === "transport" && !!business,
+    queryFn: async () => {
+      if (!business) throw new Error("اختر نشاطاً قبل عرض بيانات النقل");
+      const { data: company, error } = await supabase
+        .from("transport_companies")
+        .select("id,business_id")
+        .eq("business_id", business.id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!company) return { company: null, vehicles: [], routes: [], trips: [] };
+      const [vehicles, routes] = await Promise.all([
+        supabase
+          .from("vehicles")
+          .select("id,registration_number,vehicle_type,capacity")
+          .eq("company_id", company.id)
+          .order("created_at"),
+        supabase
+          .from("routes")
+          .select("id,origin,destination")
+          .eq("company_id", company.id)
+          .order("created_at"),
+      ]);
+      if (vehicles.error || routes.error) throw vehicles.error || routes.error;
+      const routeIds = (routes.data ?? []).map((route) => route.id);
+      const trips = routeIds.length
+        ? await supabase
+            .from("trips")
+            .select("id,departure_at,price_mru,seats_available,status,route_id")
+            .in("route_id", routeIds)
+            .order("departure_at", { ascending: false })
+            .limit(30)
+        : { data: [], error: null };
+      if (trips.error) throw trips.error;
+      return {
+        company,
+        vehicles: vehicles.data ?? [],
+        routes: routes.data ?? [],
+        trips: trips.data ?? [],
+      };
+    },
+  });
+  async function invalidate() {
+    await queryClient.invalidateQueries({ queryKey: ["account"] });
+    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+  }
+  async function run(
+    action: () => PromiseLike<{ error: { message: string } | null }>,
+    success: string,
+    reset?: () => void,
+  ) {
+    setLoading(true);
+    const { error } = await action();
+    setLoading(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(success);
+    reset?.();
+    await invalidate();
+  }
+  async function transition(
+    id: string,
+    status: "confirmed" | "in_progress" | "completed" | "cancelled",
+  ) {
+    const { error } = await supabase.rpc("transition_operation", {
+      p_operation_id: id,
+      p_status: status,
+      p_note: "تحديث من إدارة النشاط",
+    });
+    if (error) toast.error(error.message);
+    else {
+      toast.success("تم تحديث حالة العملية");
+      queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
+      queryClient.invalidateQueries({ queryKey: ["account"] });
+    }
+  }
+  const field = (form: HTMLFormElement, name: string) =>
+    String(new FormData(form).get(name) ?? "").trim();
+
+  return (
+    <div className="section-shell py-8 md:py-10">
+      <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
+        <div>
+          <p className="text-sm font-bold text-primary">TIMINIT BUSINESS</p>
+          <h1 className="mt-2 text-3xl font-extrabold">إدارة نشاطك</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            أنشئ وشغّل أعمالك من حساب واحد، بصلاحيات مستقلة لكل نشاط.
+          </p>
+        </div>
+        {data.businesses.length > 0 && (
+          <div className="w-full md:w-72">
+            <Label>النشاط الحالي</Label>
+            <Select value={business?.id ?? ""} onValueChange={setBusinessId}>
+              <SelectTrigger className="mt-2 h-11">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {data.businesses.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </div>
+      <StudioOverview businesses={data.businesses} operations={ownerOperations} />
+      <div className="mt-7 flex gap-2 overflow-x-auto pb-2">
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${tab === id ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground border"}`}
+          >
+            <Icon className="size-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-6">
+        {tab === "business" && (
+          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const form = e.currentTarget;
+                const name = field(form, "name");
+                const type = field(form, "business_type");
+                await run(
+                  () =>
+                    supabase.from("businesses").insert({
+                      name,
+                      slug: `biz-${Date.now().toString(36)}`,
+                      business_type: type as "shop",
+                      owner_id: data.profile.id,
+                      description: field(form, "description"),
+                      city: field(form, "city"),
+                      phone: field(form, "phone"),
+                    }),
+                  "تم إنشاء نشاطك",
+                  () => form.reset(),
+                );
+              }}
+              className="surface-card rounded-2xl p-6"
+            >
+              <div className="flex items-center gap-3">
+                <Plus className="text-primary" />
+                <h2 className="text-xl font-extrabold">إنشاء نشاط جديد</h2>
+              </div>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                <Field label="اسم النشاط" name="name" required />
+                <div>
+                  <Label>نوع النشاط</Label>
+                  <Select name="business_type" defaultValue="shop">
+                    <SelectTrigger className="mt-2">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="shop">محل تجاري</SelectItem>
+                      <SelectItem value="individual">بائع فردي</SelectItem>
+                      <SelectItem value="service_provider">مقدم خدمات</SelectItem>
+                      <SelectItem value="rental">تأجير معدات</SelectItem>
+                      <SelectItem value="transport">شركة نقل</SelectItem>
+                      <SelectItem value="organization">مؤسسة</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Field label="المدينة" name="city" required />
+                <Field label="هاتف النشاط" name="phone" required dir="ltr" />
+              </div>
+              <div className="mt-4">
+                <Label>وصف النشاط</Label>
+                <Textarea
+                  name="description"
+                  maxLength={2000}
+                  className="mt-2"
+                  placeholder="عرّف العملاء بنشاطك وما تقدمه..."
+                />
+              </div>
+              <Button disabled={loading} className="mt-5">
+                إنشاء النشاط
+              </Button>
+            </form>
+            <div className="space-y-4">
+              {data.businesses.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setBusinessId(item.id)}
+                  className={`w-full rounded-2xl border p-5 text-right ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
+                >
+                  <div className="flex justify-between">
+                    <h3 className="font-extrabold">{item.name}</h3>
+                    <span className="text-xs text-muted-foreground">
+                      مستوى {item.verification_level}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {tab !== "business" && !business && (
+          <EmptyState
+            icon={Building2}
+            title="أنشئ نشاطك أولاً"
+            description="قبل إضافة منتجات أو خدمات أو رحلات، أنشئ ملف النشاط الذي سيديرها."
+            action={false}
+          />
+        )}
+        {business && tab === "market" && (
+          <div className="space-y-8">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <FormCard
+                title="إضافة متجر"
+                icon={Store}
+                onSubmit={async (form) => {
+                  await run(
+                    () =>
+                      supabase.from("stores").insert({
+                        business_id: business.id,
+                        name: field(form, "name"),
+                        city: field(form, "city"),
+                        address: field(form, "address"),
+                        phone: field(form, "phone"),
+                        description: field(form, "description"),
+                      }),
+                    "تم إنشاء المتجر",
+                    () => form.reset(),
+                  );
+                }}
+              >
+                <Field label="اسم المتجر" name="name" required />
+                <Field label="المدينة" name="city" required />
+                <Field label="العنوان" name="address" required />
+                <Field label="الهاتف" name="phone" required />
+                <Submit loading={loading} label="إنشاء المتجر" />
+              </FormCard>
+              <FormCard
+                title="إضافة منتج"
+                icon={Package}
+                onSubmit={async (form) => {
+                  await run(
+                    () =>
+                      supabase.from("products").insert({
+                        store_id: field(form, "store_id"),
+                        name: field(form, "name"),
+                        description: field(form, "description"),
+                        price_mru: Number(field(form, "price")),
+                        stock: Number(field(form, "stock")),
+                        is_active: true,
+                      }),
+                    "تم نشر المنتج",
+                    () => form.reset(),
+                  );
+                }}
+              >
+                <div>
+                  <Label>المتجر</Label>
+                  <Select name="store_id" required>
+                    <SelectTrigger className="mt-2">
+                      <SelectValue placeholder="اختر المتجر" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {business.stores.map((store) => (
+                        <SelectItem key={store.id} value={store.id}>
+                          {store.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Field label="اسم المنتج" name="name" required />
+                <div className="grid grid-cols-2 gap-3">
+                  <Field
+                    label="السعر بالأوقية"
+                    name="price"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                  />
+                  <Field label="المخزون" name="stock" type="number" min="0" required />
+                </div>
+                <div>
+                  <Label>الوصف</Label>
+                  <Textarea name="description" maxLength={3000} className="mt-2" />
+                </div>
+                <Submit loading={loading} label="نشر المنتج" disabled={!business.stores.length} />
+              </FormCard>
+            </div>
+            <section className="mt-8">
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-primary">إدارة المخزون</p>
+                  <h2 className="mt-1 text-xl font-extrabold">منتجات متاجرك</h2>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => refetchInventory()}
+                >
+                  تحديث القائمة
+                </Button>
+              </div>
+              {inventory.length === 0 ? (
+                <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                  لا توجد منتجات في متاجرك حتى الآن. أضف أول منتج من النموذج أعلاه.
+                </div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {inventory.map((product) => (
+                    <InventoryProduct
+                      key={product.id}
+                      product={product}
+                      onSaved={async () => {
+                        await refetchInventory();
+                        await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+              {inventory.length === 100 && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  تُعرض أول 100 منتج. ستضاف صفحات للتصفح عند توسيع إدارة المخزون.
+                </p>
+              )}
+            </section>
+          </div>
+        )}
+        {business && tab === "services" && (
+          <FormCard
+            title="نشر خدمة قابلة للحجز"
+            icon={CalendarCheck2}
+            onSubmit={async (form) => {
+              await run(
+                () =>
+                  supabase.from("services").insert({
+                    business_id: business.id,
+                    name: field(form, "name"),
+                    description: field(form, "description"),
+                    price_mru: Number(field(form, "price")),
+                    duration_minutes: Number(field(form, "duration")),
+                    city: field(form, "city"),
+                  }),
+                "تم نشر الخدمة",
+                () => form.reset(),
+              );
+            }}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="اسم الخدمة" name="name" required />
+              <Field label="المدينة" name="city" defaultValue={business.city} required />
+              <Field
+                label="السعر بالأوقية"
+                name="price"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+              />
+              <Field
+                label="المدة بالدقائق"
+                name="duration"
+                type="number"
+                min="15"
+                max="1440"
+                defaultValue="60"
+                required
+              />
+            </div>
+            <div>
+              <Label>وصف الخدمة</Label>
+              <Textarea name="description" maxLength={3000} className="mt-2" />
+            </div>
+            <Submit loading={loading} label="نشر الخدمة" />
+          </FormCard>
+        )}
+        {business && tab === "rental" && (
+          <FormCard
+            title="نشر معدة للتأجير"
+            icon={Wrench}
+            onSubmit={async (form) => {
+              await run(
+                () =>
+                  supabase.from("rental_items").insert({
+                    business_id: business.id,
+                    name: field(form, "name"),
+                    description: field(form, "description"),
+                    price_per_day_mru: Number(field(form, "price")),
+                    deposit_mru: Number(field(form, "deposit") || 0),
+                    city: field(form, "city"),
+                  }),
+                "تم نشر المعدة",
+                () => form.reset(),
+              );
+            }}
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="اسم المعدة" name="name" required />
+              <Field label="المدينة" name="city" defaultValue={business.city} required />
+              <Field
+                label="سعر اليوم بالأوقية"
+                name="price"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+              />
+              <Field
+                label="الضمان بالأوقية"
+                name="deposit"
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue="0"
+              />
+            </div>
+            <div>
+              <Label>المواصفات وشروط التأجير</Label>
+              <Textarea name="description" maxLength={3000} className="mt-2" />
+            </div>
+            <Submit loading={loading} label="نشر المعدة" />
+          </FormCard>
+        )}
+        {business && tab === "transport" && (
+          <div className="space-y-6">
+            {!transport?.company ? (
+              <FormCard
+                title="تسجيل شركة النقل"
+                icon={BusFront}
+                onSubmit={async (form) => {
+                  setLoading(true);
+                  const { error } = await supabase
+                    .from("transport_companies")
+                    .insert({ business_id: business.id, license_number: field(form, "license") });
+                  setLoading(false);
+                  if (error) toast.error(error.message);
+                  else {
+                    toast.success("تم تسجيل شركة النقل");
+                    refetchTransport();
+                  }
+                }}
+              >
+                <Field label="رقم الترخيص (إن وجد)" name="license" />
+                <Submit loading={loading} label="تسجيل الشركة" />
+              </FormCard>
+            ) : (
+              <>
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <FormCard
+                    title="إضافة مركبة"
+                    icon={BusFront}
+                    onSubmit={async (form) => {
+                      const companyId = transport?.company?.id;
+                      if (!companyId) {
+                        toast.error("تعذر العثور على شركة النقل");
+                        return;
+                      }
+                      const { error } = await supabase.from("vehicles").insert({
+                        company_id: companyId,
+                        registration_number: field(form, "registration"),
+                        vehicle_type: field(form, "type"),
+                        capacity: Number(field(form, "capacity")),
+                      });
+                      if (error) toast.error(error.message);
+                      else {
+                        toast.success("تمت إضافة المركبة");
+                        form.reset();
+                        refetchTransport();
+                      }
+                    }}
+                  >
+                    <Field label="رقم التسجيل" name="registration" required />
+                    <Field label="نوع المركبة" name="type" defaultValue="حافلة" required />
+                    <Field
+                      label="عدد المقاعد"
+                      name="capacity"
+                      type="number"
+                      min="1"
+                      max="100"
+                      required
+                    />
+                    <Submit loading={false} label="إضافة المركبة" />
+                  </FormCard>
+                  <FormCard
+                    title="إضافة مسار"
+                    icon={BusFront}
+                    onSubmit={async (form) => {
+                      const companyId = transport?.company?.id;
+                      if (!companyId) {
+                        toast.error("تعذر العثور على شركة النقل");
+                        return;
+                      }
+                      const { error } = await supabase.from("routes").insert({
+                        company_id: companyId,
+                        origin: field(form, "origin"),
+                        destination: field(form, "destination"),
+                      });
+                      if (error) toast.error(error.message);
+                      else {
+                        toast.success("تمت إضافة المسار");
+                        form.reset();
+                        refetchTransport();
+                      }
+                    }}
+                  >
+                    <Field label="نقطة الانطلاق" name="origin" required />
+                    <Field label="الوجهة" name="destination" required />
+                    <Submit loading={false} label="إضافة المسار" />
+                  </FormCard>
+                </div>
+                <FormCard
+                  title="جدولة رحلة"
+                  icon={CalendarCheck2}
+                  onSubmit={async (form) => {
+                    const routeId = field(form, "route_id");
+                    const vehicleId = field(form, "vehicle_id");
+                    const vehicle = transport.vehicles.find((v) => v.id === vehicleId);
+                    const { error } = await supabase.from("trips").insert({
+                      route_id: routeId,
+                      vehicle_id: vehicleId,
+                      departure_at: new Date(field(form, "departure")).toISOString(),
+                      price_mru: Number(field(form, "price")),
+                      seats_available: vehicle?.capacity ?? 0,
+                    });
+                    if (error) toast.error(error.message);
+                    else {
+                      toast.success("تم نشر الرحلة");
+                      form.reset();
+                      refetchTransport();
+                      invalidate();
+                    }
+                  }}
+                >
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <Label>المسار</Label>
+                      <Select name="route_id" required>
+                        <SelectTrigger className="mt-2">
+                          <SelectValue placeholder="اختر المسار" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {transport.routes.map((route) => (
+                            <SelectItem key={route.id} value={route.id}>
+                              {route.origin} ← {route.destination}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>المركبة</Label>
+                      <Select name="vehicle_id" required>
+                        <SelectTrigger className="mt-2">
+                          <SelectValue placeholder="اختر المركبة" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {transport.vehicles.map((vehicle) => (
+                            <SelectItem key={vehicle.id} value={vehicle.id}>
+                              {vehicle.registration_number} · {vehicle.capacity} مقاعد
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Field label="موعد الانطلاق" name="departure" type="datetime-local" required />
+                    <Field
+                      label="سعر المقعد بالأوقية"
+                      name="price"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                    />
+                  </div>
+                  <Submit
+                    loading={false}
+                    label="نشر الرحلة"
+                    disabled={!transport.routes.length || !transport.vehicles.length}
+                  />
+                </FormCard>
+              </>
+            )}
+          </div>
+        )}
+        {business && tab === "operations" && (
+          <div>
+            {ownerOperations.length === 0 ? (
+              <EmptyState
+                icon={ClipboardList}
+                title="لا توجد عمليات على أنشطتك"
+                description="ستظهر هنا طلبات وحجوزات العملاء لتتمكن من تأكيدها وتنفيذها وإكمالها."
+                action={false}
+              />
+            ) : (
+              <div className="space-y-4">
+                {ownerOperations.map((operation) => (
+                  <article key={operation.id} className="surface-card rounded-2xl p-5">
+                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-extrabold">
+                            {operationLabels[operation.operation_type]}
+                          </h2>
+                          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
+                            {statusLabels[operation.status]}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {operation.businesses?.name} · {formatDate(operation.created_at)}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                          {operation.reference}
+                        </p>
+                      </div>
+                      <strong className="text-primary">{formatMRU(operation.amount_mru)}</strong>
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+                      {operation.status === "pending" && (
+                        <Button size="sm" onClick={() => transition(operation.id, "confirmed")}>
+                          تأكيد
+                        </Button>
+                      )}
+                      {["confirmed", "paid"].includes(operation.status) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => transition(operation.id, "in_progress")}
+                        >
+                          بدء التنفيذ
+                        </Button>
+                      )}
+                      {["confirmed", "paid", "in_progress"].includes(operation.status) && (
+                        <Button size="sm" onClick={() => transition(operation.id, "completed")}>
+                          إكمال العملية
+                        </Button>
+                      )}
+                      {["pending", "confirmed"].includes(operation.status) && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => transition(operation.id, "cancelled")}
+                        >
+                          إلغاء
+                        </Button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function InventoryProduct({
+  product,
+  onSaved,
+}: {
+  product: {
+    id: string;
+    name: string;
+    price_mru: number;
+    stock: number;
+    is_active: boolean;
+    stores: { name: string } | null;
+  };
+  onSaved: () => Promise<void>;
+}) {
+  const [stock, setStock] = useState(String(product.stock));
+  const [busy, setBusy] = useState(false);
+  const [active, setActive] = useState(product.is_active);
+  async function saveStock() {
+    const quantity = Number(stock);
+    if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > 1_000_000) {
+      toast.error("أدخل كمية صحيحة بين صفر ومليون");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase
+      .from("products")
+      .update({ stock: quantity })
+      .eq("id", product.id);
+    setBusy(false);
+    if (error) {
+      toast.error("تعذر تحديث المخزون");
+      return;
+    }
+    toast.success("تم تحديث المخزون");
+    await onSaved();
+  }
+  async function toggleActive() {
+    setBusy(true);
+    const next = !active;
+    const { error } = await supabase
+      .from("products")
+      .update({ is_active: next })
+      .eq("id", product.id);
+    setBusy(false);
+    if (error) {
+      toast.error("تعذر تغيير حالة المنتج");
+      return;
+    }
+    setActive(next);
+    toast.success(next ? "أصبح المنتج ظاهراً في السوق" : "تم إخفاء المنتج من السوق");
+    await onSaved();
+  }
+  return (
+    <article className="surface-card rounded-2xl p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate font-extrabold">{product.name}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">{product.stores?.name ?? "المتجر"}</p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${active ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
+        >
+          {active ? "منشور" : "مخفي"}
+        </span>
+      </div>
+      <p className="mt-3 text-sm font-bold text-primary">{formatMRU(product.price_mru)}</p>
+      <div className="mt-4 flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <Label htmlFor={`stock-${product.id}`}>الكمية المتاحة</Label>
+          <Input
+            id={`stock-${product.id}`}
+            type="number"
+            min="0"
+            max="1000000"
+            step="1"
+            value={stock}
+            onChange={(event) => setStock(event.target.value)}
+            className="mt-2"
+          />
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          disabled={busy || stock === String(product.stock)}
+          onClick={saveStock}
+        >
+          حفظ المخزون
+        </Button>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={toggleActive}
+        className="mt-3 w-full"
+      >
+        {active ? "إخفاء المنتج من السوق" : "إعادة نشر المنتج"}
+      </Button>
+    </article>
+  );
+}
+
+function FormCard({
+  title,
+  icon: Icon,
+  onSubmit,
+  children,
+}: {
+  title: string;
+  icon: typeof Store;
+  onSubmit: (form: HTMLFormElement) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(e.currentTarget);
+      }}
+      className="surface-card h-fit rounded-2xl p-6"
+    >
+      <div className="mb-5 flex items-center gap-3">
+        <Icon className="text-primary" />
+        <h2 className="text-xl font-extrabold">{title}</h2>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </form>
+  );
+}
+function Field({
+  label,
+  name,
+  ...props
+}: { label: string; name: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} name={name} className="mt-2" {...props} />
+    </div>
+  );
+}
+function Submit({
+  loading,
+  label,
+  disabled,
+}: {
+  loading: boolean;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Button disabled={loading || disabled} className="w-full">
+      {loading ? "جارٍ الحفظ..." : label}
+    </Button>
+  );
+}
