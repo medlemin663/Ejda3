@@ -1,0 +1,33 @@
+name: Refresh Bun lockfile and verify build
+
+on:
+  push:
+    branches:
+      - fix/netlify-tanstack-start
+
+permissions:
+  contents: write
+
+jobs:
+  install-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/netlify-tanstack-start
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Resolve dependencies and refresh lockfile
+        run: bun install
+      - name: Verify Netlify production build and output
+        env:
+          NETLIFY: "true"
+        run: |
+          bun run build
+          echo '--- Build output directories ---'
+          find dist .netlify -maxdepth 4 -type d -print 2>/dev/null || true
+          echo '--- Root entries ---'
+          ls -la
+          test -d dist/client || { echo 'ERROR: dist/client was not generated'; exit 1; }
