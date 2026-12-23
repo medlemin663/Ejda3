@@ -2,10 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { getPublicSupabaseConfig } from "@/integrations/supabase/public-config";
 
 function publicClient() {
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  const { url, key } = getPublicSupabaseConfig();
   if (!url || !key) {
     const missing = [
       ...(!url ? ["SUPABASE_URL"] : []),
@@ -119,13 +119,19 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
   ];
   const signedUrls = new Map<string, string>();
   if (mediaPaths.length > 0) {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: signed, error: signError } = await supabaseAdmin.storage
-      .from("listing-media")
-      .createSignedUrls(mediaPaths, 3600);
-    if (signError) throw new Error("تعذر تجهيز صور الإعلانات");
-    for (const item of signed ?? []) {
-      if (item.path && item.signedUrl) signedUrls.set(item.path, item.signedUrl);
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: signed, error: signError } = await supabaseAdmin.storage
+        .from("listing-media")
+        .createSignedUrls(mediaPaths, 3600);
+      if (signError) throw signError;
+      for (const item of signed ?? []) {
+        if (item.path && item.signedUrl) signedUrls.set(item.path, item.signedUrl);
+      }
+    } catch (error) {
+      // A storage-signing issue must not take down the entire public catalogue.
+      // Listing text and non-storage image_url fields remain available.
+      console.error("[TIMINIT catalog media signing unavailable]", error);
     }
   }
   const withSignedMedia = <T extends { media_urls: string[] | null }>(item: T) => ({
