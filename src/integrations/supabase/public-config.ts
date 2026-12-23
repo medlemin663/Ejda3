@@ -10,8 +10,6 @@ export function getPublicSupabaseConfig() {
   const runtimeEnv = typeof process === "undefined" ? undefined : process.env;
   return {
     url: import.meta.env["VITE_SUPABASE_URL"] || runtimeEnv?.["SUPABASE_URL"],
-    key:
-      import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||
-      runtimeEnv?.["SUPABASE_PUBLISHABLE_KEY"],
+    key: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] || runtimeEnv?.["SUPABASE_PUBLISHABLE_KEY"],
   };
 }
