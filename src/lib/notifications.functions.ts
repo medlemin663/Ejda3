@@ -10,6 +10,7 @@ export const getNotificationCenter = createServerFn({ method: "GET" })
       supabase
         .from("notifications")
         .select("id,title,body,kind,category,priority,action_url,read_at,created_at")
+        .eq("user_id", userId)
         .is("hidden_at", null)
         .order("created_at", { ascending: false })
         .limit(100),

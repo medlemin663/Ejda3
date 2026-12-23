@@ -1,16 +1,24 @@
-export const formatMRU = (value: number | string) =>
-  `${new Intl.NumberFormat("ar-MR", { maximumFractionDigits: 2 }).format(Number(value))} أوقية`;
+export const formatMRU = (value: number | string) => {
+  const amount = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(amount)) return "—";
+  return `${new Intl.NumberFormat("ar-MR", { maximumFractionDigits: 2 }).format(amount)} أوقية`;
+};
 
-export const formatDate = (value: string) =>
-  new Intl.DateTimeFormat("ar-MR", { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(value),
-  );
+export const formatDate = (value: string) => {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("ar-MR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+};
 
 export const operationLabels: Record<string, string> = {
   order: "طلب شراء",
   appointment: "موعد خدمة",
   rental: "حجز تأجير",
   trip: "حجز رحلة",
+  points_redemption: "استبدال نقاط",
 };
 
 export const statusLabels: Record<string, string> = {
@@ -25,4 +33,11 @@ export const statusLabels: Record<string, string> = {
   disputed: "متنازع عليها",
 };
 
-export const toIso = (localDateTime: string) => new Date(localDateTime).toISOString();
+export const getOperationLabel = (value: string) => operationLabels[value] ?? "عملية";
+export const getStatusLabel = (value: string) => statusLabels[value] ?? "حالة غير معروفة";
+
+export const toIso = (localDateTime: string) => {
+  const date = new Date(localDateTime);
+  if (!Number.isFinite(date.getTime())) throw new Error("أدخل تاريخاً ووقتاً صحيحين");
+  return date.toISOString();
+};
