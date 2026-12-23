@@ -42,15 +42,30 @@ function AccountPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   async function logout() {
-    await supabase.auth.signOut();
-    queryClient.clear();
-    navigate({ to: "/" });
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      queryClient.clear();
+      await navigate({ to: "/" });
+    } catch (error) {
+      console.error("[TIMINIT account logout]", error);
+      toast.error("تعذر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.");
+    }
   }
-  function copyReferral() {
-    navigator.clipboard.writeText(
-      `${window.location.origin}/auth?ref=${data.profile.referral_code}`,
-    );
-    toast.success("تم نسخ رابط الدعوة");
+  async function copyReferral() {
+    const referralUrl = `${window.location.origin}/auth?ref=${encodeURIComponent(data.profile.referral_code)}`;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+      await navigator.clipboard.writeText(referralUrl);
+      toast.success("تم نسخ رابط الدعوة");
+    } catch {
+      try {
+        window.prompt("انسخ رابط الدعوة:", referralUrl);
+      } catch {
+        // The referral URL remains visible in the fallback prompt where supported.
+      }
+      toast.info("تعذر النسخ التلقائي؛ يمكنك نسخ الرابط يدوياً");
+    }
   }
   return (
     <div className="section-shell py-8 md:py-10">
