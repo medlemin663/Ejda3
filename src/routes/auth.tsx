@@ -142,10 +142,7 @@ function AuthPage() {
       navigate({ to: destination });
     } catch (error) {
       const message = error instanceof Error ? error.message : "تعذر إكمال العملية";
-      const errorCode =
-        typeof error === "object" && error !== null && "code" in error
-          ? String(error.code)
-          : "";
+      const errorCode = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
       toast.error(
         errorCode === "phone_provider_disabled" ||
           message.toLowerCase().includes("unsupported phone provider")
