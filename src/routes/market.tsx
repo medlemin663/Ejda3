@@ -48,12 +48,13 @@ function MarketPage() {
   const { data } = useSuspenseQuery(catalogQuery(search, "market"));
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const storeName = data.products.find((item) => item.store_id === storeId)?.stores?.name;
+  const storeName = selectedStoreName;
 
   function add(product: {
     id: string;
@@ -61,12 +62,14 @@ function MarketPage() {
     price_mru: number;
     stock: number;
     store_id: string;
+    stores?: { name: string } | null;
   }) {
     if (storeId && storeId !== product.store_id) {
       setCart([]);
       toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
     }
     setStoreId(product.store_id);
+    setSelectedStoreName(product.stores?.name ?? "متجر");
     setCart((old) => {
       const found = old.find((item) => item.id === product.id);
       return found
@@ -131,6 +134,7 @@ function MarketPage() {
 
       setCart([]);
       setStoreId(null);
+      setSelectedStoreName(null);
       setAddress("");
       toast.success("تم إنشاء طلبك بنجاح");
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
