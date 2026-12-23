@@ -194,14 +194,19 @@ function MarketPage() {
           {search && (
             <p className="mb-4 text-xs text-muted-foreground">
               نتائج البحث عن: <strong className="text-foreground">{search}</strong>
-              {" · "}{data.products.length} منتج
+              {" · "}
+              {data.products.length} منتج
             </p>
           )}
           {data.products.length === 0 ? (
             <EmptyState
               icon={Store}
               title={search ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
-              description={search ? "جرّب اسماً آخر أو امسح البحث لعرض المنتجات المتاحة." : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."}
+              description={
+                search
+                  ? "جرّب اسماً آخر أو امسح البحث لعرض المنتجات المتاحة."
+                  : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."
+              }
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
