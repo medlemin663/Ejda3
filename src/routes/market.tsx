@@ -113,34 +113,50 @@ function MarketPage() {
   }
   async function checkout(event: React.FormEvent) {
     event.preventDefault();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) {
-      navigate({ to: "/auth", search: { redirect: "/market" } });
+    if (loading || !storeId || cart.length === 0) return;
+    if (!address.trim()) {
+      toast.error("أدخل عنوان التسليم");
       return;
     }
-    if (!storeId || !cart.length) return;
+
     setLoading(true);
-    const { error } = await supabase.rpc("place_order", {
-      p_store_id: storeId,
-      p_items: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
-      p_delivery_address: address,
-      p_notes: "",
-    });
-    setLoading(false);
-    if (error) {
-      toast.error(
-        error.message.includes("Insufficient stock")
-          ? "الكمية المطلوبة لم تعد متوفرة"
-          : "تعذر إنشاء الطلب، حاول مرة أخرى",
-      );
-      return;
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) {
+        navigate({ to: "/auth", search: { redirect: "/market" } });
+        return;
+      }
+
+      const { error } = await supabase.rpc("place_order", {
+        p_store_id: storeId,
+        p_items: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+        p_delivery_address: address.trim(),
+        p_notes: "",
+      });
+      if (error) {
+        if (error.message.includes("Insufficient stock")) {
+          await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+          toast.error("الكمية المطلوبة لم تعد متوفرة. حدّثنا المخزون؛ راجع سلتك.");
+        } else {
+          toast.error("تعذر إنشاء الطلب، حاول مرة أخرى");
+        }
+        return;
+      }
+
+      setCart([]);
+      setStoreId(null);
+      setAddress("");
+      toast.success("تم إنشاء طلبك بنجاح");
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+      navigate({ to: "/account" });
+    } catch (error) {
+      console.error("[TIMINIT market checkout]", error);
+      toast.error("تعذر الاتصال لإتمام الطلب. لم نؤكد إنشاءه؛ تحقق من طلباتك قبل إعادة المحاولة.");
+    } finally {
+      setLoading(false);
     }
-    setCart([]);
-    setStoreId(null);
-    setAddress("");
-    toast.success("تم إنشاء طلبك بنجاح");
-    queryClient.invalidateQueries({ queryKey: ["catalog"] });
-    navigate({ to: "/account" });
   }
   return (
     <>
