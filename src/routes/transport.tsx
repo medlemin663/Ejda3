@@ -119,7 +119,9 @@ function TransportPage() {
       navigate({ to: "/account" });
     } catch (error) {
       console.error("[TIMINIT trip booking]", error);
-      toast.error("تعذر الاتصال لإتمام الحجز. لم نؤكد إنشاءه؛ تحقق من سجل عملياتك قبل إعادة المحاولة.");
+      toast.error(
+        "تعذر الاتصال لإتمام الحجز. لم نؤكد إنشاءه؛ تحقق من سجل عملياتك قبل إعادة المحاولة.",
+      );
     } finally {
       setLoading(false);
     }
