@@ -1,7 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MapPin, Minus, Plus, Search, ShoppingBag, ShoppingCart, Store, Trash2, X } from "lucide-react";
+import {
+  MapPin,
+  Minus,
+  Plus,
+  Search,
+  ShoppingBag,
+  ShoppingCart,
+  Store,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
