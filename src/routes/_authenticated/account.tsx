@@ -199,12 +199,18 @@ function AccountPage() {
             <Button type="submit" disabled={savingProfile}>
               {savingProfile ? "جارٍ الحفظ..." : "حفظ التغييرات"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setEditingProfile(false)} disabled={savingProfile}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingProfile(false)}
+              disabled={savingProfile}
+            >
               إلغاء
             </Button>
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">
-            لا يمكن تغيير رقم الهاتف من هنا؛ تغييره يتطلب مسار تحقق مستقل حتى لا يتغير رقم الحساب دون إثبات ملكيته.
+            لا يمكن تغيير رقم الهاتف من هنا؛ تغييره يتطلب مسار تحقق مستقل حتى لا يتغير رقم الحساب دون
+            إثبات ملكيته.
           </p>
         </form>
       )}
