@@ -12,10 +12,11 @@ const cssOverrides: Pick<UserConfig, "css"> = {
 };
 
 export default defineConfig({
-  // The Lovable wrapper includes Nitro for its normal deployment path.
-  // Netlify uses its own TanStack Start adapter instead, so disable Nitro
-  // only for Netlify builds. Vercel and Lovable keep their existing path.
-  ...(isNetlifyBuild ? { nitro: false } : {}),
+  // Netlify uses its own TanStack Start adapter. Cloudflare's Nitro output
+  // must include the previews block so Wrangler can create branch previews.
+  ...(isNetlifyBuild
+    ? { nitro: false }
+    : { nitro: { cloudflare: { wrangler: { previews: {} } } } }),
   vite: {
     ...cssOverrides,
     plugins: isNetlifyBuild ? [netlify()] : [],
