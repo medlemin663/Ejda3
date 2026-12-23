@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MapPin, Minus, Plus, ShoppingBag, ShoppingCart, Store, Trash2 } from "lucide-react";
+import { MapPin, Minus, Plus, Search, ShoppingBag, ShoppingCart, Store, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
@@ -33,7 +33,9 @@ export const Route = createFileRoute("/market")({
 type CartItem = { id: string; name: string; price: number; quantity: number; stock: number };
 
 function MarketPage() {
-  const { data } = useSuspenseQuery(catalogQuery("", "market"));
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const { data } = useSuspenseQuery(catalogQuery(search, "market"));
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [address, setAddress] = useState("");
@@ -141,11 +143,55 @@ function MarketPage() {
       />
       <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
         <div>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSearch(searchInput.trim());
+            }}
+            className="surface-card mb-5 flex flex-col gap-2 rounded-2xl p-3 sm:flex-row"
+            role="search"
+            aria-label="البحث في منتجات السوق"
+          >
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
+              <Input
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                maxLength={100}
+                aria-label="اسم المنتج"
+                placeholder="ابحث عن منتج بالاسم..."
+                className="pr-10"
+              />
+            </div>
+            <Button type="submit" className="sm:min-w-28">
+              بحث
+            </Button>
+            {search && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSearch("");
+                  setSearchInput("");
+                }}
+                aria-label="مسح البحث"
+              >
+                <X className="size-4" />
+                مسح
+              </Button>
+            )}
+          </form>
+          {search && (
+            <p className="mb-4 text-xs text-muted-foreground">
+              نتائج البحث عن: <strong className="text-foreground">{search}</strong>
+              {" · "}{data.products.length} منتج
+            </p>
+          )}
           {data.products.length === 0 ? (
             <EmptyState
               icon={Store}
-              title="السوق بانتظار أول منتج"
-              description="لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."
+              title={search ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
+              description={search ? "جرّب اسماً آخر أو امسح البحث لعرض المنتجات المتاحة." : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."}
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
