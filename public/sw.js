@@ -1,5 +1,5 @@
 const CACHE = "timinit-shell-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/timinit.svg"];
+const SHELL = ["/", "/manifest.webmanifest", "/timinit.svg", "/timinit-maskable.svg"];
 self.addEventListener("install", (event) =>
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL))),
 );
