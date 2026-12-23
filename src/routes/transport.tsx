@@ -73,41 +73,56 @@ function TransportPage() {
 
   async function book(event: React.FormEvent) {
     event.preventDefault();
-    if (!selected || !trip) return;
+    if (loading || !selected || !trip) return;
     const seatNumber = Number(seat);
     if (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 100) {
       toast.error("أدخل رقم مقعد صحيحاً");
       return;
     }
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) {
-      navigate({ to: "/auth", search: { redirect: "/transport" } });
+    if (name.trim().length < 2) {
+      toast.error("أدخل اسم المسافر كاملاً");
       return;
     }
+
     setLoading(true);
-    const { error } = await supabase.rpc("book_trip", {
-      p_trip_id: selected,
-      p_seat_number: seatNumber,
-      p_passenger_name: name.trim(),
-    });
-    setLoading(false);
-    if (error) {
-      toast.error(
-        error.message.includes("one_active_passenger")
-          ? "هذا المقعد محجوز، اختر مقعداً آخر"
-          : error.message.includes("No seats")
-            ? "اكتملت مقاعد هذه الرحلة"
-            : "تعذر حجز المقعد، تحقق من الرقم وحاول مجدداً",
-      );
-      return;
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) {
+        navigate({ to: "/auth", search: { redirect: "/transport" } });
+        return;
+      }
+
+      const { error } = await supabase.rpc("book_trip", {
+        p_trip_id: selected,
+        p_seat_number: seatNumber,
+        p_passenger_name: name.trim(),
+      });
+      if (error) {
+        if (error.message.includes("one_active_passenger")) {
+          toast.error("هذا المقعد محجوز، اختر مقعداً آخر");
+        } else if (error.message.includes("No seats")) {
+          toast.error("اكتملت مقاعد هذه الرحلة");
+        } else {
+          toast.error("تعذر حجز المقعد، تحقق من الرقم وحاول مجدداً");
+        }
+        await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+        return;
+      }
+
+      toast.success(`تم حجز المقعد ${seatNumber} بنجاح`);
+      setSelected(null);
+      setName("");
+      setSeat("1");
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+      navigate({ to: "/account" });
+    } catch (error) {
+      console.error("[TIMINIT trip booking]", error);
+      toast.error("تعذر الاتصال لإتمام الحجز. لم نؤكد إنشاءه؛ تحقق من سجل عملياتك قبل إعادة المحاولة.");
+    } finally {
+      setLoading(false);
     }
-    toast.success(`تم حجز المقعد ${seatNumber} بنجاح`);
-    setSelected(null);
-    setName("");
-    setSeat("1");
-    await queryClient.invalidateQueries({ queryKey: ["catalog"] });
-    await queryClient.invalidateQueries({ queryKey: ["account"] });
-    navigate({ to: "/account" });
   }
 
   function updateFilters(event: React.FormEvent<HTMLFormElement>) {
