@@ -70,11 +70,17 @@ function AuthPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setLoading(true);
+    const enteredPhone = form.phone.replace(/[\s()-]/g, "");
+    const phone = enteredPhone.startsWith("+")
+      ? enteredPhone
+      : enteredPhone.startsWith("222")
+        ? `+${enteredPhone}`
+        : `+222${enteredPhone}`;
     try {
       if (mode === "signup") {
         if (!form.terms) throw new Error("يجب الموافقة على الشروط وسياسة الخصوصية");
-        if (!/^\+222[2-4]\d{7}$/.test(form.phone.replace(/\s/g, "")))
-          throw new Error("أدخل رقماً موريتانياً صحيحاً بصيغة +222XXXXXXXX");
+        if (!/^\+222[2-4]\d{7}$/.test(phone))
+          throw new Error("أدخل رقماً موريتانياً صحيحاً مكوّناً من 8 أرقام بعد +222");
         const { data, error } = await supabase.auth.signUp({
           email: form.email,
           password: form.password,
@@ -83,7 +89,7 @@ function AuthPage() {
             data: {
               full_name: form.fullName,
               city: form.city,
-              phone: form.phone,
+              phone,
               terms_accepted: true,
               referral_code: search.ref || "",
             },
@@ -111,9 +117,12 @@ function AuthPage() {
         return;
       } else if (mode === "phone") {
         if (!otpSent) {
+          if (!/^\+222[2-4]\d{7}$/.test(phone))
+            throw new Error("أدخل رقماً موريتانياً صحيحاً مكوّناً من 8 أرقام بعد +222");
           const { error } = await supabase.auth.signInWithOtp({
-            phone: form.phone,
+            phone,
             options: {
+              channel: "whatsapp",
               data: { full_name: form.fullName, city: form.city, terms_accepted: form.terms },
             },
           });
@@ -123,7 +132,7 @@ function AuthPage() {
           return;
         }
         const { error } = await supabase.auth.verifyOtp({
-          phone: form.phone,
+          phone,
           token: form.otp,
           type: "sms",
         });
@@ -133,9 +142,14 @@ function AuthPage() {
       navigate({ to: destination });
     } catch (error) {
       const message = error instanceof Error ? error.message : "تعذر إكمال العملية";
+      const errorCode =
+        typeof error === "object" && error !== null && "code" in error
+          ? String(error.code)
+          : "";
       toast.error(
-        message.includes("provider") || message.includes("SMS")
-          ? "الدخول بالهاتف يحتاج تفعيل مزود رسائل معتمد أولاً"
+        errorCode === "phone_provider_disabled" ||
+          message.toLowerCase().includes("unsupported phone provider")
+          ? "إرسال واتساب غير مفعّل بعد في إعدادات المصادقة. يجب تفعيل Twilio أو Twilio Verify في Supabase أولاً."
           : message,
       );
     } finally {
@@ -146,7 +160,7 @@ function AuthPage() {
   const titles: Record<Mode, [string, string]> = {
     login: ["مرحباً بعودتك", "سجّل الدخول لمتابعة عملياتك وحجوزاتك"],
     signup: ["أنشئ حسابك الموحد", "حساب واحد للسوق والخدمات والتأجير والنقل"],
-    phone: ["الدخول برقم الهاتف", "تحقق آمن برمز يصل عبر رسالة SMS"],
+    phone: ["الدخول برقم الهاتف", "سنرسل رمز التحقق إلى رقمك عبر واتساب"],
     forgot: ["استعادة كلمة المرور", "سنرسل رابطاً آمناً إلى بريدك الإلكتروني"],
   };
   return (
@@ -296,8 +310,8 @@ function AuthPage() {
                 </div>
               )}
               <p className="rounded-xl bg-accent p-3 text-xs leading-6 text-accent-foreground">
-                يتطلب إرسال الرمز تفعيل مزود SMS معتمد. لن يظهر أي تأكيد نجاح قبل التحقق الفعلي من
-                الرمز.
+                سيُرسل الرمز عبر WhatsApp. يتطلب ذلك تفعيل Twilio أو Twilio Verify وربط قناة
+                WhatsApp في إعدادات Supabase؛ لن نعرض نجاحاً قبل قبول طلب الإرسال والتحقق من الرمز.
               </p>
             </>
           ) : (
@@ -365,7 +379,7 @@ function AuthPage() {
                 placeholder="+222XXXXXXXX"
               />
               <p className="mt-1.5 text-[11px] text-muted-foreground">
-                يُحفظ في ملفك؛ التحقق برمز SMS يحتاج مزوداً معتمداً.
+                يُحفظ في ملفك. أدخل الرقم بصيغة دولية صحيحة مثل +222XXXXXXXX.
               </p>
             </div>
           )}
