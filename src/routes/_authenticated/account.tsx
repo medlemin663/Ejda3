@@ -140,13 +140,16 @@ function AccountPage() {
             {editingProfile ? "إغلاق التعديل" : "تعديل الملف الشخصي"}
           </Button>
           <Button variant="outline" onClick={logout}>
-          <LogOut />
+            <LogOut />
             تسجيل الخروج
           </Button>
         </div>
       </div>
       {editingProfile && (
-        <form onSubmit={saveProfile} className="surface-card mt-6 grid gap-4 rounded-2xl p-5 sm:grid-cols-2">
+        <form
+          onSubmit={saveProfile}
+          className="surface-card mt-6 grid gap-4 rounded-2xl p-5 sm:grid-cols-2"
+        >
           <div>
             <Label htmlFor="profile-full-name">الاسم الكامل</Label>
             <Input
