@@ -44,9 +44,7 @@ function OperationsPage() {
       await queryClient.invalidateQueries({ queryKey: ["account"] });
     } catch (error) {
       console.error("[TIMINIT operation cancellation]", error);
-      toast.error(
-        "تعذر إلغاء العملية. قد تكون حالتها تغيرت؛ حدّث السجل قبل المحاولة مجدداً.",
-      );
+      toast.error("تعذر إلغاء العملية. قد تكون حالتها تغيرت؛ حدّث السجل قبل المحاولة مجدداً.");
       await queryClient.invalidateQueries({ queryKey: ["account"] });
     } finally {
       setLoading(null);
