@@ -59,12 +59,17 @@ function AccountPage() {
       await navigator.clipboard.writeText(referralUrl);
       toast.success("تم نسخ رابط الدعوة");
     } catch {
-      try {
-        window.prompt("انسخ رابط الدعوة:", referralUrl);
-      } catch {
-        // The referral URL remains visible in the fallback prompt where supported.
-      }
-      toast.info("تعذر النسخ التلقائي؛ يمكنك نسخ الرابط يدوياً");
+      const field = document.createElement("textarea");
+      field.value = referralUrl;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      if (copied) toast.success("تم نسخ رابط الدعوة");
+      else toast.info("تعذر النسخ التلقائي؛ حاول من متصفح آخر");
     }
   }
   return (
