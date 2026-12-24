@@ -132,7 +132,6 @@ export interface FileRoutesByFullPath {
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
-  '/brokerage': typeof AuthenticatedBrokerageRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
@@ -151,6 +150,7 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/brokerage': typeof AuthenticatedBrokerageRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
@@ -193,7 +193,6 @@ export interface FileRouteTypes {
     | '/transport'
     | '/account'
     | '/brokerage'
-    | '/brokerage'
     | '/admin'
     | '/notifications'
     | '/operations'
@@ -212,6 +211,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/transport'
     | '/account'
+    | '/brokerage'
     | '/admin'
     | '/notifications'
     | '/operations'
