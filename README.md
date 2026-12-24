@@ -32,6 +32,9 @@ Software Architecture. Full-Stack Engineering. Database Engineering. Supabase En
 - [إدارة الإصدارات والنشر والتراجع](docs/release-management-ar.md)
 - [سياسة الخدمات المجانية](docs/free-tier-policy-ar.md)
 - [سياسة التشغيل والخصوصية والبناء والنشر](docs/operations-privacy-build-deploy-policy-ar.md)
+- [مسودة سياسة الخصوصية](docs/privacy-policy-draft-ar.md)
+- [خطة النسخ الاحتياطي والاستعادة](docs/backup-recovery-plan-ar.md)
+- [خطة اختبارات End-to-End](docs/e2e-testing-plan-ar.md)
 - [سجل التغييرات](CHANGELOG.md)
 - يمكن تشغيل فحص الخدمات عبر `bun run smoke`.
 
