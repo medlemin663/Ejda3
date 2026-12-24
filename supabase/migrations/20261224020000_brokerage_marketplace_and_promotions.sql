@@ -110,6 +110,7 @@ create table public.brokerage_public_offers (
   agreement_id uuid not null unique references public.brokerage_agreements(id) on delete restrict,
   listing_id uuid not null references public.brokerage_listings(id) on delete restrict,
   broker_id uuid not null references public.profiles(id) on delete restrict,
+  owner_id uuid not null references public.profiles(id) on delete restrict,
   broker_display_name text not null,
   title text not null,
   description text not null default '',
@@ -128,14 +129,7 @@ grant select on public.brokerage_public_offers to anon, authenticated;
 grant all on public.brokerage_public_offers to service_role;
 create policy "Customers see active brokerage offers only"
 on public.brokerage_public_offers for select to anon, authenticated
-using (
-  is_active
-  or broker_id = (select auth.uid())
-  or exists (
-    select 1 from public.brokerage_agreements a
-    where a.id = agreement_id and a.owner_id = (select auth.uid())
-  )
-);
+using (is_active or broker_id = (select auth.uid()) or owner_id = (select auth.uid()));
 
 create table public.brokerage_events (
   id uuid primary key default gen_random_uuid(),
@@ -181,7 +175,8 @@ create table public.brokerage_promotions (
 );
 create index brokerage_promotions_active_idx on public.brokerage_promotions(status, starts_at, ends_at);
 alter table public.brokerage_promotions enable row level security;
-grant select, insert, update on public.brokerage_promotions to authenticated;
+grant select on public.brokerage_promotions to anon, authenticated;
+grant insert, update on public.brokerage_promotions to authenticated;
 grant all on public.brokerage_promotions to service_role;
 create policy "Offer participants read promotion requests"
 on public.brokerage_promotions for select to authenticated
@@ -385,10 +380,10 @@ begin
     select coalesce(nullif(trim(full_name),''), 'وسيط TIMINIT') into v_name
     from public.profiles where id = v_agreement.broker_id;
     insert into public.brokerage_public_offers(
-      agreement_id, listing_id, broker_id, broker_display_name, title, description,
+      agreement_id, listing_id, broker_id, owner_id, broker_display_name, title, description,
       category, city, display_price_mru
     ) values (
-      p_agreement_id, v_agreement.listing_id, v_agreement.broker_id, coalesce(v_name,'وسيط TIMINIT'),
+      p_agreement_id, v_agreement.listing_id, v_agreement.broker_id, v_agreement.owner_id, coalesce(v_name,'وسيط TIMINIT'),
       v_listing.title, v_listing.description, v_listing.category, v_listing.city, v_agreement.customer_price_mru
     ) returning id into v_offer_id;
   end if;
