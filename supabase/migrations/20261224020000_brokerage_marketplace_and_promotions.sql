@@ -460,6 +460,7 @@ as $$
 declare
   v_offer public.brokerage_public_offers%rowtype;
   v_agreement public.brokerage_agreements%rowtype;
+  v_listing public.brokerage_listings%rowtype;
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   select * into v_offer from public.brokerage_public_offers where id = p_public_offer_id for update;
