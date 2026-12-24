@@ -54,6 +54,7 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
+  const [phoneChannel, setPhoneChannel] = useState<"sms" | "whatsapp">("whatsapp");
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -66,6 +67,21 @@ function AuthPage() {
   const destination = search.redirect || "/account";
   const update = (key: string, value: string | boolean) =>
     setForm((old) => ({ ...old, [key]: value }));
+
+  async function signInWithGoogle() {
+    setLoading(true);
+    try {
+      const redirectTo = new URL(destination, window.location.origin).toString();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo },
+      });
+      if (error) throw error;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تسجيل الدخول عبر Google");
+      setLoading(false);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -122,7 +138,7 @@ function AuthPage() {
           const { error } = await supabase.auth.signInWithOtp({
             phone,
             options: {
-              channel: "whatsapp",
+              channel: phoneChannel,
               data: { full_name: form.fullName, city: form.city, terms_accepted: form.terms },
             },
           });
@@ -149,7 +165,7 @@ function AuthPage() {
       toast.error(
         errorCode === "phone_provider_disabled" ||
           message.toLowerCase().includes("unsupported phone provider")
-          ? "إرسال واتساب غير مفعّل بعد في إعدادات المصادقة. يجب تفعيل Twilio أو Twilio Verify في Supabase أولاً."
+          ? `إرسال ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"} غير مفعّل بعد في إعدادات المصادقة. تحقّق من إعداد مزوّد الهاتف والقناة في Supabase.`
           : message,
       );
     } finally {
@@ -160,7 +176,7 @@ function AuthPage() {
   const titles: Record<Mode, [string, string]> = {
     login: ["مرحباً بعودتك", "سجّل الدخول لمتابعة عملياتك وحجوزاتك"],
     signup: ["أنشئ حسابك الموحد", "حساب واحد للسوق والخدمات والتأجير والنقل"],
-    phone: ["الدخول برقم الهاتف", "سنرسل رمز التحقق إلى رقمك عبر واتساب"],
+    phone: ["الدخول برقم الهاتف", `سنرسل رمز التحقق عبر ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"}`],
     forgot: ["استعادة كلمة المرور", "سنرسل رابطاً آمناً إلى بريدك الإلكتروني"],
   };
   return (
@@ -231,6 +247,25 @@ function AuthPage() {
               <Phone className="size-4" />
               رقم الهاتف
             </button>
+          </div>
+        )}
+        {mode !== "forgot" && (
+          <div className="mt-5">
+            <div className="mb-3 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              <span>أو تابع باستخدام</span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={loading}
+              onClick={signInWithGoogle}
+              className="h-11 w-full rounded-xl"
+            >
+              <span aria-hidden="true" className="mr-2 text-lg font-extrabold text-blue-600">G</span>
+              Google
+            </Button>
           </div>
         )}
         <form onSubmit={submit} className="mt-6 space-y-4">
@@ -309,9 +344,22 @@ function AuthPage() {
                   />
                 </div>
               )}
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="طريقة إرسال رمز التحقق">
+                {(["sms", "whatsapp"] as const).map((channel) => (
+                  <button
+                    key={channel}
+                    type="button"
+                    disabled={otpSent || loading}
+                    onClick={() => setPhoneChannel(channel)}
+                    aria-pressed={phoneChannel === channel}
+                    className={`rounded-xl border py-2.5 text-sm font-bold ${phoneChannel === channel ? "border-primary bg-primary/5 text-primary" : "text-muted-foreground"}`}
+                  >
+                    {channel === "sms" ? "SMS" : "WhatsApp"}
+                  </button>
+                ))}
+              </div>
               <p className="rounded-xl bg-accent p-3 text-xs leading-6 text-accent-foreground">
-                سيُرسل الرمز عبر WhatsApp. يتطلب ذلك تفعيل Twilio أو Twilio Verify وربط قناة
-                WhatsApp في إعدادات Supabase؛ لن نعرض نجاحاً قبل قبول طلب الإرسال والتحقق من الرمز.
+                سيُرسل الرمز عبر {phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"}. يجب إعداد مزوّد الهاتف والقناة المختارة في Supabase.
               </p>
             </>
           ) : (
