@@ -64,31 +64,38 @@ function MarketPage() {
     store_id: string;
     stores?: { name: string } | null;
   }) {
-    if (storeId && storeId !== product.store_id) {
-      setCart([]);
-      toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
+    const price = Number(product.price_mru);
+    const stock = Number(product.stock);
+    if (!Number.isFinite(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 1) {
+      toast.error("بيانات السعر أو المخزون لهذا المنتج غير صالحة");
+      return;
     }
-    setStoreId(product.store_id);
-    setSelectedStoreName(product.stores?.name ?? "متجر");
+    const switchingStore = Boolean(storeId && storeId !== product.store_id);
     setCart((old) => {
-      const found = old.find((item) => item.id === product.id);
+      const current = switchingStore ? [] : old;
+      const found = current.find((item) => item.id === product.id);
+      if (found && found.quantity >= stock) {
+        toast.info("وصلت إلى الحد الأقصى المتاح من هذا المنتج");
+        return current;
+      }
       return found
-        ? old.map((item) =>
-            item.id === product.id
-              ? { ...item, quantity: Math.min(item.stock, item.quantity + 1) }
-              : item,
+        ? current.map((item) =>
+            item.id === product.id ? { ...item, stock, quantity: item.quantity + 1 } : item,
           )
         : [
-            ...old,
+            ...current,
             {
               id: product.id,
               name: product.name,
-              price: Number(product.price_mru),
-              stock: product.stock,
+              price,
+              stock,
               quantity: 1,
             },
           ];
     });
+    if (switchingStore) toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
+    setStoreId(product.store_id);
+    setSelectedStoreName(product.stores?.name ?? "متجر");
   }
   function quantity(id: string, delta: number) {
     setCart((old) =>
@@ -98,6 +105,13 @@ function MarketPage() {
           : item,
       ),
     );
+  }
+  function removeFromCart(id: string) {
+    if (cart.length === 1 && cart[0]?.id === id) {
+      setStoreId(null);
+      setSelectedStoreName(null);
+    }
+    setCart((old) => old.filter((item) => item.id !== id));
   }
   async function checkout(event: React.FormEvent) {
     event.preventDefault();
@@ -123,7 +137,7 @@ function MarketPage() {
         p_notes: "",
       });
       if (error) {
-        if (error.message.includes("Insufficient stock")) {
+        if (/insufficient stock|stock.*insufficient/i.test(error.message)) {
           await queryClient.invalidateQueries({ queryKey: ["catalog"] });
           toast.error("الكمية المطلوبة لم تعد متوفرة. حدّثنا المخزون؛ راجع سلتك.");
         } else {
@@ -214,8 +228,28 @@ function MarketPage() {
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {data.products.map((product) => (
+              {data.products.map((product) => {
+                const imageUrl =
+                  product.image_url?.startsWith("https://")
+                    ? product.image_url
+                    : (product.media_urls?.[0] ?? null);
+                return (
                 <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
+                  {imageUrl ? (
+                    <img
+                      src={imageUrl}
+                      alt={product.name}
+                      loading="lazy"
+                      className="mb-4 aspect-[4/3] w-full rounded-xl bg-muted object-cover"
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className="mb-4 grid aspect-[4/3] w-full place-items-center rounded-xl bg-secondary text-secondary-foreground"
+                    >
+                      <ShoppingBag className="size-10" />
+                    </div>
+                  )}
                   <div className="flex items-start justify-between">
                     <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
                       <ShoppingBag />
@@ -245,7 +279,8 @@ function MarketPage() {
                     </Button>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -254,7 +289,7 @@ function MarketPage() {
             <ShoppingCart className="text-primary" />
             <h2 className="font-extrabold">سلة المشتريات</h2>
             <span className="mr-auto rounded-full bg-secondary px-2 py-0.5 text-xs font-bold">
-              {cart.length}
+              {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
           </div>
           {cart.length === 0 ? (
@@ -273,9 +308,7 @@ function MarketPage() {
                       <span>{item.name}</span>
                       <button
                         type="button"
-                        onClick={() => {
-                          setCart((old) => old.filter((x) => x.id !== item.id));
-                        }}
+                        onClick={() => removeFromCart(item.id)}
                         aria-label={`حذف ${item.name}`}
                       >
                         <Trash2 className="size-4 text-destructive" />
