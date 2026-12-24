@@ -212,6 +212,35 @@ on public.brokerage_promotions for update to authenticated
 using ((select public.has_role((select auth.uid()), 'platform_admin')))
 with check ((select public.has_role((select auth.uid()), 'platform_admin')));
 
+create policy "Customers see active brokerage promotions"
+on public.brokerage_promotions for select to anon, authenticated
+using (
+  status = 'active'
+  and starts_at <= now()
+  and ends_at > now()
+  and exists (
+    select 1 from public.brokerage_public_offers p
+    where p.id = public_offer_id and p.is_active
+  )
+);
+
+create or replace function public.log_brokerage_listing_created()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  insert into public.brokerage_events(listing_id, actor_id, event_type)
+  values (new.id, new.owner_id, 'listing_created');
+  return new;
+end;
+$;
+revoke execute on function public.log_brokerage_listing_created() from public, anon, authenticated;
+create trigger brokerage_listing_created_audit
+after insert on public.brokerage_listings
+for each row execute function public.log_brokerage_listing_created();
+
 create or replace function public.get_brokerage_listing_base_price(p_listing_id uuid)
 returns numeric
 language plpgsql
