@@ -1,4 +1,9 @@
 -- TIMINIT brokerage marketplace: owner-approved broker terms, private base prices and promotion requests.
+-- Restore the private listing-media bucket required by the existing storage policies and signed-URL catalogue fetches.
+insert into storage.buckets (id, name, public)
+values ('listing-media', 'listing-media', false)
+on conflict (id) do nothing;
+
 -- This migration is committed for review only; it is NOT applied to any Supabase project.
 
 create type public.brokerage_listing_status as enum ('open','paused','closed');
