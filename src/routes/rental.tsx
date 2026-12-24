@@ -154,7 +154,7 @@ function RentalPage() {
         <div
           className="fixed inset-0 z-50 grid place-items-end bg-foreground/45 sm:place-items-center sm:p-4"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
+            if (e.target === e.currentTarget && !loading) setSelected(null);
           }}
         >
           <form
