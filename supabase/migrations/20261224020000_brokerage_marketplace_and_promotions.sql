@@ -147,13 +147,13 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select auth.uid() is not null and exists (
     select 1 from public.brokerage_public_offers p
     where p.id = p_public_offer_id
       and (p.broker_id = auth.uid() or p.owner_id = auth.uid())
   );
-$;
+$$;
 revoke execute on function public.can_manage_brokerage_public_offer(uuid) from public;
 grant execute on function public.can_manage_brokerage_public_offer(uuid) to anon, authenticated;
 
@@ -166,7 +166,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   if new.status <> 'open' and old.status is distinct from new.status then
     update public.brokerage_public_offers
@@ -175,7 +175,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke execute on function public.deactivate_brokerage_offers_when_listing_paused() from public, anon, authenticated;
 create trigger brokerage_listing_pause_deactivates_offers
 after update of status on public.brokerage_listings
