@@ -654,9 +654,6 @@ function StudioPage() {
                     const routeId = field(form, "route_id");
                     const vehicleId = field(form, "vehicle_id");
                     const vehicle = transport.vehicles.find((v) => v.id === vehicleId);
-                    const routeId = field(form, "route_id");
-                    const vehicleId = field(form, "vehicle_id");
-                    const vehicle = transport.vehicles.find((v) => v.id === vehicleId);
                     const departure = new Date(field(form, "departure"));
                     const price = Number(field(form, "price"));
                     if (!Number.isFinite(departure.getTime()) || departure.getTime() <= Date.now()) {
