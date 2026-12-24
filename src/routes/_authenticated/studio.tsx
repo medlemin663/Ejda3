@@ -585,18 +585,22 @@ function StudioPage() {
                         toast.error("تعذر العثور على شركة النقل");
                         return;
                       }
-                      const { error } = await supabase.from("vehicles").insert({
-                        company_id: companyId,
-                        registration_number: field(form, "registration"),
-                        vehicle_type: field(form, "type"),
-                        capacity: Number(field(form, "capacity")),
-                      });
-                      if (error) toast.error(error.message);
-                      else {
-                        toast.success("تمت إضافة المركبة");
-                        form.reset();
-                        refetchTransport();
+                      const capacity = Number(field(form, "capacity"));
+                      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) {
+                        toast.error("أدخل سعة صحيحة للمركبة بين 1 و100 مقعد");
+                        return;
                       }
+                      await run(
+                        () =>
+                          supabase.from("vehicles").insert({
+                            company_id: companyId,
+                            registration_number: field(form, "registration"),
+                            vehicle_type: field(form, "type"),
+                            capacity,
+                          }),
+                        "تمت إضافة المركبة",
+                        () => form.reset(),
+                      );
                     }}
                   >
                     <Field label="رقم التسجيل" name="registration" required />
@@ -620,17 +624,22 @@ function StudioPage() {
                         toast.error("تعذر العثور على شركة النقل");
                         return;
                       }
-                      const { error } = await supabase.from("routes").insert({
-                        company_id: companyId,
-                        origin: field(form, "origin"),
-                        destination: field(form, "destination"),
-                      });
-                      if (error) toast.error(error.message);
-                      else {
-                        toast.success("تمت إضافة المسار");
-                        form.reset();
-                        refetchTransport();
+                      const origin = field(form, "origin");
+                      const destination = field(form, "destination");
+                      if (origin.toLocaleLowerCase() === destination.toLocaleLowerCase()) {
+                        toast.error("مدينة الانطلاق والوجهة يجب أن تكونا مختلفتين");
+                        return;
                       }
+                      await run(
+                        () =>
+                          supabase.from("routes").insert({
+                            company_id: companyId,
+                            origin,
+                            destination,
+                          }),
+                        "تمت إضافة المسار",
+                        () => form.reset(),
+                      );
                     }}
                   >
                     <Field label="نقطة الانطلاق" name="origin" required />
