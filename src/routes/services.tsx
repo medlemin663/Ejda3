@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarCheck2, Clock3, MapPin, X } from "lucide-react";
+import { CalendarCheck2, Clock3, MapPin, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +15,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/services")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery("", "services")),
+  validateSearch: z.object({
+    q: z.string().trim().max(100).optional().default(""),
+    city: z.string().trim().max(80).optional().default(""),
+    sort: z.enum(["newest", "price-asc", "price-desc", "duration"]).optional().default("newest"),
+  }),
+  loaderDeps: ({ search }) => ({ q: search.q }),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureQueryData(catalogQuery(deps.q, "services")),
   head: () => ({
     meta: [
       { title: "الخدمات والمواعيد | TIMINIT" },
@@ -32,7 +40,9 @@ export const Route = createFileRoute("/services")({
 });
 
 function ServicesPage() {
-  const { data } = useSuspenseQuery(catalogQuery("", "services"));
+  const filters = Route.useSearch();
+  const navigateRoute = Route.useNavigate();
+  const { data } = useSuspenseQuery(catalogQuery(filters.q, "services"));
   const [selected, setSelected] = useState<string | null>(null);
   const [date, setDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -40,6 +50,14 @@ function ServicesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const service = data.services.find((item) => item.id === selected);
+  const services = [...data.services]
+    .filter((item) => !filters.city || item.city === filters.city)
+    .sort((a, b) => {
+      if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
+      if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
+      if (filters.sort === "duration") return a.duration_minutes - b.duration_minutes;
+      return 0;
+    });
   async function book(event: React.FormEvent) {
     event.preventDefault();
     if (loading || !selected) return;
@@ -105,15 +123,82 @@ function ServicesPage() {
         icon={CalendarCheck2}
       />
       <div className="section-shell py-8">
-        {data.services.length === 0 ? (
+        <form
+          className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            navigateRoute({ search: { ...filters, q: String(form.get("q") ?? "").trim() } });
+          }}
+        >
+          <div>
+            <Label htmlFor="services-search">ابحث عن خدمة</Label>
+            <Input
+              id="services-search"
+              name="q"
+              key={filters.q}
+              defaultValue={filters.q}
+              maxLength={100}
+              placeholder="اسم الخدمة..."
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="services-city">المدينة</Label>
+            <select
+              id="services-city"
+              value={filters.city}
+              onChange={(event) =>
+                navigateRoute({ search: { ...filters, city: event.target.value } })
+              }
+              className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="">كل المدن</option>
+              {data.cities.map((city) => (
+                <option key={city.id} value={city.name_ar}>
+                  {city.name_ar}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="services-sort">ترتيب حسب</Label>
+            <select
+              id="services-sort"
+              value={filters.sort}
+              onChange={(event) =>
+                navigateRoute({
+                  search: { ...filters, sort: event.target.value as typeof filters.sort },
+                })
+              }
+              className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="newest">الأحدث</option>
+              <option value="price-asc">السعر: الأقل</option>
+              <option value="price-desc">السعر: الأعلى</option>
+              <option value="duration">الأقصر مدة</option>
+            </select>
+          </div>
+          <Button type="submit">
+            <Search className="size-4" /> بحث
+          </Button>
+        </form>
+        <p className="mb-4 text-xs text-muted-foreground">
+          المدينة والفرز يطبقان على النتائج المعروضة من الكتالوج (حتى 30 خدمة).
+        </p>
+        {services.length === 0 ? (
           <EmptyState
             icon={CalendarCheck2}
-            title="لا توجد خدمات منشورة بعد"
-            description="أضف خدمتك الحقيقية وحدد سعرها ومدتها ومدينتك لتظهر هنا ويمكن حجزها."
+            title={filters.q || filters.city ? "لا توجد خدمات مطابقة" : "لا توجد خدمات منشورة بعد"}
+            description={
+              filters.q || filters.city
+                ? "غيّر عبارة البحث أو المدينة لإظهار خدمات أخرى."
+                : "أضف خدمتك الحقيقية وحدد سعرها ومدتها ومدينتك لتظهر هنا ويمكن حجزها."
+            }
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.services.map((item) => (
+            {services.map((item) => (
               <article key={item.id} className="surface-card flex flex-col rounded-2xl p-5">
                 <div className="flex items-center justify-between">
                   <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">

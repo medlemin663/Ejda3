@@ -6,12 +6,14 @@ import {
   Gift,
   LockKeyhole,
   Package,
+  RefreshCw,
   ShieldCheck,
   Store,
   Users,
   Wrench,
 } from "lucide-react";
 import { getAdminDashboard } from "@/lib/admin.functions";
+import { Button } from "@/components/ui/button";
 
 const adminQuery = () =>
   queryOptions({
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 function AdminPage() {
-  const { data } = useSuspenseQuery(adminQuery());
+  const { data, refetch, isFetching } = useSuspenseQuery(adminQuery());
   if (!data.allowed)
     return (
       <div className="section-shell flex min-h-[65vh] flex-col items-center justify-center text-center">
@@ -59,13 +61,24 @@ function AdminPage() {
   ];
   return (
     <div className="section-shell py-8 md:py-10">
-      <div className="flex items-center gap-3">
-        <ShieldCheck className="text-primary" />
-        <p className="text-sm font-bold text-primary">TIMINIT CONTROL</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <ShieldCheck className="text-primary" />
+          <p className="text-sm font-bold text-primary">TIMINIT CONTROL</p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isFetching}
+          onClick={() => void refetch()}
+        >
+          <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
+          تحديث المؤشرات
+        </Button>
       </div>
       <h1 className="mt-2 text-3xl font-extrabold">نظرة التشغيل</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        مؤشرات حقيقية من قاعدة البيانات، دون أرقام تجريبية.
+        مؤشرات إجمالية فعلية من قاعدة البيانات؛ لا تمثل توزيع الحالات أو تقريراً مالياً.
       </p>
       <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
         {metrics.map(({ label, value, icon: Icon }) => (

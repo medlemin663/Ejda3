@@ -1,4 +1,4 @@
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { defineConfig, type LovableViteTanstackOptions } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv, type UserConfig } from "vite";
 import netlify from "@netlify/vite-plugin-tanstack-start";
 
@@ -25,6 +25,14 @@ if (publicSupabaseKey.startsWith("sb_secret_")) {
   );
 }
 
+// Nitro supports cloudflare.wrangler; the wrapper passes through this config
+// at runtime but intentionally omits the beta Nitro field from its public type.
+const cloudflareNitroOptions = {
+  cloudflare: {
+    wrangler: { previews: {} },
+  },
+} as unknown as NonNullable<LovableViteTanstackOptions["nitro"]>;
+
 // Keep Vite's native options under the wrapper's typed `vite` property.
 const cssOverrides: Pick<UserConfig, "css"> = {
   css: {
@@ -33,14 +41,9 @@ const cssOverrides: Pick<UserConfig, "css"> = {
 };
 
 export default defineConfig({
-  // Netlify uses its own TanStack Start adapter. Cloudflare's Nitro output
-  // must include the previews block so Wrangler can create branch previews.
-  ...(isNetlifyBuild
-    ? { nitro: false }
-    : {
-        // The wrapper's public type omits Nitro's supported wrangler passthrough.
-        nitro: { cloudflare: { wrangler: { previews: {} } } } as never,
-      }),
+  // The Lovable wrapper includes Nitro for its normal deployment path.
+  // Netlify uses its own TanStack Start adapter; other platforms retain the Cloudflare-aware defaults.
+  nitro: isNetlifyBuild ? false : cloudflareNitroOptions,
   vite: {
     ...cssOverrides,
     // Normalize the public Supabase values across Netlify and Cloudflare builds.

@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+type SupportCategory = "support" | "complaint" | "report" | "dispute";
+
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
@@ -59,7 +61,11 @@ const faqs = [
 function SupportPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [form, setForm] = useState({ category: "support", subject: "", message: "" });
+  const [form, setForm] = useState<{
+    category: SupportCategory;
+    subject: string;
+    message: string;
+  }>({ category: "support", subject: "", message: "" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = useServerFn(createSupportTicket);
@@ -80,7 +86,7 @@ function SupportPage() {
     try {
       const result = await create({
         data: {
-          category: form.category as "support" | "complaint" | "report" | "dispute",
+          category: form.category,
           subject: form.subject,
           message: form.message,
         },
@@ -156,8 +162,8 @@ function SupportPage() {
           <div className="mt-6 flex gap-3 rounded-2xl bg-accent p-5 text-sm leading-7 text-accent-foreground">
             <ShieldCheck className="size-6 shrink-0" />
             <p>
-              الدعم لن يطلب كلمة مرورك أو رمز OTP كاملاً. الإبلاغ عن أي تواصل مشبوه يساعدنا على
-              حماية المجتمع.
+              الدعم لن يطلب كلمة مرورك أو رمز OTP كاملاً. الإبلاغ عن أي تواصل مشبوه يساعدنا على حماية
+              المجتمع.
             </p>
           </div>
         </section>
@@ -169,7 +175,7 @@ function SupportPage() {
               <Label>نوع الطلب</Label>
               <select
                 value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                onChange={(e) => setForm({ ...form, category: e.target.value as SupportCategory })}
                 className="mt-2 h-10 w-full rounded-md border bg-background px-3"
               >
                 <option value="support">استفسار</option>

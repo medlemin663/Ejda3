@@ -308,8 +308,8 @@ function AuthPage() {
                 </div>
               )}
               <p className="rounded-xl bg-accent p-3 text-xs leading-6 text-accent-foreground">
-                سيُرسل الرمز عبر WhatsApp. يتطلب ذلك تفعيل Twilio أو Twilio Verify وربط قناة
-                WhatsApp في إعدادات Supabase؛ لن نعرض نجاحاً قبل قبول طلب الإرسال والتحقق من الرمز.
+                سيُرسل الرمز عبر WhatsApp. يتطلب ذلك تفعيل Twilio أو Twilio Verify وربط قناة WhatsApp
+                في إعدادات Supabase؛ لن نعرض نجاحاً قبل قبول طلب الإرسال والتحقق من الرمز.
               </p>
             </>
           ) : (

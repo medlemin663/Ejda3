@@ -21,11 +21,12 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TransportRouteImport } from './routes/transport'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
-import { Route as AuthenticatedBrokerageRouteImport } from './routes/_authenticated/brokerage'
-import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedBrokerageRouteImport } from './routes/_authenticated/brokerage'
+import { Route as AuthenticatedModerationSupportRouteImport } from './routes/_authenticated/moderation-support'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedOperationsRouteImport } from './routes/_authenticated/operations'
+import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
 import { Route as AuthenticatedRewardsRouteImport } from './routes/_authenticated/rewards'
 import { Route as AuthenticatedStudioRouteImport } from './routes/_authenticated/studio'
 
@@ -83,16 +84,6 @@ const TransportRoute = TransportRouteImport.update({
   path: '/transport',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedBrokerageRoute = AuthenticatedBrokerageRouteImport.update({
-  id: '/brokerage',
-  path: '/brokerage',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedReferralsRoute = AuthenticatedReferralsRouteImport.update({
-  id: '/referrals',
-  path: '/referrals',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -103,6 +94,17 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBrokerageRoute = AuthenticatedBrokerageRouteImport.update({
+  id: '/brokerage',
+  path: '/brokerage',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedModerationSupportRoute =
+  AuthenticatedModerationSupportRouteImport.update({
+    id: '/moderation-support',
+    path: '/moderation-support',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedNotificationsRoute =
   AuthenticatedNotificationsRouteImport.update({
     id: '/notifications',
@@ -112,6 +114,11 @@ const AuthenticatedNotificationsRoute =
 const AuthenticatedOperationsRoute = AuthenticatedOperationsRouteImport.update({
   id: '/operations',
   path: '/operations',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedReferralsRoute = AuthenticatedReferralsRouteImport.update({
+  id: '/referrals',
+  path: '/referrals',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRewardsRoute = AuthenticatedRewardsRouteImport.update({
@@ -137,11 +144,12 @@ export interface FileRoutesByFullPath {
   '/support': typeof SupportRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
-  '/brokerage': typeof AuthenticatedBrokerageRoute
-  '/referrals': typeof AuthenticatedReferralsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/brokerage': typeof AuthenticatedBrokerageRoute
+  '/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
+  '/referrals': typeof AuthenticatedReferralsRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/studio': typeof AuthenticatedStudioRoute
 }
@@ -157,11 +165,12 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
-  '/brokerage': typeof AuthenticatedBrokerageRoute
-  '/referrals': typeof AuthenticatedReferralsRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/brokerage': typeof AuthenticatedBrokerageRoute
+  '/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
+  '/referrals': typeof AuthenticatedReferralsRoute
   '/rewards': typeof AuthenticatedRewardsRoute
   '/studio': typeof AuthenticatedStudioRoute
 }
@@ -179,11 +188,12 @@ export interface FileRoutesById {
   '/support': typeof SupportRoute
   '/transport': typeof TransportRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
-  '/_authenticated/brokerage': typeof AuthenticatedBrokerageRoute
-  '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/brokerage': typeof AuthenticatedBrokerageRoute
+  '/_authenticated/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/operations': typeof AuthenticatedOperationsRoute
+  '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
   '/_authenticated/rewards': typeof AuthenticatedRewardsRoute
   '/_authenticated/studio': typeof AuthenticatedStudioRoute
 }
@@ -201,10 +211,12 @@ export interface FileRouteTypes {
     | '/support'
     | '/transport'
     | '/account'
-    | '/brokerage'
     | '/admin'
+    | '/brokerage'
+    | '/moderation-support'
     | '/notifications'
     | '/operations'
+    | '/referrals'
     | '/rewards'
     | '/studio'
   fileRoutesByTo: FileRoutesByTo
@@ -220,11 +232,12 @@ export interface FileRouteTypes {
     | '/support'
     | '/transport'
     | '/account'
-    | '/brokerage'
-    | '/referrals'
     | '/admin'
+    | '/brokerage'
+    | '/moderation-support'
     | '/notifications'
     | '/operations'
+    | '/referrals'
     | '/rewards'
     | '/studio'
   id:
@@ -241,11 +254,12 @@ export interface FileRouteTypes {
     | '/support'
     | '/transport'
     | '/_authenticated/account'
-    | '/_authenticated/brokerage'
-    | '/_authenticated/referrals'
     | '/_authenticated/admin'
+    | '/_authenticated/brokerage'
+    | '/_authenticated/moderation-support'
     | '/_authenticated/notifications'
     | '/_authenticated/operations'
+    | '/_authenticated/referrals'
     | '/_authenticated/rewards'
     | '/_authenticated/studio'
   fileRoutesById: FileRoutesById
@@ -350,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/brokerage': {
       id: '/_authenticated/brokerage'
       path: '/brokerage'
@@ -357,18 +378,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBrokerageRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/referrals': {
-      id: '/_authenticated/referrals'
-      path: '/referrals'
-      fullPath: '/referrals'
-      preLoaderRoute: typeof AuthenticatedReferralsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+    '/_authenticated/moderation-support': {
+      id: '/_authenticated/moderation-support'
+      path: '/moderation-support'
+      fullPath: '/moderation-support'
+      preLoaderRoute: typeof AuthenticatedModerationSupportRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/notifications': {
@@ -383,6 +397,13 @@ declare module '@tanstack/react-router' {
       path: '/operations'
       fullPath: '/operations'
       preLoaderRoute: typeof AuthenticatedOperationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/referrals': {
+      id: '/_authenticated/referrals'
+      path: '/referrals'
+      fullPath: '/referrals'
+      preLoaderRoute: typeof AuthenticatedReferralsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/rewards': {
@@ -403,23 +424,25 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedReferralsRoute: typeof AuthenticatedReferralsRoute
-  AuthenticatedBrokerageRoute: typeof AuthenticatedBrokerageRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedBrokerageRoute: typeof AuthenticatedBrokerageRoute
+  AuthenticatedModerationSupportRoute: typeof AuthenticatedModerationSupportRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedOperationsRoute: typeof AuthenticatedOperationsRoute
+  AuthenticatedReferralsRoute: typeof AuthenticatedReferralsRoute
   AuthenticatedRewardsRoute: typeof AuthenticatedRewardsRoute
   AuthenticatedStudioRoute: typeof AuthenticatedStudioRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedReferralsRoute: AuthenticatedReferralsRoute,
-  AuthenticatedBrokerageRoute: AuthenticatedBrokerageRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedBrokerageRoute: AuthenticatedBrokerageRoute,
+  AuthenticatedModerationSupportRoute: AuthenticatedModerationSupportRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedOperationsRoute: AuthenticatedOperationsRoute,
+  AuthenticatedReferralsRoute: AuthenticatedReferralsRoute,
   AuthenticatedRewardsRoute: AuthenticatedRewardsRoute,
   AuthenticatedStudioRoute: AuthenticatedStudioRoute,
 }

@@ -96,7 +96,37 @@ function StudioPage() {
       return rows ?? [];
     },
   });
-  const { data: transport } = useQuery({
+  const { data: serviceItems = [], refetch: refetchServices } = useQuery({
+    queryKey: ["studio-services", business?.id],
+    enabled: tab === "services" && !!business,
+    queryFn: async () => {
+      if (!business) return [];
+      const { data: rows, error } = await supabase
+        .from("services")
+        .select("id,name,description,price_mru,duration_minutes,city,is_active")
+        .eq("business_id", business.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return rows ?? [];
+    },
+  });
+  const { data: rentalItems = [], refetch: refetchRentals } = useQuery({
+    queryKey: ["studio-rentals", business?.id],
+    enabled: tab === "rental" && !!business,
+    queryFn: async () => {
+      if (!business) return [];
+      const { data: rows, error } = await supabase
+        .from("rental_items")
+        .select("id,name,description,price_per_day_mru,deposit_mru,city,is_active")
+        .eq("business_id", business.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return rows ?? [];
+    },
+  });
+  const { data: transport, refetch: refetchTransport } = useQuery({
     queryKey: ["transport-studio", business?.id],
     enabled: tab === "transport" && !!business,
     queryFn: async () => {
@@ -143,6 +173,8 @@ function StudioPage() {
     await queryClient.invalidateQueries({ queryKey: ["account"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
     await queryClient.invalidateQueries({ queryKey: ["studio-inventory"] });
+    await queryClient.invalidateQueries({ queryKey: ["studio-services"] });
+    await queryClient.invalidateQueries({ queryKey: ["studio-rentals"] });
     await queryClient.invalidateQueries({ queryKey: ["transport-studio"] });
     await queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
   }
@@ -459,99 +491,193 @@ function StudioPage() {
           </div>
         )}
         {business && tab === "services" && (
-          <FormCard
-            title="نشر خدمة قابلة للحجز"
-            icon={CalendarCheck2}
-            onSubmit={async (form) => {
-              await run(
-                () =>
-                  supabase.from("services").insert({
-                    business_id: business.id,
-                    name: field(form, "name"),
-                    description: field(form, "description"),
-                    price_mru: Number(field(form, "price")),
-                    duration_minutes: Number(field(form, "duration")),
-                    city: field(form, "city"),
-                  }),
-                "تم نشر الخدمة",
-                () => form.reset(),
-              );
-            }}
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="اسم الخدمة" name="name" required />
-              <Field label="المدينة" name="city" defaultValue={business.city} required />
-              <Field
-                label="السعر بالأوقية"
-                name="price"
-                type="number"
-                min="0"
-                step="0.01"
-                required
-              />
-              <Field
-                label="المدة بالدقائق"
-                name="duration"
-                type="number"
-                min="15"
-                max="1440"
-                defaultValue="60"
-                required
-              />
-            </div>
-            <div>
-              <Label>وصف الخدمة</Label>
-              <Textarea name="description" maxLength={3000} className="mt-2" />
-            </div>
-            <Submit loading={loading} label="نشر الخدمة" />
-          </FormCard>
+          <div className="space-y-6">
+            <FormCard
+              title="نشر خدمة قابلة للحجز"
+              icon={CalendarCheck2}
+              onSubmit={async (form) => {
+                await run(
+                  () =>
+                    supabase.from("services").insert({
+                      business_id: business.id,
+                      name: field(form, "name"),
+                      description: field(form, "description"),
+                      price_mru: Number(field(form, "price")),
+                      duration_minutes: Number(field(form, "duration")),
+                      city: field(form, "city"),
+                    }),
+                  "تم نشر الخدمة",
+                  () => form.reset(),
+                );
+              }}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="اسم الخدمة" name="name" required />
+                <Field label="المدينة" name="city" defaultValue={business.city} required />
+                <Field
+                  label="السعر بالأوقية"
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                />
+                <Field
+                  label="المدة بالدقائق"
+                  name="duration"
+                  type="number"
+                  min="15"
+                  max="1440"
+                  defaultValue="60"
+                  required
+                />
+              </div>
+              <div>
+                <Label>وصف الخدمة</Label>
+                <Textarea name="description" maxLength={3000} className="mt-2" />
+              </div>
+              <Submit loading={loading} label="نشر الخدمة" />
+            </FormCard>
+            <section>
+              <div className="mb-4 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-primary">إدارة الخدمات</p>
+                  <h2 className="mt-1 text-xl font-extrabold">خدمات {business.name}</h2>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => refetchServices()}>
+                  تحديث القائمة
+                </Button>
+              </div>
+              {serviceItems.length === 0 ? (
+                <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                  لا توجد خدمات لهذا النشاط بعد.
+                </div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {serviceItems.map((item) => (
+                    <ManagedListingCard
+                      key={item.id}
+                      name={item.name}
+                      location={item.city}
+                      details={`${item.duration_minutes} دقيقة`}
+                      price={item.price_mru}
+                      priceUnit="للخدمة"
+                      active={item.is_active}
+                      onToggle={async (isActive) => {
+                        const { error } = await supabase
+                          .from("services")
+                          .update({ is_active: isActive })
+                          .eq("id", item.id);
+                        if (error) toast.error("تعذر تحديث حالة الخدمة");
+                        else {
+                          toast.success(isActive ? "تم نشر الخدمة" : "تم إخفاء الخدمة");
+                          await refetchServices();
+                          await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+                        }
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+              {serviceItems.length === 100 && (
+                <p className="mt-3 text-xs text-muted-foreground">تُعرض أول 100 خدمة لهذا النشاط.</p>
+              )}
+            </section>
+          </div>
         )}
         {business && tab === "rental" && (
-          <FormCard
-            title="نشر معدة للتأجير"
-            icon={Wrench}
-            onSubmit={async (form) => {
-              await run(
-                () =>
-                  supabase.from("rental_items").insert({
-                    business_id: business.id,
-                    name: field(form, "name"),
-                    description: field(form, "description"),
-                    price_per_day_mru: Number(field(form, "price")),
-                    deposit_mru: Number(field(form, "deposit") || 0),
-                    city: field(form, "city"),
-                  }),
-                "تم نشر المعدة",
-                () => form.reset(),
-              );
-            }}
-          >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="اسم المعدة" name="name" required />
-              <Field label="المدينة" name="city" defaultValue={business.city} required />
-              <Field
-                label="سعر اليوم بالأوقية"
-                name="price"
-                type="number"
-                min="0"
-                step="0.01"
-                required
-              />
-              <Field
-                label="الضمان بالأوقية"
-                name="deposit"
-                type="number"
-                min="0"
-                step="0.01"
-                defaultValue="0"
-              />
-            </div>
-            <div>
-              <Label>المواصفات وشروط التأجير</Label>
-              <Textarea name="description" maxLength={3000} className="mt-2" />
-            </div>
-            <Submit loading={loading} label="نشر المعدة" />
-          </FormCard>
+          <div className="space-y-6">
+            <FormCard
+              title="نشر معدة للتأجير"
+              icon={Wrench}
+              onSubmit={async (form) => {
+                await run(
+                  () =>
+                    supabase.from("rental_items").insert({
+                      business_id: business.id,
+                      name: field(form, "name"),
+                      description: field(form, "description"),
+                      price_per_day_mru: Number(field(form, "price")),
+                      deposit_mru: Number(field(form, "deposit") || 0),
+                      city: field(form, "city"),
+                    }),
+                  "تم نشر المعدة",
+                  () => form.reset(),
+                );
+              }}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="اسم المعدة" name="name" required />
+                <Field label="المدينة" name="city" defaultValue={business.city} required />
+                <Field
+                  label="سعر اليوم بالأوقية"
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  required
+                />
+                <Field
+                  label="الضمان بالأوقية"
+                  name="deposit"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue="0"
+                />
+              </div>
+              <div>
+                <Label>المواصفات وشروط التأجير</Label>
+                <Textarea name="description" maxLength={3000} className="mt-2" />
+              </div>
+              <Submit loading={loading} label="نشر المعدة" />
+            </FormCard>
+            <section>
+              <div className="mb-4 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-primary">إدارة التأجير</p>
+                  <h2 className="mt-1 text-xl font-extrabold">معدات {business.name}</h2>
+                </div>
+                <Button type="button" variant="outline" size="sm" onClick={() => refetchRentals()}>
+                  تحديث القائمة
+                </Button>
+              </div>
+              {rentalItems.length === 0 ? (
+                <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                  لا توجد معدات منشورة لهذا النشاط بعد.
+                </div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {rentalItems.map((item) => (
+                    <ManagedListingCard
+                      key={item.id}
+                      name={item.name}
+                      location={item.city}
+                      details={`الضمان ${formatMRU(item.deposit_mru)}`}
+                      price={item.price_per_day_mru}
+                      priceUnit="لليوم"
+                      active={item.is_active}
+                      onToggle={async (isActive) => {
+                        const { error } = await supabase
+                          .from("rental_items")
+                          .update({ is_active: isActive })
+                          .eq("id", item.id);
+                        if (error) toast.error("تعذر تحديث حالة المعدة");
+                        else {
+                          toast.success(isActive ? "تم نشر المعدة" : "تم إخفاء المعدة");
+                          await refetchRentals();
+                          await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+                        }
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+              {rentalItems.length === 100 && (
+                <p className="mt-3 text-xs text-muted-foreground">تُعرض أول 100 معدة لهذا النشاط.</p>
+              )}
+            </section>
+          </div>
         )}
         {business && tab === "transport" && (
           <div className="space-y-6">
@@ -733,6 +859,56 @@ function StudioPage() {
                     disabled={!transport.routes.length || !transport.vehicles.length}
                   />
                 </FormCard>
+                <section className="surface-card rounded-2xl p-5">
+                  <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-primary">تشغيل النقل</p>
+                      <h2 className="mt-1 text-xl font-extrabold">رحلات الشركة</h2>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => refetchTransport()}
+                    >
+                      تحديث الرحلات
+                    </Button>
+                  </div>
+                  {transport.trips.length === 0 ? (
+                    <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">
+                      لا توجد رحلات مسجلة ضمن آخر 30 رحلة.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {transport.trips.map((trip) => {
+                        const route = transport.routes.find((item) => item.id === trip.route_id);
+                        return (
+                          <article
+                            key={trip.id}
+                            className="flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"
+                          >
+                            <div>
+                              <h3 className="font-bold">
+                                {route ? `${route.origin} ← ${route.destination}` : "مسار الرحلة"}
+                              </h3>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {formatDate(trip.departure_at)} · {trip.seats_available} مقاعد متاحة
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
+                                {statusLabels[trip.status] ?? trip.status}
+                              </span>
+                              <strong className="text-sm text-primary">
+                                {formatMRU(trip.price_mru)}
+                              </strong>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
               </>
             )}
           </div>
@@ -930,6 +1106,66 @@ function InventoryProduct({
         className="mt-3 w-full"
       >
         {active ? "إخفاء المنتج من السوق" : "إعادة نشر المنتج"}
+      </Button>
+    </article>
+  );
+}
+
+function ManagedListingCard({
+  name,
+  location,
+  details,
+  price,
+  priceUnit,
+  active,
+  onToggle,
+}: {
+  name: string;
+  location: string;
+  details: string;
+  price: number | string;
+  priceUnit: string;
+  active: boolean;
+  onToggle: (active: boolean) => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  async function toggle() {
+    setBusy(true);
+    try {
+      await onToggle(!active);
+    } catch {
+      toast.error("تعذر تحديث حالة العرض");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="surface-card rounded-2xl p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate font-extrabold">{name}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {location} · {details}
+          </p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${active ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
+        >
+          {active ? "منشور" : "مخفي"}
+        </span>
+      </div>
+      <p className="mt-3 text-sm font-bold text-primary">
+        {formatMRU(price)} {priceUnit}
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => void toggle()}
+        className="mt-3 w-full"
+      >
+        {active ? "إخفاء من العرض" : "إعادة النشر"}
       </Button>
     </article>
   );

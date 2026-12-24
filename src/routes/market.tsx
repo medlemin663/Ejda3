@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,7 +24,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/market")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery("", "market")),
+  validateSearch: z.object({
+    q: z.string().trim().max(100).optional().default(""),
+    city: z.string().trim().max(80).optional().default(""),
+    sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
+  }),
+  loaderDeps: ({ search }) => ({ q: search.q }),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureQueryData(catalogQuery(deps.q, "market")),
   head: () => ({
     meta: [
       { title: "TIMINIT Market | تسوق من محلات موريتانيا" },
@@ -43,9 +51,9 @@ export const Route = createFileRoute("/market")({
 type CartItem = { id: string; name: string; price: number; quantity: number; stock: number };
 
 function MarketPage() {
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const { data } = useSuspenseQuery(catalogQuery(search, "market"));
+  const filters = Route.useSearch();
+  const navigateRoute = Route.useNavigate();
+  const { data } = useSuspenseQuery(catalogQuery(filters.q, "market"));
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
@@ -54,7 +62,16 @@ function MarketPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const storeName = selectedStoreName;
+  const storeName =
+    selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
+  const products = [...data.products]
+    .filter((item) => !filters.city || item.stores?.city === filters.city)
+    .sort((a, b) => {
+      if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
+      if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
+      if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
+      return 0;
+    });
 
   function add(product: {
     id: string;
@@ -172,63 +189,99 @@ function MarketPage() {
       <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
         <div>
           <form
+            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
-              setSearch(searchInput.trim());
+              const form = new FormData(event.currentTarget);
+              navigateRoute({
+                search: {
+                  q: String(form.get("q") ?? "").trim(),
+                  city: filters.city,
+                  sort: filters.sort,
+                },
+              });
             }}
-            className="surface-card mb-5 flex flex-col gap-2 rounded-2xl p-3 sm:flex-row"
-            role="search"
-            aria-label="البحث في منتجات السوق"
           >
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
+            <div>
+              <Label htmlFor="market-search">ابحث عن منتج</Label>
               <Input
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
+                id="market-search"
+                name="q"
+                key={filters.q}
+                defaultValue={filters.q}
                 maxLength={100}
-                aria-label="اسم المنتج"
-                placeholder="ابحث عن منتج بالاسم..."
-                className="pr-10"
+                placeholder="اسم المنتج..."
+                className="mt-2"
               />
             </div>
-            <Button type="submit" className="sm:min-w-28">
-              بحث
-            </Button>
-            {search && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setSearch("");
-                  setSearchInput("");
-                }}
-                aria-label="مسح البحث"
+            <div>
+              <Label htmlFor="market-city">المدينة</Label>
+              <select
+                id="market-city"
+                value={filters.city}
+                onChange={(event) =>
+                  navigateRoute({ search: { ...filters, city: event.target.value } })
+                }
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
               >
-                <X className="size-4" />
-                مسح
+                <option value="">كل المدن</option>
+                {data.cities.map((city) => (
+                  <option key={city.id} value={city.name_ar}>
+                    {city.name_ar}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="market-sort">ترتيب حسب</Label>
+              <select
+                id="market-sort"
+                value={filters.sort}
+                onChange={(event) =>
+                  navigateRoute({
+                    search: { ...filters, sort: event.target.value as typeof filters.sort },
+                  })
+                }
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="newest">الأحدث</option>
+                <option value="price-asc">السعر: الأقل أولاً</option>
+                <option value="price-desc">السعر: الأعلى أولاً</option>
+                <option value="name">الاسم</option>
+              </select>
+            </div>
+            <div className="flex gap-2">
+              <Button type="submit">
+                <Search className="size-4" /> بحث
               </Button>
-            )}
+              {(filters.q || filters.city || filters.sort !== "newest") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigateRoute({ search: { q: "", city: "", sort: "newest" } })}
+                >
+                  <X className="size-4" /> مسح
+                </Button>
+              )}
+            </div>
           </form>
-          {search && (
-            <p className="mb-4 text-xs text-muted-foreground">
-              نتائج البحث عن: <strong className="text-foreground">{search}</strong>
-              {" · "}
-              {data.products.length} منتج
-            </p>
-          )}
-          {data.products.length === 0 ? (
+          <p className="mb-4 text-xs text-muted-foreground">
+            {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
+            البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
+          </p>
+          {products.length === 0 ? (
             <EmptyState
               icon={Store}
-              title={search ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
+              title={filters.q || filters.city ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
               description={
-                search
-                  ? "جرّب اسماً آخر أو امسح البحث لعرض المنتجات المتاحة."
+                filters.q || filters.city
+                  ? "غيّر عبارة البحث أو المدينة لإظهار منتجات أخرى."
                   : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."
               }
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {data.products.map((product) => {
+              {products.map((product) => {
                 const imageUrl = product.image_url?.startsWith("https://")
                   ? product.image_url
                   : (product.media_urls?.[0] ?? null);
