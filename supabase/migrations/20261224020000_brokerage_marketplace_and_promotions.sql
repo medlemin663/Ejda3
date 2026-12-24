@@ -161,6 +161,26 @@ create policy "Customers see active brokerage offers only"
 on public.brokerage_public_offers for select to anon, authenticated
 using (is_active or (select public.can_manage_brokerage_public_offer(id)));
 
+create or replace function public.deactivate_brokerage_offers_when_listing_paused()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $
+begin
+  if new.status <> 'open' and old.status is distinct from new.status then
+    update public.brokerage_public_offers
+       set is_active = false, updated_at = now()
+     where listing_id = new.id and is_active;
+  end if;
+  return new;
+end;
+$;
+revoke execute on function public.deactivate_brokerage_offers_when_listing_paused() from public, anon, authenticated;
+create trigger brokerage_listing_pause_deactivates_offers
+after update of status on public.brokerage_listings
+for each row execute function public.deactivate_brokerage_offers_when_listing_paused();
+
 create table public.brokerage_events (
   id uuid primary key default gen_random_uuid(),
   listing_id uuid not null references public.brokerage_listings(id) on delete restrict,
@@ -411,6 +431,9 @@ begin
   if v_agreement.owner_approved_at is not null and v_agreement.broker_approved_at is not null then
     update public.brokerage_agreements set status = 'active', updated_at = now() where id = p_agreement_id;
     select * into v_listing from public.brokerage_listings where id = v_agreement.listing_id;
+    if v_listing.status <> 'open' then
+      raise exception 'The original listing is paused or closed';
+    end if;
     select coalesce(nullif(trim(full_name),''), 'وسيط TIMINIT') into v_name
     from public.profiles where id = v_agreement.broker_id;
     insert into public.brokerage_public_offers(
@@ -443,6 +466,12 @@ begin
   if not found then raise exception 'Offer not found'; end if;
   select * into v_agreement from public.brokerage_agreements where id = v_offer.agreement_id;
   if auth.uid() not in (v_offer.broker_id, v_agreement.owner_id) then raise exception 'Forbidden'; end if;
+  if p_is_active then
+    select * into v_listing from public.brokerage_listings where id = v_offer.listing_id;
+    if v_listing.status <> 'open' or v_agreement.status <> 'active' then
+      raise exception 'Only an active agreement on an open listing can be published';
+    end if;
+  end if;
   update public.brokerage_public_offers set is_active = p_is_active, updated_at = now() where id = p_public_offer_id;
   insert into public.brokerage_events(listing_id, agreement_id, actor_id, event_type)
   values (v_offer.listing_id, v_offer.agreement_id, auth.uid(), case when p_is_active then 'offer_activated' else 'offer_paused' end);
@@ -477,7 +506,7 @@ begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if p_duration_days not between 1 and 30 or p_budget_mru < 0 then raise exception 'Invalid promotion request'; end if;
   select * into v_offer from public.brokerage_public_offers where id = p_public_offer_id;
-  if not found then raise exception 'Offer not found'; end if;
+  if not found or not v_offer.is_active then raise exception 'Only a published offer can be promoted'; end if;
   select * into v_agreement from public.brokerage_agreements where id = v_offer.agreement_id;
   if auth.uid() not in (v_offer.broker_id, v_agreement.owner_id) then raise exception 'Forbidden'; end if;
   insert into public.brokerage_promotions(public_offer_id, requested_by, placement, duration_days, budget_mru)
