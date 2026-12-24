@@ -201,7 +201,9 @@ function SupportPage() {
                 className="mt-2 min-h-32"
               />
             </div>
-            <Button type="submit" disabled={submitting} className="w-full">{submitting ? "جارٍ إرسال الطلب..." : signedIn ? "إرسال الطلب" : "سجّل الدخول وأرسل"}</Button>
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? "جارٍ إرسال الطلب..." : signedIn ? "إرسال الطلب" : "سجّل الدخول وأرسل"}
+            </Button>
           </div>
         </form>
       </div>
