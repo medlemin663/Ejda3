@@ -17,10 +17,8 @@ jobs:
         with:
           bun-version: latest
 
-      # Nitro is pinned exactly in package.json. Install without freezing the
-      # pre-existing Bun lockfile so the new Vercel build adapter is resolved.
       - name: Install dependencies
-        run: bun install --no-save
+        run: bun install --frozen-lockfile
 
       - name: Typecheck, lint, format check, tests
         run: bun run check

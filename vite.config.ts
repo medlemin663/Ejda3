@@ -43,11 +43,7 @@ export default defineConfig({
     ? [tanstackStartPlugin, ...sharedPlugins, netlify()]
     : isVercelBuild
       ? [tanstackStartPlugin, nitro(), ...sharedPlugins]
-      : [
-          cloudflare({ viteEnvironment: { name: "ssr" } }),
-          tanstackStartPlugin,
-          ...sharedPlugins,
-        ],
+      : [cloudflare({ viteEnvironment: { name: "ssr" } }), tanstackStartPlugin, ...sharedPlugins],
   define: {
     "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(publicSupabaseUrl),
     "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(publicSupabaseKey),

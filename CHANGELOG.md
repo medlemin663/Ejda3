@@ -10,6 +10,7 @@
 - إضافة فحص Smoke قابل للتشغيل بعد النشر للتحقق من Worker وNetlify وSupabase Auth.
 - تحديث GitHub Actions إلى `actions/checkout@v5` لتجنب تشغيل Node.js 20 القديم.
 - إبقاء النشر إلى Cloudflare معلقًا حتى تتوفر أسرار GitHub المطلوبة.
+- إصلاح إعداد بناء Vercel عبر Nitro وتحديث `bun.lock` مع إبقاء تثبيت CI مقيدًا بالقفل.
 
 ### الأمن والصلاحيات
 
