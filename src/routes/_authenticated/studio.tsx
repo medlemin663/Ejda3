@@ -560,16 +560,14 @@ function StudioPage() {
                 title="تسجيل شركة النقل"
                 icon={BusFront}
                 onSubmit={async (form) => {
-                  setLoading(true);
-                  const { error } = await supabase
-                    .from("transport_companies")
-                    .insert({ business_id: business.id, license_number: field(form, "license") });
-                  setLoading(false);
-                  if (error) toast.error(error.message);
-                  else {
-                    toast.success("تم تسجيل شركة النقل");
-                    refetchTransport();
-                  }
+                  await run(
+                    () =>
+                      supabase
+                        .from("transport_companies")
+                        .insert({ business_id: business.id, license_number: field(form, "license") }),
+                    "تم تسجيل شركة النقل",
+                    () => form.reset(),
+                  );
                 }}
               >
                 <Field label="رقم الترخيص (إن وجد)" name="license" />
