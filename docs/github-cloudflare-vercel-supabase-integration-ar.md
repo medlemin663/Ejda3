@@ -28,9 +28,11 @@ Vercel ليس قاعدة بيانات ولا بديلًا عن Cloudflare في �
 الإعداد محفوظ في `vercel.json` حتى لا يعتمد التكامل على إعداد مخفي في لوحة Vercel:
 
 - Install: `bun install --frozen-lockfile`
-- Build: `bun run build`
+- Build: `VERCEL=1 bun run build`
 - Framework: `tanstack-start`
-- Output: `.output`
+- Output: `.vercel/output`
+
+يستخدم مسار Vercel محول `nitro` بشكل مشروط داخل `vite.config.ts`، بينما تبقى محولات Cloudflare وNetlify منفصلة؛ لذلك ينتج Vercel Serverless Function متوافقة مع TanStack Start بدل إخراج `dist` الثابت غير الكافي لتشغيل وظائف الخادم.
 
 متغيرات Supabase موجودة في Vercel للإنتاج وPreview والتطوير:
 
