@@ -22,6 +22,17 @@ Software Architecture. Full-Stack Engineering. Database Engineering. Supabase En
 
 لا تكتفِ بتقديم التوصيات أو الأكواد المقترحة عندما تكون لديك صلاحية تنفيذها.
 
+## فهرس العمل للفريق
+
+توجد الأدلة التشغيلية المحدثة في مجلد `docs/`:
+
+- [دليل التطوير والتعاون للمطورين والفرق](docs/development-team-guide-ar.md)
+- [الخدمات والصلاحيات والتكاملات](docs/services-permissions-ar.md)
+- [السجلات ومراقبة الأخطاء](docs/logging-observability-ar.md)
+- [إدارة الإصدارات والنشر والتراجع](docs/release-management-ar.md)
+
+تُكمل هذه الأدلة التوجيه الهندسي الموجود في هذا الملف، ولا تستبدل التحقق الفعلي من المستودع أو الخدمات الخارجية.
+
 1.  PROJECT IDENTITY
 
 Project Name: TIMINIT
