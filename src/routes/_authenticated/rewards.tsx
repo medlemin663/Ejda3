@@ -315,7 +315,8 @@ function RewardsPage() {
       <section className="mt-8">
         <h2 className="text-xl font-extrabold">سجل الإحالات</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          لا تُحتسب مكافأة عند التسجيل. تظهر الإحالة مؤهلة فقط بعد تحقق شروط الصفقة المكتملة والمحصّلة.
+          لا تُحتسب مكافأة عند التسجيل. تظهر الإحالة مؤهلة فقط بعد تحقق شروط الصفقة المكتملة
+          والمحصّلة.
         </p>
         <div className="mt-4 space-y-3">
           {account.referrals.length === 0 ? (
@@ -324,18 +325,25 @@ function RewardsPage() {
             </p>
           ) : (
             account.referrals.map((item) => (
-              <article key={item.id} className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+              <article
+                key={item.id}
+                className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+              >
                 <div>
                   <p className="font-bold">إحالة #{item.id.slice(0, 8).toUpperCase()}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">{formatDate(item.created_at)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {formatDate(item.created_at)}
+                  </p>
                 </div>
                 <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                  {{
-                    registered: "مسجلة – بانتظار صفقة مؤهلة",
-                    qualified: "مؤهلة",
-                    rejected: "مرفوضة",
-                    suspended: "موقوفة للمراجعة",
-                  }[item.status]}
+                  {
+                    {
+                      registered: "مسجلة – بانتظار صفقة مؤهلة",
+                      qualified: "مؤهلة",
+                      rejected: "مرفوضة",
+                      suspended: "موقوفة للمراجعة",
+                    }[item.status]
+                  }
                 </span>
               </article>
             ))
