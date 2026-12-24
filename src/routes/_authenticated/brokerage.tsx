@@ -292,7 +292,6 @@ function BrokeragePage() {
   const openListings = listings.filter(
     (item) => item.status === "open" && item.owner_id !== userId,
   );
-  const pendingAgreements = agreements.filter((item) => item.status === "pending");
   const myOffers = offers.filter((item) => item.broker_id === userId || item.owner_id === userId);
   const offerTitle = (id: string) => offers.find((item) => item.id === id)?.title ?? "عرض وساطة";
 
@@ -742,7 +741,7 @@ function BrokeragePage() {
                 </div>
                 <h3 className="mt-2 font-extrabold">{offerTitle(item.public_offer_id)}</h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {item.placement} · ينتهي {formatDate(item.ends_at!)}
+                  {item.placement} · ينتهي {item.ends_at ? formatDate(item.ends_at) : "—"}
                 </p>
               </article>
             ))}
