@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
