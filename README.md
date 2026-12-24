@@ -31,6 +31,7 @@ Software Architecture. Full-Stack Engineering. Database Engineering. Supabase En
 - [السجلات ومراقبة الأخطاء](docs/logging-observability-ar.md)
 - [إدارة الإصدارات والنشر والتراجع](docs/release-management-ar.md)
 - [سياسة التحديث الجزئي دون توقف](docs/incremental-updates-no-downtime-ar.md)
+- [خريطة الموديولات وعقود التكامل والإصدارات](docs/module-boundaries-and-contracts-ar.md)
 - [سياسة الخدمات المجانية](docs/free-tier-policy-ar.md)
 - [سياسة التشغيل والخصوصية والبناء والنشر](docs/operations-privacy-build-deploy-policy-ar.md)
 - [مسودة سياسة الخصوصية](docs/privacy-policy-draft-ar.md)
