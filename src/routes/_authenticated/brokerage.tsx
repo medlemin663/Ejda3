@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Handshake, Megaphone, PlusCircle, BadgeCheck, Clock3, Pause, Play, XCircle } from "lucide-react";
+import { Handshake, Megaphone, PlusCircle, BadgeCheck, Clock3, Pause, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate, formatMRU } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -103,6 +103,7 @@ function BrokeragePage() {
   const [proposalModel, setProposalModel] = useState<Agreement["pricing_model"]>("percentage_commission");
   const [proposalValue, setProposalValue] = useState("5");
   const [counterBrokerId, setCounterBrokerId] = useState("");
+  const [counterAgreementId, setCounterAgreementId] = useState("");
   const [promotionOfferId, setPromotionOfferId] = useState("");
   const [promotionPlacement, setPromotionPlacement] = useState<"featured" | "homepage" | "category">("featured");
   const [promotionDays, setPromotionDays] = useState("7");
@@ -340,11 +341,17 @@ function BrokeragePage() {
             <h3 className="font-extrabold">تقديم عرض مقابل للوسيط</h3>
             <p className="mt-1 text-xs text-muted-foreground">أدخل معرف الوسيط من الاتفاق، ثم حدد العمولة أو الزيادة التي تقترحها. لن يتغير الاتفاق السابق.</p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
-              <div><Label>معرف الوسيط</Label><Input value={counterBrokerId} onChange={(e) => setCounterBrokerId(e.target.value)} placeholder="UUID" className="mt-2" /></div>
-              <div><Label>قيمة المقترح</Label><Input type="number" min="0.01" step="0.01" value={proposalValue} onChange={(e) => setProposalValue(e.target.value)} className="mt-2" /></div>
-              <Button className="self-end" disabled={!counterBrokerId.trim() || submitProposal.isPending} onClick={() => {
-                const listingId = agreements.find((a) => a.owner_id === userId && a.status === "pending")?.listing_id;
-                if (listingId) submitProposal.mutate(listingId);
+              <div><Label>المقترح الذي تريد الرد عليه</Label><Select value={counterAgreementId} onValueChange={(id) => {
+                setCounterAgreementId(id);
+                const agreement = agreements.find((item) => item.id === id);
+                setCounterBrokerId(agreement?.broker_id ?? "");
+              }}><SelectTrigger className="mt-2"><SelectValue placeholder="اختر المقترح" /></SelectTrigger><SelectContent>
+                {agreements.filter((item) => item.owner_id === userId && item.status === "pending").map((item) => <SelectItem key={item.id} value={item.id}>{listings.find((row) => row.id === item.listing_id)?.title ?? "عرض"} · {item.broker_id.slice(0, 8)}</SelectItem>)}
+              </SelectContent></Select></div>
+              <div><Label>قيمة العرض المقابل</Label><Input type="number" min="0.01" step="0.01" value={proposalValue} onChange={(e) => setProposalValue(e.target.value)} className="mt-2" /></div>
+              <Button className="self-end" disabled={!counterAgreementId || !counterBrokerId || submitProposal.isPending} onClick={() => {
+                const agreement = agreements.find((item) => item.id === counterAgreementId);
+                if (agreement) submitProposal.mutate(agreement.listing_id);
               }}>إرسال عرض مقابل</Button>
             </div>
           </div>
@@ -369,6 +376,20 @@ function BrokeragePage() {
             <p className="mt-2 text-xs text-muted-foreground">{item.placement} · {item.duration_days} أيام · ميزانية مقترحة {formatMRU(item.budget_mru)}</p>
             {item.starts_at && <p className="mt-1 text-xs text-muted-foreground">من {formatDate(item.starts_at)} إلى {item.ends_at ? formatDate(item.ends_at) : "—"}</p>}
           </article>)}
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <div className="flex items-center gap-2"><Megaphone className="text-primary" /><h2 className="text-xl font-extrabold">العروض المروّجة</h2></div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {promotions.filter((item) => item.status === "active" && item.starts_at && item.ends_at && new Date(item.starts_at).getTime() <= Date.now() && new Date(item.ends_at).getTime() > Date.now()).map((item) => (
+            <article key={item.id} className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-4">
+              <div className="flex items-center gap-2 text-primary"><Megaphone className="size-4" /><span className="text-xs font-extrabold">عرض مروّج</span></div>
+              <h3 className="mt-2 font-extrabold">{offerTitle(item.public_offer_id)}</h3>
+              <p className="mt-1 text-xs text-muted-foreground">{item.placement} · ينتهي {formatDate(item.ends_at!)}</p>
+            </article>
+          ))}
+          {promotions.filter((item) => item.status === "active" && item.starts_at && item.ends_at && new Date(item.starts_at).getTime() <= Date.now() && new Date(item.ends_at).getTime() > Date.now()).length === 0 && <p className="surface-card rounded-2xl p-5 text-sm text-muted-foreground">لا توجد عروض مروّجة نشطة حالياً.</p>}
         </div>
       </section>
 
