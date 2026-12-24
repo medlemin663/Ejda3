@@ -63,6 +63,7 @@ function StudioPage() {
   const [tab, setTab] = useState<Tab>("business");
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
+  const [transitioning, setTransitioning] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
@@ -147,31 +148,48 @@ function StudioPage() {
     success: string,
     reset?: () => void,
   ) {
+    if (loading) return;
     setLoading(true);
-    const { error } = await action();
-    setLoading(false);
-    if (error) {
-      toast.error(error.message);
-      return;
+    try {
+      const { error } = await action();
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      toast.success(success);
+      reset?.();
+      await invalidate();
+    } catch (error) {
+      console.error("[TIMINIT studio action]", error);
+      toast.error("تعذر تنفيذ العملية بسبب مشكلة في الاتصال. حاول مجدداً.");
+    } finally {
+      setLoading(false);
     }
-    toast.success(success);
-    reset?.();
-    await invalidate();
   }
   async function transition(
     id: string,
     status: "confirmed" | "in_progress" | "completed" | "cancelled",
   ) {
-    const { error } = await supabase.rpc("transition_operation", {
-      p_operation_id: id,
-      p_status: status,
-      p_note: "تحديث من إدارة النشاط",
-    });
-    if (error) toast.error(error.message);
-    else {
+    if (transitioning) return;
+    setTransitioning(id);
+    try {
+      const { error } = await supabase.rpc("transition_operation", {
+        p_operation_id: id,
+        p_status: status,
+        p_note: "تحديث من إدارة النشاط",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       toast.success("تم تحديث حالة العملية");
-      queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
-      queryClient.invalidateQueries({ queryKey: ["account"] });
+      await queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+    } catch (error) {
+      console.error("[TIMINIT operation transition]", error);
+      toast.error("تعذر تحديث العملية بسبب مشكلة في الاتصال.");
+    } finally {
+      setTransitioning(null);
     }
   }
   const field = (form: HTMLFormElement, name: string) =>
@@ -210,6 +228,8 @@ function StudioPage() {
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            type="button"
+            aria-pressed={tab === id}
             onClick={() => setTab(id)}
             className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${tab === id ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground border"}`}
           >
@@ -286,6 +306,8 @@ function StudioPage() {
               {data.businesses.map((item) => (
                 <button
                   key={item.id}
+                  type="button"
+                  aria-pressed={business?.id === item.id}
                   onClick={() => setBusinessId(item.id)}
                   className={`w-full rounded-2xl border p-5 text-right ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
                 >
@@ -586,7 +608,7 @@ function StudioPage() {
                       max="100"
                       required
                     />
-                    <Submit loading={false} label="إضافة المركبة" />
+                    <Submit loading={loading} label="إضافة المركبة" />
                   </FormCard>
                   <FormCard
                     title="إضافة مسار"
@@ -680,7 +702,7 @@ function StudioPage() {
                     />
                   </div>
                   <Submit
-                    loading={false}
+                    loading={loading}
                     label="نشر الرحلة"
                     disabled={!transport.routes.length || !transport.vehicles.length}
                   />
