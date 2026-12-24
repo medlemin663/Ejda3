@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Handshake, Megaphone, PlusCircle, BadgeCheck, Clock3, Pause, XCircle } from "lucide-react";
+import { Handshake, Megaphone, PlusCircle, BadgeCheck, Clock3, Pause, Play, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate, formatMRU } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -348,7 +348,13 @@ function BrokeragePage() {
               }}><SelectTrigger className="mt-2"><SelectValue placeholder="اختر المقترح" /></SelectTrigger><SelectContent>
                 {agreements.filter((item) => item.owner_id === userId && item.status === "pending").map((item) => <SelectItem key={item.id} value={item.id}>{listings.find((row) => row.id === item.listing_id)?.title ?? "عرض"} · {item.broker_id.slice(0, 8)}</SelectItem>)}
               </SelectContent></Select></div>
-              <div><Label>قيمة العرض المقابل</Label><Input type="number" min="0.01" step="0.01" value={proposalValue} onChange={(e) => setProposalValue(e.target.value)} className="mt-2" /></div>
+              <div><Label>نوع العرض المقابل</Label><Select value={proposalModel} onValueChange={(v) => setProposalModel(v as Agreement["pricing_model"])}><SelectTrigger className="mt-2"><SelectValue /></SelectTrigger><SelectContent>
+                <SelectItem value="fixed_commission">عمولة بمبلغ ثابت</SelectItem>
+                <SelectItem value="percentage_commission">عمولة بنسبة مئوية</SelectItem>
+                <SelectItem value="fixed_markup">زيادة ثابتة</SelectItem>
+                <SelectItem value="percentage_markup">زيادة بنسبة مئوية</SelectItem>
+              </SelectContent></Select></div>
+              <div><Label>قيمة العرض المقابل {proposalModel.includes("percentage") ? "(%)" : "(MRU)"}</Label><Input type="number" min="0.01" step="0.01" value={proposalValue} onChange={(e) => setProposalValue(e.target.value)} className="mt-2" /></div>
               <Button className="self-end" disabled={!counterAgreementId || !counterBrokerId || submitProposal.isPending} onClick={() => {
                 const agreement = agreements.find((item) => item.id === counterAgreementId);
                 if (agreement) submitProposal.mutate(agreement.listing_id);
@@ -402,7 +408,7 @@ function BrokeragePage() {
             <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{item.description}</p>
             <p className="mt-4 text-xl font-extrabold text-primary">{formatMRU(item.display_price_mru)}</p>
             <p className="mt-1 text-xs text-muted-foreground">بواسطة {item.broker_display_name}</p>
-            {(item.broker_id === userId || item.owner_id === userId) && <Button size="sm" variant="outline" className="mt-3" disabled={toggleOffer.isPending} onClick={() => toggleOffer.mutate({ id: item.id, active: false })}><Pause className="size-4" /> إيقاف العرض</Button>}
+            {(item.broker_id === userId || item.owner_id === userId) && <Button size="sm" variant="outline" className="mt-3" disabled={toggleOffer.isPending} onClick={() => toggleOffer.mutate({ id: item.id, active: !item.is_active })}>{item.is_active ? <Pause className="size-4" /> : <Play className="size-4" />}{item.is_active ? "إيقاف العرض" : "إعادة نشر العرض"}</Button>}
           </article>)}
           {offers.filter((item) => item.is_active).length === 0 && <p className="surface-card rounded-2xl p-5 text-sm text-muted-foreground">لا توجد عروض وساطة منشورة بعد.</p>}
         </div>
