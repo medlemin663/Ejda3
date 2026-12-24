@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: fix/market-transport-account-reliability
       - name: Install Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -34,7 +36,7 @@ jobs:
           git add src/routes/_authenticated/brokerage.tsx src/routes/_authenticated/referrals.tsx src/routes/_authenticated/rewards.tsx src/components/AppShell.tsx src/routeTree.gen.ts
           if ! git diff --cached --quiet; then
             git commit -m "Format referral and brokerage pages"
-            git push origin HEAD:${GITHUB_REF_NAME}
+            git push origin HEAD:refs/heads/fix/market-transport-account-reliability
           fi
       - name: Typecheck, lint, formatting, tests and production build
         run: bun run verify
