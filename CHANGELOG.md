@@ -11,6 +11,7 @@
 - تحديث GitHub Actions إلى `actions/checkout@v5` لتجنب تشغيل Node.js 20 القديم.
 - إبقاء النشر إلى Cloudflare معلقًا حتى تتوفر أسرار GitHub المطلوبة.
 - إصلاح إعداد بناء Vercel عبر Nitro وتحديث `bun.lock` مع إبقاء تثبيت CI مقيدًا بالقفل.
+- تثبيت `VERCEL=1 bun run build` ومجلد `.vercel/output` في `vercel.json` بعد ثبوت أن بناء Vercel السحابي كان يخرج إلى `dist/` ويفشل في العثور على `.output`.
 
 ### الأمن والصلاحيات
 
