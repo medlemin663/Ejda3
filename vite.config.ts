@@ -20,7 +20,9 @@ const publicSupabaseKey =
 
 // A publishable key is safe in the browser bundle; a secret key never is.
 if (publicSupabaseKey.startsWith("sb_secret_")) {
-  throw new Error("TIMINIT requires a Supabase publishable key; secret keys must stay server-side.");
+  throw new Error(
+    "TIMINIT requires a Supabase publishable key; secret keys must stay server-side.",
+  );
 }
 
 // Keep Vite's native options under the wrapper's typed `vite` property.
