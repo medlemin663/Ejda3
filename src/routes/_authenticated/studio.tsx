@@ -96,7 +96,7 @@ function StudioPage() {
       return rows ?? [];
     },
   });
-  const { data: transport, refetch: refetchTransport } = useQuery({
+  const { data: transport } = useQuery({
     queryKey: ["transport-studio", business?.id],
     enabled: tab === "transport" && !!business,
     queryFn: async () => {
@@ -564,7 +564,10 @@ function StudioPage() {
                     () =>
                       supabase
                         .from("transport_companies")
-                        .insert({ business_id: business.id, license_number: field(form, "license") }),
+                        .insert({
+                          business_id: business.id,
+                          license_number: field(form, "license"),
+                        }),
                     "تم تسجيل شركة النقل",
                     () => form.reset(),
                   );
@@ -656,7 +659,10 @@ function StudioPage() {
                     const vehicle = transport.vehicles.find((v) => v.id === vehicleId);
                     const departure = new Date(field(form, "departure"));
                     const price = Number(field(form, "price"));
-                    if (!Number.isFinite(departure.getTime()) || departure.getTime() <= Date.now()) {
+                    if (
+                      !Number.isFinite(departure.getTime()) ||
+                      departure.getTime() <= Date.now()
+                    ) {
                       toast.error("اختر موعد انطلاق صحيحاً في المستقبل");
                       return;
                     }
@@ -767,7 +773,11 @@ function StudioPage() {
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
                       {operation.status === "pending" && (
-                        <Button size="sm" disabled={transitioning !== null} onClick={() => transition(operation.id, "confirmed")}>
+                        <Button
+                          size="sm"
+                          disabled={transitioning !== null}
+                          onClick={() => transition(operation.id, "confirmed")}
+                        >
                           تأكيد
                         </Button>
                       )}
@@ -782,7 +792,11 @@ function StudioPage() {
                         </Button>
                       )}
                       {["confirmed", "paid", "in_progress"].includes(operation.status) && (
-                        <Button size="sm" disabled={transitioning !== null} onClick={() => transition(operation.id, "completed")}>
+                        <Button
+                          size="sm"
+                          disabled={transitioning !== null}
+                          onClick={() => transition(operation.id, "completed")}
+                        >
                           إكمال العملية
                         </Button>
                       )}
