@@ -51,7 +51,7 @@ export const getPointsData = createServerFn({ method: "GET" })
 
 export const previewPointRecipient = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ identifier: z.string().trim().min(3).max(120) }))
+  .validator(z.object({ identifier: z.string().trim().min(3).max(120) }))
   .handler(async ({ context, data }) => {
     const { data: recipient, error } = await context.supabase.rpc("resolve_point_recipient", {
       p_identifier: data.identifier,
@@ -62,7 +62,7 @@ export const previewPointRecipient = createServerFn({ method: "GET" })
 
 export const transferPoints = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     z.object({
       recipientId: z.string().uuid(),
       points: z.number().int().positive().max(1_000_000),
@@ -90,7 +90,7 @@ export const transferPoints = createServerFn({ method: "POST" })
 
 export const redeemPoints = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     z.object({
       points: z.number().int().positive().max(1_000_000),
       bankilyPhone: z.string().regex(/^\+222[2-4]\d{7}$/),
@@ -122,7 +122,7 @@ export const redeemPoints = createServerFn({ method: "POST" })
 
 export const reviewRedemption = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     z.object({
       redemptionId: z.string().uuid(),
       status: z.enum(["processing", "completed", "rejected", "failed"]),

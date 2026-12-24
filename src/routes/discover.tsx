@@ -29,6 +29,7 @@ export const Route = createFileRoute("/discover")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     sector: sectorSchema.optional().default("all"),
+    city: z.string().trim().max(80).optional().default(""),
   }),
   loaderDeps: ({ search }) => ({ q: search.q, sector: search.sector }),
   loader: ({ context, deps }) =>
@@ -50,25 +51,32 @@ export const Route = createFileRoute("/discover")({
 });
 
 function DiscoverPage() {
-  const { q, sector } = Route.useSearch();
+  const { q, sector, city } = Route.useSearch();
   const { data } = useSuspenseQuery(catalogQuery(q, sector));
   const [value, setValue] = useState(q);
   const navigate = Route.useNavigate();
-  const count =
-    data.products.length + data.services.length + data.rentals.length + data.trips.length;
+  const matchesCity = (value: string | null | undefined) =>
+    !city || (value ?? "").trim().toLocaleLowerCase() === city.trim().toLocaleLowerCase();
+  const products = data.products.filter((item) => matchesCity(item.stores?.city));
+  const services = data.services.filter((item) => matchesCity(item.city));
+  const rentals = data.rentals.filter((item) => matchesCity(item.city));
+  const trips = data.trips.filter(
+    (item) => matchesCity(item.routes?.origin) || matchesCity(item.routes?.destination),
+  );
+  const count = products.length + services.length + rentals.length + trips.length;
   const summaries = [
-    { to: "/market" as const, label: "السوق", count: data.products.length, icon: ShoppingBag },
+    { to: "/market" as const, label: "السوق", count: products.length, icon: ShoppingBag },
     {
       to: "/services" as const,
       label: "الخدمات",
-      count: data.services.length,
+      count: services.length,
       icon: CalendarCheck2,
     },
-    { to: "/rental" as const, label: "التأجير", count: data.rentals.length, icon: Wrench },
-    { to: "/transport" as const, label: "الرحلات", count: data.trips.length, icon: BusFront },
+    { to: "/rental" as const, label: "التأجير", count: rentals.length, icon: Wrench },
+    { to: "/transport" as const, label: "الرحلات", count: trips.length, icon: BusFront },
   ];
   function changeSector(next: Sector) {
-    navigate({ search: { q, sector: next } });
+    navigate({ search: { q, sector: next, city } });
   }
 
   return (
@@ -78,13 +86,14 @@ function DiscoverPage() {
       </div>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">ما الذي تبحث عنه؟</h1>
       <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
-        ابحث في عروض السوق والخدمات والتأجير والرحلات المنشورة فعلياً، ثم صفِّ النتائج حسب القسم.
+        ابحث في عروض السوق والخدمات والتأجير والرحلات المنشورة فعلياً، ثم صفِّ النتائج حسب القسم
+        والمدينة.
       </p>
       <form
         className="surface-card mt-6 flex gap-2 rounded-2xl p-2"
         onSubmit={(event) => {
           event.preventDefault();
-          navigate({ search: { q: value.trim(), sector } });
+          navigate({ search: { q: value.trim(), sector, city } });
         }}
       >
         <label className="flex min-w-0 flex-1 items-center gap-3 px-3">
@@ -115,6 +124,27 @@ function DiscoverPage() {
           </button>
         ))}
       </div>
+      <div className="mt-4 max-w-sm">
+        <label htmlFor="discover-city" className="text-sm font-bold">
+          المدينة
+        </label>
+        <select
+          id="discover-city"
+          value={city}
+          onChange={(event) => navigate({ search: { q, sector, city: event.target.value } })}
+          className="mt-2 h-11 w-full rounded-xl border bg-card px-3 text-sm"
+        >
+          <option value="">كل المدن</option>
+          {data.cities.map((item) => (
+            <option key={item.id} value={item.name_ar}>
+              {item.name_ar}
+            </option>
+          ))}
+        </select>
+        <p className="mt-1 text-xs text-muted-foreground">
+          يرشح ما وصل من نتائج الكتالوج؛ النتائج المعروضة محدودة بحسب القسم.
+        </p>
+      </div>
       <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {summaries.map(({ to, label, count: total, icon: Icon }) => (
           <Link
@@ -134,7 +164,7 @@ function DiscoverPage() {
           <h2 className="mt-1 text-xl font-extrabold">{q ? `نتائج «${q}»` : "العروض المتاحة"}</h2>
         </div>
         <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-extrabold text-secondary-foreground">
-          {count} نتيجة
+          {count} نتيجة معروضة
         </span>
       </div>
       {count === 0 ? (
@@ -143,15 +173,17 @@ function DiscoverPage() {
             icon={Search}
             title="لا توجد نتائج مطابقة"
             description={
-              q
-                ? "جرّب عبارة أقصر أو غيّر القسم المحدد للبحث."
-                : "لا توجد عروض منشورة في هذا القسم حالياً. أضف عروضك الحقيقية لتظهر هنا."
+              city
+                ? "لا توجد عناصر مطابقة ضمن النتائج المعروضة لهذه المدينة؛ جرّب مدينة أخرى أو أزل المرشح."
+                : q
+                  ? "جرّب عبارة أقصر أو غيّر القسم المحدد للبحث."
+                  : "لا توجد عروض منشورة في هذا القسم حالياً. أضف عروضك الحقيقية لتظهر هنا."
             }
           />
         </div>
       ) : (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.products.map((item) => (
+          {products.map((item) => (
             <Link to="/market" key={item.id} className="surface-card rounded-2xl p-5">
               <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
                 <ShoppingBag className="size-5" />
@@ -163,7 +195,7 @@ function DiscoverPage() {
               <p className="mt-4 font-extrabold text-primary">{formatMRU(item.price_mru)}</p>
             </Link>
           ))}
-          {data.services.map((item) => (
+          {services.map((item) => (
             <Link to="/services" key={item.id} className="surface-card rounded-2xl p-5">
               <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
                 <CalendarCheck2 className="size-5" />
@@ -175,7 +207,7 @@ function DiscoverPage() {
               <p className="mt-4 font-extrabold text-primary">{formatMRU(item.price_mru)}</p>
             </Link>
           ))}
-          {data.rentals.map((item) => (
+          {rentals.map((item) => (
             <Link to="/rental" key={item.id} className="surface-card rounded-2xl p-5">
               <span className="grid size-10 place-items-center rounded-xl bg-muted text-info">
                 <Wrench className="size-5" />
@@ -189,7 +221,7 @@ function DiscoverPage() {
               </p>
             </Link>
           ))}
-          {data.trips.map((item) => (
+          {trips.map((item) => (
             <Link to="/transport" key={item.id} className="surface-card rounded-2xl p-5">
               <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
                 <BusFront className="size-5" />

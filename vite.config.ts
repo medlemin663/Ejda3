@@ -4,7 +4,8 @@ import netlify from "@netlify/vite-plugin-tanstack-start";
 
 const isNetlifyBuild = process.env["NETLIFY"] === "true";
 
-// Wrangler preview builds require a previews block in the generated config.
+// Nitro supports cloudflare.wrangler; the wrapper passes through this config
+// at runtime but intentionally omits the beta Nitro field from its public type.
 const cloudflareNitroOptions = {
   cloudflare: {
     wrangler: { previews: {} },
@@ -19,7 +20,9 @@ const cssOverrides: Pick<UserConfig, "css"> = {
 };
 
 export default defineConfig({
-  // Keep the existing Netlify adapter path; Cloudflare needs Nitro's preview config.
+  // The Lovable wrapper includes Nitro for its normal deployment path.
+  // Netlify uses its own TanStack Start adapter instead, so disable Nitro
+  // only for Netlify builds. Vercel and Lovable keep their existing path.
   nitro: isNetlifyBuild ? false : cloudflareNitroOptions,
   vite: {
     ...cssOverrides,
