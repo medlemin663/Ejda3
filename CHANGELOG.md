@@ -11,6 +11,8 @@
 - اعتماد سياسة تشغيل بالخدمات المجانية فقط؛ لا Containers أو Workers Paid أو Staging مدفوع أو نطاقات مخصصة.
 - استكمال وثائق التطوير والخدمات والصلاحيات والسجلات والإصدارات.
 - إضافة فحص Smoke قابل للتشغيل بعد النشر للتحقق من Worker وNetlify وSupabase Auth.
+- إضافة سياسة Expand/Migrate/Contract للتحديث الجزئي دون توقف، مع توافق رجعي وFeature Flags وخطة تراجع.
+- إضافة تحقق مبكر في Workflow من أسرار Cloudflare قبل محاولة النشر.
 - تحديث GitHub Actions إلى `actions/checkout@v5` لتجنب تشغيل Node.js 20 القديم.
 - إبقاء النشر إلى Cloudflare معلقًا حتى تتوفر أسرار GitHub المطلوبة.
 
