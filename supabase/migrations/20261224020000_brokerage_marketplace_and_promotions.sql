@@ -41,16 +41,6 @@ grant update (title, description, category, city, base_price_mru, status, update
   on public.brokerage_listings to authenticated;
 grant all on public.brokerage_listings to service_role;
 
-create policy "Owners and signed-in brokers read open listings"
-on public.brokerage_listings for select to authenticated
-using (
-  owner_id = (select auth.uid())
-  or status = 'open'
-  or exists (
-    select 1 from public.brokerage_agreements a
-    where a.listing_id = id and a.broker_id = (select auth.uid())
-  )
-);
 create policy "Owners create brokerage listings"
 on public.brokerage_listings for insert to authenticated
 with check (
@@ -92,6 +82,18 @@ create table public.brokerage_agreements (
 );
 
 create index brokerage_agreements_listing_idx on public.brokerage_agreements(listing_id, created_at desc);
+
+create policy "Owners and signed-in brokers read open listings"
+on public.brokerage_listings for select to authenticated
+using (
+  owner_id = (select auth.uid())
+  or status = 'open'
+  or exists (
+    select 1 from public.brokerage_agreements a
+    where a.listing_id = id and a.broker_id = (select auth.uid())
+  )
+);
+
 create index brokerage_agreements_broker_idx on public.brokerage_agreements(broker_id, status, created_at desc);
 create unique index brokerage_one_active_agreement_per_broker_listing
   on public.brokerage_agreements(listing_id, broker_id) where status = 'active';
@@ -209,6 +211,25 @@ create policy "Only platform admins review promotions"
 on public.brokerage_promotions for update to authenticated
 using ((select public.has_role((select auth.uid()), 'platform_admin')))
 with check ((select public.has_role((select auth.uid()), 'platform_admin')));
+
+create or replace function public.get_brokerage_listing_base_price(p_listing_id uuid)
+returns numeric
+language plpgsql
+security definer
+set search_path = public
+as $
+declare v_price numeric(14,2);
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select base_price_mru into v_price
+  from public.brokerage_listings
+  where id = p_listing_id and owner_id = auth.uid();
+  if not found then raise exception 'Only the original owner can view the original asking price'; end if;
+  return v_price;
+end;
+$;
+revoke execute on function public.get_brokerage_listing_base_price(uuid) from public, anon;
+grant execute on function public.get_brokerage_listing_base_price(uuid) to authenticated;
 
 create or replace function public.submit_brokerage_proposal(
   p_listing_id uuid,
