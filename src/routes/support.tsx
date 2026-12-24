@@ -21,6 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
+type SupportCategory = "support" | "complaint" | "report" | "dispute";
+
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
@@ -58,7 +60,11 @@ const faqs = [
 ];
 function SupportPage() {
   const [signedIn, setSignedIn] = useState(false);
-  const [form, setForm] = useState({ category: "support", subject: "", message: "" });
+  const [form, setForm] = useState<{
+    category: SupportCategory;
+    subject: string;
+    message: string;
+  }>({ category: "support", subject: "", message: "" });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = useServerFn(createSupportTicket);
@@ -77,7 +83,7 @@ function SupportPage() {
     try {
       const result = await create({
         data: {
-          category: form.category as "support",
+          category: form.category,
           subject: form.subject,
           message: form.message,
         },
@@ -163,7 +169,7 @@ function SupportPage() {
               <Label>نوع الطلب</Label>
               <select
                 value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                onChange={(e) => setForm({ ...form, category: e.target.value as SupportCategory })}
                 className="mt-2 h-10 w-full rounded-md border bg-background px-3"
               >
                 <option value="support">استفسار</option>

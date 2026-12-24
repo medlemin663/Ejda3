@@ -54,11 +54,15 @@ function AccountPage() {
     queryClient.clear();
     navigate({ to: "/" });
   }
-  function copyReferral() {
-    navigator.clipboard.writeText(
-      `${window.location.origin}/auth?ref=${data.profile.referral_code}`,
-    );
-    toast.success("تم نسخ رابط الدعوة");
+  async function copyReferral() {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/auth?ref=${data.profile.referral_code}`,
+      );
+      toast.success("تم نسخ رابط الدعوة");
+    } catch {
+      toast.error("تعذر النسخ تلقائيًا؛ انسخ رمز الدعوة الظاهر يدويًا");
+    }
   }
   return (
     <div className="section-shell py-8 md:py-10">
