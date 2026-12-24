@@ -835,33 +835,45 @@ function InventoryProduct({
       return;
     }
     setBusy(true);
-    const { error } = await supabase
-      .from("products")
-      .update({ stock: quantity })
-      .eq("id", product.id);
-    setBusy(false);
-    if (error) {
-      toast.error("تعذر تحديث المخزون");
-      return;
+    try {
+      const { error } = await supabase
+        .from("products")
+        .update({ stock: quantity })
+        .eq("id", product.id);
+      if (error) {
+        toast.error("تعذر تحديث المخزون");
+        return;
+      }
+      toast.success("تم تحديث المخزون");
+      await onSaved();
+    } catch (error) {
+      console.error("[TIMINIT inventory stock]", error);
+      toast.error("تعذر الاتصال لتحديث المخزون.");
+    } finally {
+      setBusy(false);
     }
-    toast.success("تم تحديث المخزون");
-    await onSaved();
   }
   async function toggleActive() {
     setBusy(true);
     const next = !active;
-    const { error } = await supabase
-      .from("products")
-      .update({ is_active: next })
-      .eq("id", product.id);
-    setBusy(false);
-    if (error) {
-      toast.error("تعذر تغيير حالة المنتج");
-      return;
+    try {
+      const { error } = await supabase
+        .from("products")
+        .update({ is_active: next })
+        .eq("id", product.id);
+      if (error) {
+        toast.error("تعذر تغيير حالة المنتج");
+        return;
+      }
+      setActive(next);
+      toast.success(next ? "أصبح المنتج ظاهراً في السوق" : "تم إخفاء المنتج من السوق");
+      await onSaved();
+    } catch (error) {
+      console.error("[TIMINIT inventory visibility]", error);
+      toast.error("تعذر الاتصال لتغيير حالة المنتج.");
+    } finally {
+      setBusy(false);
     }
-    setActive(next);
-    toast.success(next ? "أصبح المنتج ظاهراً في السوق" : "تم إخفاء المنتج من السوق");
-    await onSaved();
   }
   return (
     <article className="surface-card rounded-2xl p-4">
