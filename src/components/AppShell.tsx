@@ -49,8 +49,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const accountTo = user ? "/account" : "/auth";
   const mobileNavigation = [
     { to: "/", label: "الرئيسية", icon: House },
-    { to: "/discover", label: "اكتشف", icon: Compass },
     { to: "/market", label: "السوق", icon: Store },
+    { to: "/services", label: "الخدمات", icon: CalendarCheck2 },
+    { to: "/rental", label: "التأجير", icon: Wrench },
     { to: "/transport", label: "النقل", icon: BusFront },
     { to: accountTo, label: "حسابي", icon: UserRound },
   ];
@@ -198,7 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </footer>
       <nav
-        className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-5 rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,.28)] backdrop-blur-xl md:hidden"
+        className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,.28)] backdrop-blur-xl md:hidden"
         aria-label="التنقل السريع"
       >
         {mobileNavigation.map(({ to, label, icon: Icon }) => {
