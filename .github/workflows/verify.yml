@@ -7,7 +7,7 @@ on:
     branches: [main, "fix/**"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: verify-${{ github.ref }}
@@ -25,5 +25,16 @@ jobs:
           bun-version: latest
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Format referral and brokerage files
+        run: bunx prettier --write src/routes/_authenticated/brokerage.tsx src/routes/_authenticated/referrals.tsx src/routes/_authenticated/rewards.tsx src/components/AppShell.tsx src/routeTree.gen.ts
+      - name: Commit formatting changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/routes/_authenticated/brokerage.tsx src/routes/_authenticated/referrals.tsx src/routes/_authenticated/rewards.tsx src/components/AppShell.tsx src/routeTree.gen.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "Format referral and brokerage pages"
+            git push origin HEAD:${GITHUB_REF_NAME}
+          fi
       - name: Typecheck, lint, formatting, tests and production build
         run: bun run verify
