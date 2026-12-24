@@ -140,9 +140,26 @@ grant select (
 ) on public.brokerage_public_offers to anon;
 grant select on public.brokerage_public_offers to authenticated;
 grant all on public.brokerage_public_offers to service_role;
+
+create or replace function public.can_manage_brokerage_public_offer(p_public_offer_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select auth.uid() is not null and exists (
+    select 1 from public.brokerage_public_offers p
+    where p.id = p_public_offer_id
+      and (p.broker_id = auth.uid() or p.owner_id = auth.uid())
+  );
+$;
+revoke execute on function public.can_manage_brokerage_public_offer(uuid) from public, anon;
+grant execute on function public.can_manage_brokerage_public_offer(uuid) to authenticated;
+
 create policy "Customers see active brokerage offers only"
 on public.brokerage_public_offers for select to anon, authenticated
-using (is_active or broker_id = (select auth.uid()) or owner_id = (select auth.uid()));
+using (is_active or (select public.can_manage_brokerage_public_offer(id)));
 
 create table public.brokerage_events (
   id uuid primary key default gen_random_uuid(),
