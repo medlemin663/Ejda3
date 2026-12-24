@@ -125,7 +125,12 @@ create table public.brokerage_public_offers (
 create index brokerage_public_offers_discovery_idx
   on public.brokerage_public_offers(is_active, city, category, created_at desc);
 alter table public.brokerage_public_offers enable row level security;
-grant select on public.brokerage_public_offers to anon, authenticated;
+revoke all on public.brokerage_public_offers from anon, authenticated;
+grant select (
+  id, agreement_id, listing_id, broker_id, broker_display_name, title, description,
+  category, city, display_price_mru, is_active, created_at, updated_at
+) on public.brokerage_public_offers to anon;
+grant select on public.brokerage_public_offers to authenticated;
 grant all on public.brokerage_public_offers to service_role;
 create policy "Customers see active brokerage offers only"
 on public.brokerage_public_offers for select to anon, authenticated
@@ -175,7 +180,11 @@ create table public.brokerage_promotions (
 );
 create index brokerage_promotions_active_idx on public.brokerage_promotions(status, starts_at, ends_at);
 alter table public.brokerage_promotions enable row level security;
-grant select on public.brokerage_promotions to anon, authenticated;
+revoke all on public.brokerage_promotions from anon, authenticated;
+grant select (
+  id, public_offer_id, placement, duration_days, status, starts_at, ends_at, created_at
+) on public.brokerage_promotions to anon;
+grant select on public.brokerage_promotions to authenticated;
 grant insert, update on public.brokerage_promotions to authenticated;
 grant all on public.brokerage_promotions to service_role;
 create policy "Offer participants read promotion requests"
