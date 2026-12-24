@@ -142,6 +142,9 @@ function StudioPage() {
   async function invalidate() {
     await queryClient.invalidateQueries({ queryKey: ["account"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    await queryClient.invalidateQueries({ queryKey: ["studio-inventory"] });
+    await queryClient.invalidateQueries({ queryKey: ["transport-studio"] });
+    await queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
   }
   async function run(
     action: () => PromiseLike<{ error: { message: string } | null }>,
@@ -745,7 +748,7 @@ function StudioPage() {
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
                       {operation.status === "pending" && (
-                        <Button size="sm" onClick={() => transition(operation.id, "confirmed")}>
+                        <Button size="sm" disabled={transitioning !== null} onClick={() => transition(operation.id, "confirmed")}>
                           تأكيد
                         </Button>
                       )}
@@ -753,13 +756,14 @@ function StudioPage() {
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={transitioning !== null}
                           onClick={() => transition(operation.id, "in_progress")}
                         >
                           بدء التنفيذ
                         </Button>
                       )}
                       {["confirmed", "paid", "in_progress"].includes(operation.status) && (
-                        <Button size="sm" onClick={() => transition(operation.id, "completed")}>
+                        <Button size="sm" disabled={transitioning !== null} onClick={() => transition(operation.id, "completed")}>
                           إكمال العملية
                         </Button>
                       )}
@@ -767,6 +771,7 @@ function StudioPage() {
                         <Button
                           size="sm"
                           variant="ghost"
+                          disabled={transitioning !== null}
                           onClick={() => transition(operation.id, "cancelled")}
                         >
                           إلغاء
