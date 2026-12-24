@@ -7,7 +7,9 @@ import {
   ChevronLeft,
   CircleUserRound,
   Copy,
+  Bell,
   Gift,
+  Headphones,
   LogOut,
   MapPin,
   ShieldCheck,
@@ -41,6 +43,12 @@ function AccountPage() {
   const { data } = useSuspenseQuery(accountQuery());
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const isPlatformAdmin = data.roles.some(
+    (item) => item.role === "platform_admin" || item.role === "super_admin",
+  );
+  const canModerateSupport = data.roles.some(
+    (item) => item.role === "moderator_support" || item.role === "super_admin",
+  );
   async function logout() {
     await supabase.auth.signOut();
     queryClient.clear();
@@ -101,10 +109,46 @@ function AccountPage() {
             <CalendarClock className="text-primary" />
             <ShieldCheck className="text-muted-foreground" />
           </div>
-          <p className="mt-5 text-sm text-muted-foreground">إجمالي العمليات</p>
+          <p className="mt-5 text-sm text-muted-foreground">عمليات معروضة، حتى 50</p>
           <p className="mt-1 font-latin text-3xl font-extrabold">{data.operations.length}</p>
         </div>
       </div>
+      <nav className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="لوحات حسابك">
+        <Link
+          to="/operations"
+          className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+        >
+          <CalendarClock className="text-primary" /> طلباتي وحجوزاتي
+        </Link>
+        <Link
+          to="/notifications"
+          className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+        >
+          <Bell className="text-primary" /> الإشعارات والتذكيرات
+        </Link>
+        <Link
+          to="/support"
+          className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+        >
+          <Headphones className="text-primary" /> الدعم والشكاوى
+        </Link>
+        {canModerateSupport && (
+          <Link
+            to="/moderation-support"
+            className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+          >
+            <ShieldCheck className="text-primary" /> صندوق مشرفي الدعم
+          </Link>
+        )}
+        {isPlatformAdmin && (
+          <Link
+            to="/admin"
+            className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+          >
+            <ShieldCheck className="text-primary" /> لوحة إدارة المنصة
+          </Link>
+        )}
+      </nav>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]">
         <section>
           <div className="flex items-center justify-between">
