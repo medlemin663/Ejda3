@@ -562,12 +562,10 @@ function StudioPage() {
                 onSubmit={async (form) => {
                   await run(
                     () =>
-                      supabase
-                        .from("transport_companies")
-                        .insert({
-                          business_id: business.id,
-                          license_number: field(form, "license"),
-                        }),
+                      supabase.from("transport_companies").insert({
+                        business_id: business.id,
+                        license_number: field(form, "license"),
+                      }),
                     "تم تسجيل شركة النقل",
                     () => form.reset(),
                   );
