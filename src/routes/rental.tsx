@@ -169,11 +169,11 @@ function RentalPage() {
                 <h2 className="mt-1 text-xl font-extrabold">{item.name}</h2>
               </div>
               <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setSelected(null)}
-                  aria-label="إغلاق"
-                >
+                type="button"
+                disabled={loading}
+                onClick={() => setSelected(null)}
+                aria-label="إغلاق"
+              >
                 <X />
               </button>
             </div>
