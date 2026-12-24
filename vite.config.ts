@@ -1,6 +1,10 @@
-import { defineConfig, type LovableViteTanstackOptions } from "@lovable.dev/vite-tanstack-config";
-import { loadEnv, type UserConfig } from "vite";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import netlify from "@netlify/vite-plugin-tanstack-start";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { defineConfig, loadEnv } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsconfigPaths from "vite-tsconfig-paths";
 
 const isNetlifyBuild = process.env["NETLIFY"] === "true";
 const mode = process.env["NODE_ENV"] === "production" ? "production" : "development";
@@ -25,40 +29,30 @@ if (publicSupabaseKey.startsWith("sb_secret_")) {
   );
 }
 
-// Nitro supports cloudflare.wrangler; the wrapper passes through this config
-// at runtime but intentionally omits the beta Nitro field from its public type.
-const cloudflareNitroOptions = {
-  cloudflare: {
-    wrangler: { previews: {} },
+const tanstackStartPlugin = tanstackStart({
+  server: {
+    entry: "server",
   },
-} as unknown as NonNullable<LovableViteTanstackOptions["nitro"]>;
+});
 
-// Keep Vite's native options under the wrapper's typed `vite` property.
-const cssOverrides: Pick<UserConfig, "css"> = {
+export default defineConfig({
+  plugins: isNetlifyBuild
+    ? [tanstackStartPlugin, react(), tailwindcss(), tsconfigPaths(), netlify()]
+    : [
+        cloudflare({ viteEnvironment: { name: "ssr" } }),
+        tanstackStartPlugin,
+        react(),
+        tailwindcss(),
+        tsconfigPaths(),
+      ],
+  define: {
+    "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(publicSupabaseUrl),
+    "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(publicSupabaseKey),
+  },
   css: {
     transformer: "postcss",
   },
-};
-
-export default defineConfig({
-  // The Lovable wrapper includes Nitro for its normal deployment path.
-  // Netlify uses its own TanStack Start adapter; other platforms retain the Cloudflare-aware defaults.
-  nitro: isNetlifyBuild ? false : cloudflareNitroOptions,
-  vite: {
-    ...cssOverrides,
-    // Normalize the public Supabase values across Netlify and Cloudflare builds.
-    define: {
-      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(publicSupabaseUrl),
-      "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(publicSupabaseKey),
-    },
-    plugins: isNetlifyBuild ? [netlify()] : [],
-    build: {
-      cssMinify: "esbuild",
-    },
-  },
-  tanstackStart: {
-    server: {
-      entry: "server",
-    },
+  build: {
+    cssMinify: "esbuild",
   },
 });

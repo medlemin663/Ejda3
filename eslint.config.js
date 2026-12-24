@@ -16,6 +16,7 @@ export default tseslint.config(
       "build/**",
       "coverage/**",
       ".output/**",
+      ".cloudflare/**",
       ".vinxi/**",
       ".vercel/**",
       ".netlify/**",
