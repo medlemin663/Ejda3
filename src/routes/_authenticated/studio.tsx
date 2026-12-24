@@ -644,7 +644,7 @@ function StudioPage() {
                   >
                     <Field label="نقطة الانطلاق" name="origin" required />
                     <Field label="الوجهة" name="destination" required />
-                    <Submit loading={false} label="إضافة المسار" />
+                    <Submit loading={loading} label="إضافة المسار" />
                   </FormCard>
                 </div>
                 <FormCard
