@@ -12,6 +12,7 @@ import {
   BusFront,
   Wrench,
   LayoutDashboard,
+  Handshake,
 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -26,6 +27,7 @@ const primaryNavigation = [
   { to: "/services", label: "الخدمات", icon: CalendarCheck2 },
   { to: "/rental", label: "التأجير", icon: Wrench },
   { to: "/transport", label: "النقل", icon: BusFront },
+  { to: "/brokerage", label: "الوساطة", icon: Handshake },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
