@@ -31,19 +31,24 @@ function OperationsPage() {
   const [loading, setLoading] = useState<string | null>(null);
   const queryClient = useQueryClient();
   async function cancel(id: string) {
+    if (loading) return;
     setLoading(id);
-    const { error } = await supabase.rpc("transition_operation", {
-      p_operation_id: id,
-      p_status: "cancelled",
-      p_note: "ألغاها العميل من حسابه",
-    });
-    setLoading(null);
-    if (error) {
-      toast.error("لا يمكن إلغاء هذه العملية في حالتها الحالية");
-      return;
+    try {
+      const { error } = await supabase.rpc("transition_operation", {
+        p_operation_id: id,
+        p_status: "cancelled",
+        p_note: "ألغاها العميل من حسابه",
+      });
+      if (error) throw error;
+      toast.success("تم إلغاء العملية");
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+    } catch (error) {
+      console.error("[TIMINIT operation cancellation]", error);
+      toast.error("تعذر إلغاء العملية. قد تكون حالتها تغيرت؛ حدّث السجل قبل المحاولة مجدداً.");
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+    } finally {
+      setLoading(null);
     }
-    toast.success("تم إلغاء العملية");
-    queryClient.invalidateQueries({ queryKey: ["account"] });
   }
   return (
     <div className="section-shell py-8 md:py-10">

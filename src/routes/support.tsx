@@ -60,6 +60,7 @@ const faqs = [
 ];
 function SupportPage() {
   const [signedIn, setSignedIn] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState<{
     category: SupportCategory;
     subject: string;
@@ -76,10 +77,12 @@ function SupportPage() {
   const { data: tickets = [] } = useQuery({ ...supportTicketsQuery(), enabled: signedIn });
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     if (!signedIn) {
       navigate({ to: "/auth", search: { redirect: "/support" } });
       return;
     }
+    setSubmitting(true);
     try {
       const result = await create({
         data: {
@@ -90,9 +93,12 @@ function SupportPage() {
       });
       toast.success(`تم إنشاء طلبك ${result.reference}`);
       setForm({ category: "support", subject: "", message: "" });
-      queryClient.invalidateQueries({ queryKey: ["support-tickets"] });
+      await queryClient.invalidateQueries({ queryKey: ["support-tickets"] });
     } catch (error) {
+      console.error("[TIMINIT support ticket]", error);
       toast.error(error instanceof Error ? error.message : "تعذر إرسال الطلب");
+    } finally {
+      setSubmitting(false);
     }
   }
   return (
@@ -201,7 +207,9 @@ function SupportPage() {
                 className="mt-2 min-h-32"
               />
             </div>
-            <Button className="w-full">{signedIn ? "إرسال الطلب" : "سجّل الدخول وأرسل"}</Button>
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? "جارٍ إرسال الطلب..." : signedIn ? "إرسال الطلب" : "سجّل الدخول وأرسل"}
+            </Button>
           </div>
         </form>
       </div>

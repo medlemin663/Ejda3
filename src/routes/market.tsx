@@ -10,6 +10,7 @@ import {
   ShoppingCart,
   Store,
   Trash2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -55,12 +56,14 @@ function MarketPage() {
   const { data } = useSuspenseQuery(catalogQuery(filters.q, "market"));
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
+  const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const storeName = data.products.find((item) => item.store_id === storeId)?.stores?.name;
+  const storeName =
+    selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
   const products = [...data.products]
     .filter((item) => !filters.city || item.stores?.city === filters.city)
     .sort((a, b) => {
@@ -76,31 +79,40 @@ function MarketPage() {
     price_mru: number;
     stock: number;
     store_id: string;
+    stores?: { name: string } | null;
   }) {
-    if (storeId && storeId !== product.store_id) {
-      setCart([]);
-      toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
+    const price = Number(product.price_mru);
+    const stock = Number(product.stock);
+    if (!Number.isFinite(price) || price < 0 || !Number.isSafeInteger(stock) || stock < 1) {
+      toast.error("بيانات السعر أو المخزون لهذا المنتج غير صالحة");
+      return;
     }
-    setStoreId(product.store_id);
-    setCart((old) => {
-      const found = old.find((item) => item.id === product.id);
-      return found
-        ? old.map((item) =>
-            item.id === product.id
-              ? { ...item, quantity: Math.min(item.stock, item.quantity + 1) }
-              : item,
+    const switchingStore = Boolean(storeId && storeId !== product.store_id);
+    const current = switchingStore ? [] : cart;
+    const found = current.find((item) => item.id === product.id);
+    if (found && found.quantity >= stock) {
+      toast.info("وصلت إلى الحد الأقصى المتاح من هذا المنتج");
+      return;
+    }
+    setCart(
+      found
+        ? current.map((item) =>
+            item.id === product.id ? { ...item, stock, quantity: item.quantity + 1 } : item,
           )
         : [
-            ...old,
+            ...current,
             {
               id: product.id,
               name: product.name,
-              price: Number(product.price_mru),
-              stock: product.stock,
+              price,
+              stock,
               quantity: 1,
             },
-          ];
-    });
+          ],
+    );
+    if (switchingStore) toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
+    setStoreId(product.store_id);
+    setSelectedStoreName(product.stores?.name ?? "متجر");
   }
   function quantity(id: string, delta: number) {
     setCart((old) =>
@@ -110,6 +122,13 @@ function MarketPage() {
           : item,
       ),
     );
+  }
+  function removeFromCart(id: string) {
+    if (cart.length === 1 && cart[0]?.id === id) {
+      setStoreId(null);
+      setSelectedStoreName(null);
+    }
+    setCart((old) => old.filter((item) => item.id !== id));
   }
   async function checkout(event: React.FormEvent) {
     event.preventDefault();
@@ -135,7 +154,7 @@ function MarketPage() {
         p_notes: "",
       });
       if (error) {
-        if (error.message.includes("Insufficient stock")) {
+        if (/insufficient stock|stock.*insufficient/i.test(error.message)) {
           await queryClient.invalidateQueries({ queryKey: ["catalog"] });
           toast.error("الكمية المطلوبة لم تعد متوفرة. حدّثنا المخزون؛ راجع سلتك.");
         } else {
@@ -146,6 +165,7 @@ function MarketPage() {
 
       setCart([]);
       setStoreId(null);
+      setSelectedStoreName(null);
       setAddress("");
       toast.success("تم إنشاء طلبك بنجاح");
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
@@ -230,11 +250,23 @@ function MarketPage() {
                 <option value="name">الاسم</option>
               </select>
             </div>
-            <Button type="submit">
-              <Search className="size-4" /> بحث
-            </Button>
+            <div className="flex gap-2">
+              <Button type="submit">
+                <Search className="size-4" /> بحث
+              </Button>
+              {(filters.q || filters.city || filters.sort !== "newest") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigateRoute({ search: { q: "", city: "", sort: "newest" } })}
+                >
+                  <X className="size-4" /> مسح
+                </Button>
+              )}
+            </div>
           </form>
           <p className="mb-4 text-xs text-muted-foreground">
+            {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
             البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
           </p>
           {products.length === 0 ? (
@@ -249,38 +281,58 @@ function MarketPage() {
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {products.map((product) => (
-                <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
-                  <div className="flex items-start justify-between">
-                    <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
-                      <ShoppingBag />
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${product.stock > 0 ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
-                    >
-                      {product.stock > 0 ? `متوفر: ${product.stock}` : "نفد المخزون"}
-                    </span>
-                  </div>
-                  <h2 className="mt-4 text-lg font-bold">{product.name}</h2>
-                  <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
-                    {product.description || "منتج معروض من متجر مسجل على TIMINIT."}
-                  </p>
-                  <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-                    <Store className="size-3.5" />
-                    {product.stores?.name}
-                    <span>·</span>
-                    <MapPin className="size-3.5" />
-                    {product.stores?.city}
-                  </div>
-                  <div className="mt-5 flex items-center justify-between gap-2">
-                    <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
-                    <Button size="sm" disabled={product.stock < 1} onClick={() => add(product)}>
-                      <Plus />
-                      أضف
-                    </Button>
-                  </div>
-                </article>
-              ))}
+              {products.map((product) => {
+                const imageUrl = product.image_url?.startsWith("https://")
+                  ? product.image_url
+                  : (product.media_urls?.[0] ?? null);
+                return (
+                  <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={product.name}
+                        loading="lazy"
+                        className="mb-4 aspect-[4/3] w-full rounded-xl bg-muted object-cover"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="mb-4 grid aspect-[4/3] w-full place-items-center rounded-xl bg-secondary text-secondary-foreground"
+                      >
+                        <ShoppingBag className="size-10" />
+                      </div>
+                    )}
+                    <div className="flex items-start justify-between">
+                      <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
+                        <ShoppingBag />
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${product.stock > 0 ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
+                      >
+                        {product.stock > 0 ? `متوفر: ${product.stock}` : "نفد المخزون"}
+                      </span>
+                    </div>
+                    <h2 className="mt-4 text-lg font-bold">{product.name}</h2>
+                    <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                      {product.description || "منتج معروض من متجر مسجل على TIMINIT."}
+                    </p>
+                    <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
+                      <Store className="size-3.5" />
+                      {product.stores?.name}
+                      <span>·</span>
+                      <MapPin className="size-3.5" />
+                      {product.stores?.city}
+                    </div>
+                    <div className="mt-5 flex items-center justify-between gap-2">
+                      <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
+                      <Button size="sm" disabled={product.stock < 1} onClick={() => add(product)}>
+                        <Plus />
+                        أضف
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
@@ -289,7 +341,7 @@ function MarketPage() {
             <ShoppingCart className="text-primary" />
             <h2 className="font-extrabold">سلة المشتريات</h2>
             <span className="mr-auto rounded-full bg-secondary px-2 py-0.5 text-xs font-bold">
-              {cart.length}
+              {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
           </div>
           {cart.length === 0 ? (
@@ -308,9 +360,7 @@ function MarketPage() {
                       <span>{item.name}</span>
                       <button
                         type="button"
-                        onClick={() => {
-                          setCart((old) => old.filter((x) => x.id !== item.id));
-                        }}
+                        onClick={() => removeFromCart(item.id)}
                         aria-label={`حذف ${item.name}`}
                       >
                         <Trash2 className="size-4 text-destructive" />
