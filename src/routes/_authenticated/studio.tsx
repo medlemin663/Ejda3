@@ -580,7 +580,9 @@ function StudioPage() {
                 </div>
               )}
               {serviceItems.length === 100 && (
-                <p className="mt-3 text-xs text-muted-foreground">تُعرض أول 100 خدمة لهذا النشاط.</p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  تُعرض أول 100 خدمة لهذا النشاط.
+                </p>
               )}
             </section>
           </div>
@@ -674,7 +676,9 @@ function StudioPage() {
                 </div>
               )}
               {rentalItems.length === 100 && (
-                <p className="mt-3 text-xs text-muted-foreground">تُعرض أول 100 معدة لهذا النشاط.</p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  تُعرض أول 100 معدة لهذا النشاط.
+                </p>
               )}
             </section>
           </div>

@@ -193,7 +193,9 @@ function RentalPage() {
         {rentals.length === 0 ? (
           <EmptyState
             icon={Wrench}
-            title={filters.q || filters.city ? "لا توجد معدات مطابقة" : "لا توجد معدات متاحة حالياً"}
+            title={
+              filters.q || filters.city ? "لا توجد معدات مطابقة" : "لا توجد معدات متاحة حالياً"
+            }
             description={
               filters.q || filters.city
                 ? "غيّر عبارة البحث أو المدينة لإظهار معدات أخرى."
