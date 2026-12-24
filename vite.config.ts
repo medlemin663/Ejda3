@@ -16,7 +16,10 @@ export default defineConfig({
   // must include the previews block so Wrangler can create branch previews.
   ...(isNetlifyBuild
     ? { nitro: false }
-    : { nitro: { cloudflare: { wrangler: { previews: {} } } } }),
+    : {
+        // The wrapper's public type omits Nitro's supported wrangler passthrough.
+        nitro: { cloudflare: { wrangler: { previews: {} } } } as never,
+      }),
   vite: {
     ...cssOverrides,
     plugins: isNetlifyBuild ? [netlify()] : [],
