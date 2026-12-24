@@ -1,0 +1,41 @@
+name: Format referral and brokerage pages
+
+on:
+  push:
+    branches:
+      - fix/market-transport-account-reliability
+    paths:
+      - "src/routes/_authenticated/brokerage.tsx"
+      - "src/routes/_authenticated/referrals.tsx"
+      - "src/routes/_authenticated/rewards.tsx"
+      - "src/components/AppShell.tsx"
+      - "src/routeTree.gen.ts"
+      - ".github/workflows/format-referral-brokerage.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/market-transport-account-reliability
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Format changed application files
+        run: bunx prettier --write src/routes/_authenticated/brokerage.tsx src/routes/_authenticated/referrals.tsx src/routes/_authenticated/rewards.tsx src/components/AppShell.tsx src/routeTree.gen.ts
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/routes/_authenticated/brokerage.tsx src/routes/_authenticated/referrals.tsx src/routes/_authenticated/rewards.tsx src/components/AppShell.tsx src/routeTree.gen.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "Format referral and brokerage pages"
+            git push origin HEAD:fix/market-transport-account-reliability
+          fi
+      - name: Verify application
+        run: bun run verify
