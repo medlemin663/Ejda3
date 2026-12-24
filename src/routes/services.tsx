@@ -148,7 +148,7 @@ function ServicesPage() {
           className="fixed inset-0 z-50 grid place-items-end bg-foreground/45 p-0 sm:place-items-center sm:p-4"
           role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
+            if (e.target === e.currentTarget && !loading) setSelected(null);
           }}
         >
           <form
