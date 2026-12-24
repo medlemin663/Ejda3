@@ -654,20 +654,35 @@ function StudioPage() {
                     const routeId = field(form, "route_id");
                     const vehicleId = field(form, "vehicle_id");
                     const vehicle = transport.vehicles.find((v) => v.id === vehicleId);
-                    const { error } = await supabase.from("trips").insert({
-                      route_id: routeId,
-                      vehicle_id: vehicleId,
-                      departure_at: new Date(field(form, "departure")).toISOString(),
-                      price_mru: Number(field(form, "price")),
-                      seats_available: vehicle?.capacity ?? 0,
-                    });
-                    if (error) toast.error(error.message);
-                    else {
-                      toast.success("تم نشر الرحلة");
-                      form.reset();
-                      refetchTransport();
-                      invalidate();
+                    const routeId = field(form, "route_id");
+                    const vehicleId = field(form, "vehicle_id");
+                    const vehicle = transport.vehicles.find((v) => v.id === vehicleId);
+                    const departure = new Date(field(form, "departure"));
+                    const price = Number(field(form, "price"));
+                    if (!Number.isFinite(departure.getTime()) || departure.getTime() <= Date.now()) {
+                      toast.error("اختر موعد انطلاق صحيحاً في المستقبل");
+                      return;
                     }
+                    if (!Number.isFinite(price) || price < 0) {
+                      toast.error("أدخل سعراً صحيحاً غير سالب");
+                      return;
+                    }
+                    if (!routeId || !vehicle || vehicle.capacity < 1) {
+                      toast.error("اختر مساراً ومركبة صالحة قبل نشر الرحلة");
+                      return;
+                    }
+                    await run(
+                      () =>
+                        supabase.from("trips").insert({
+                          route_id: routeId,
+                          vehicle_id: vehicleId,
+                          departure_at: departure.toISOString(),
+                          price_mru: price,
+                          seats_available: vehicle.capacity,
+                        }),
+                      "تم نشر الرحلة",
+                      () => form.reset(),
+                    );
                   }}
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
