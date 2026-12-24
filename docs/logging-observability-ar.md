@@ -47,6 +47,8 @@ lastIssue: null
 
 ابدأ دائمًا بتحديد الفترة الزمنية، واسم الخدمة، وrequest ID إن توفر. لا تنسخ بيانات المستخدمين أو tokens إلى Issue أو Pull Request.
 
+فحص Smoke يطلب `/auth/v1/health` دون مفتاح افتراضيًا. لذلك تعني استجابة `401 Unauthorized` أن نقطة Auth متاحة لكنها محمية، وليست دليلًا على توقف Supabase. عند تشغيل الفحص مع `SMOKE_SUPABASE_PUBLISHABLE_KEY` تصبح الاستجابة المتوقعة `200`.
+
 ### 4. GitHub Actions
 
 السجلات المهمة هي:
