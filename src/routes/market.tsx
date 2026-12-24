@@ -234,51 +234,51 @@ function MarketPage() {
                     ? product.image_url
                     : (product.media_urls?.[0] ?? null);
                 return (
-                <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
-                  {imageUrl ? (
-                    <img
-                      src={imageUrl}
-                      alt={product.name}
-                      loading="lazy"
-                      className="mb-4 aspect-[4/3] w-full rounded-xl bg-muted object-cover"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="mb-4 grid aspect-[4/3] w-full place-items-center rounded-xl bg-secondary text-secondary-foreground"
-                    >
-                      <ShoppingBag className="size-10" />
+                  <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={product.name}
+                        loading="lazy"
+                        className="mb-4 aspect-[4/3] w-full rounded-xl bg-muted object-cover"
+                      />
+                    ) : (
+                      <div
+                        aria-hidden="true"
+                        className="mb-4 grid aspect-[4/3] w-full place-items-center rounded-xl bg-secondary text-secondary-foreground"
+                      >
+                        <ShoppingBag className="size-10" />
+                      </div>
+                    )}
+                    <div className="flex items-start justify-between">
+                      <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
+                        <ShoppingBag />
+                      </span>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${product.stock > 0 ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
+                      >
+                        {product.stock > 0 ? `متوفر: ${product.stock}` : "نفد المخزون"}
+                      </span>
                     </div>
-                  )}
-                  <div className="flex items-start justify-between">
-                    <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
-                      <ShoppingBag />
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${product.stock > 0 ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
-                    >
-                      {product.stock > 0 ? `متوفر: ${product.stock}` : "نفد المخزون"}
-                    </span>
-                  </div>
-                  <h2 className="mt-4 text-lg font-bold">{product.name}</h2>
-                  <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
-                    {product.description || "منتج معروض من متجر مسجل على TIMINIT."}
-                  </p>
-                  <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-                    <Store className="size-3.5" />
-                    {product.stores?.name}
-                    <span>·</span>
-                    <MapPin className="size-3.5" />
-                    {product.stores?.city}
-                  </div>
-                  <div className="mt-5 flex items-center justify-between gap-2">
-                    <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
-                    <Button size="sm" disabled={product.stock < 1} onClick={() => add(product)}>
-                      <Plus />
-                      أضف
-                    </Button>
-                  </div>
-                </article>
+                    <h2 className="mt-4 text-lg font-bold">{product.name}</h2>
+                    <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                      {product.description || "منتج معروض من متجر مسجل على TIMINIT."}
+                    </p>
+                    <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
+                      <Store className="size-3.5" />
+                      {product.stores?.name}
+                      <span>·</span>
+                      <MapPin className="size-3.5" />
+                      {product.stores?.city}
+                    </div>
+                    <div className="mt-5 flex items-center justify-between gap-2">
+                      <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
+                      <Button size="sm" disabled={product.stock < 1} onClick={() => add(product)}>
+                        <Plus />
+                        أضف
+                      </Button>
+                    </div>
+                  </article>
                 );
               })}
             </div>
