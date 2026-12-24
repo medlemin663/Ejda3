@@ -50,9 +50,15 @@ function AccountPage() {
     (item) => item.role === "moderator_support" || item.role === "super_admin",
   );
   async function logout() {
-    await supabase.auth.signOut();
-    queryClient.clear();
-    navigate({ to: "/" });
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      queryClient.clear();
+      await navigate({ to: "/" });
+    } catch (error) {
+      console.error("[TIMINIT account logout]", error);
+      toast.error("تعذر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.");
+    }
   }
   async function copyReferral() {
     try {
