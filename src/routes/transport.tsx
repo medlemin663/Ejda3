@@ -324,6 +324,7 @@ function TransportPage() {
               <Label htmlFor="passenger-name">اسم المسافر</Label>
               <Input
                 id="passenger-name"
+                disabled={loading}
                 required
                 minLength={2}
                 maxLength={120}
@@ -337,6 +338,7 @@ function TransportPage() {
               <Label htmlFor="seat">رقم المقعد</Label>
               <Input
                 id="seat"
+                disabled={loading}
                 type="number"
                 required
                 min={1}
@@ -353,7 +355,7 @@ function TransportPage() {
               <span>سعر التذكرة</span>
               <strong className="text-primary">{formatMRU(trip.price_mru)}</strong>
             </div>
-            <Button disabled={loading} className="mt-5 h-11 w-full">
+            <Button type="submit" disabled={loading} className="mt-5 h-11 w-full">
               {loading ? "جارٍ حجز المقعد..." : "تأكيد الحجز"}
             </Button>
           </form>

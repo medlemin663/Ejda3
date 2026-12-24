@@ -63,6 +63,7 @@ function StudioPage() {
   const [tab, setTab] = useState<Tab>("business");
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
+  const [transitioning, setTransitioning] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
@@ -175,12 +176,14 @@ function StudioPage() {
     await queryClient.invalidateQueries({ queryKey: ["studio-services"] });
     await queryClient.invalidateQueries({ queryKey: ["studio-rentals"] });
     await queryClient.invalidateQueries({ queryKey: ["transport-studio"] });
+    await queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
   }
   async function run(
     action: () => PromiseLike<{ error: { message: string } | null }>,
     success: string,
     reset?: () => void,
   ) {
+    if (loading) return;
     setLoading(true);
     try {
       const { error } = await action();
@@ -192,7 +195,8 @@ function StudioPage() {
       reset?.();
       await invalidate();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر حفظ التغييرات");
+      console.error("[TIMINIT studio action]", error);
+      toast.error("تعذر تنفيذ العملية بسبب مشكلة في الاتصال. حاول مجدداً.");
     } finally {
       setLoading(false);
     }
@@ -201,16 +205,26 @@ function StudioPage() {
     id: string,
     status: "confirmed" | "in_progress" | "completed" | "cancelled",
   ) {
-    const { error } = await supabase.rpc("transition_operation", {
-      p_operation_id: id,
-      p_status: status,
-      p_note: "تحديث من إدارة النشاط",
-    });
-    if (error) toast.error(error.message);
-    else {
+    if (transitioning) return;
+    setTransitioning(id);
+    try {
+      const { error } = await supabase.rpc("transition_operation", {
+        p_operation_id: id,
+        p_status: status,
+        p_note: "تحديث من إدارة النشاط",
+      });
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
       toast.success("تم تحديث حالة العملية");
-      queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
-      queryClient.invalidateQueries({ queryKey: ["account"] });
+      await queryClient.invalidateQueries({ queryKey: ["owner-operations"] });
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+    } catch (error) {
+      console.error("[TIMINIT operation transition]", error);
+      toast.error("تعذر تحديث العملية بسبب مشكلة في الاتصال.");
+    } finally {
+      setTransitioning(null);
     }
   }
   const field = (form: HTMLFormElement, name: string) =>
@@ -249,6 +263,8 @@ function StudioPage() {
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            type="button"
+            aria-pressed={tab === id}
             onClick={() => setTab(id)}
             className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold ${tab === id ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground border"}`}
           >
@@ -325,6 +341,8 @@ function StudioPage() {
               {data.businesses.map((item) => (
                 <button
                   key={item.id}
+                  type="button"
+                  aria-pressed={business?.id === item.id}
                   onClick={() => setBusinessId(item.id)}
                   className={`w-full rounded-2xl border p-5 text-right ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
                 >
@@ -672,16 +690,15 @@ function StudioPage() {
                 title="تسجيل شركة النقل"
                 icon={BusFront}
                 onSubmit={async (form) => {
-                  setLoading(true);
-                  const { error } = await supabase
-                    .from("transport_companies")
-                    .insert({ business_id: business.id, license_number: field(form, "license") });
-                  setLoading(false);
-                  if (error) toast.error(error.message);
-                  else {
-                    toast.success("تم تسجيل شركة النقل");
-                    refetchTransport();
-                  }
+                  await run(
+                    () =>
+                      supabase.from("transport_companies").insert({
+                        business_id: business.id,
+                        license_number: field(form, "license"),
+                      }),
+                    "تم تسجيل شركة النقل",
+                    () => form.reset(),
+                  );
                 }}
               >
                 <Field label="رقم الترخيص (إن وجد)" name="license" />
@@ -699,18 +716,22 @@ function StudioPage() {
                         toast.error("تعذر العثور على شركة النقل");
                         return;
                       }
-                      const { error } = await supabase.from("vehicles").insert({
-                        company_id: companyId,
-                        registration_number: field(form, "registration"),
-                        vehicle_type: field(form, "type"),
-                        capacity: Number(field(form, "capacity")),
-                      });
-                      if (error) toast.error(error.message);
-                      else {
-                        toast.success("تمت إضافة المركبة");
-                        form.reset();
-                        refetchTransport();
+                      const capacity = Number(field(form, "capacity"));
+                      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) {
+                        toast.error("أدخل سعة صحيحة للمركبة بين 1 و100 مقعد");
+                        return;
                       }
+                      await run(
+                        () =>
+                          supabase.from("vehicles").insert({
+                            company_id: companyId,
+                            registration_number: field(form, "registration"),
+                            vehicle_type: field(form, "type"),
+                            capacity,
+                          }),
+                        "تمت إضافة المركبة",
+                        () => form.reset(),
+                      );
                     }}
                   >
                     <Field label="رقم التسجيل" name="registration" required />
@@ -723,7 +744,7 @@ function StudioPage() {
                       max="100"
                       required
                     />
-                    <Submit loading={false} label="إضافة المركبة" />
+                    <Submit loading={loading} label="إضافة المركبة" />
                   </FormCard>
                   <FormCard
                     title="إضافة مسار"
@@ -734,22 +755,27 @@ function StudioPage() {
                         toast.error("تعذر العثور على شركة النقل");
                         return;
                       }
-                      const { error } = await supabase.from("routes").insert({
-                        company_id: companyId,
-                        origin: field(form, "origin"),
-                        destination: field(form, "destination"),
-                      });
-                      if (error) toast.error(error.message);
-                      else {
-                        toast.success("تمت إضافة المسار");
-                        form.reset();
-                        refetchTransport();
+                      const origin = field(form, "origin");
+                      const destination = field(form, "destination");
+                      if (origin.toLocaleLowerCase() === destination.toLocaleLowerCase()) {
+                        toast.error("مدينة الانطلاق والوجهة يجب أن تكونا مختلفتين");
+                        return;
                       }
+                      await run(
+                        () =>
+                          supabase.from("routes").insert({
+                            company_id: companyId,
+                            origin,
+                            destination,
+                          }),
+                        "تمت إضافة المسار",
+                        () => form.reset(),
+                      );
                     }}
                   >
                     <Field label="نقطة الانطلاق" name="origin" required />
                     <Field label="الوجهة" name="destination" required />
-                    <Submit loading={false} label="إضافة المسار" />
+                    <Submit loading={loading} label="إضافة المسار" />
                   </FormCard>
                 </div>
                 <FormCard
@@ -759,20 +785,35 @@ function StudioPage() {
                     const routeId = field(form, "route_id");
                     const vehicleId = field(form, "vehicle_id");
                     const vehicle = transport.vehicles.find((v) => v.id === vehicleId);
-                    const { error } = await supabase.from("trips").insert({
-                      route_id: routeId,
-                      vehicle_id: vehicleId,
-                      departure_at: new Date(field(form, "departure")).toISOString(),
-                      price_mru: Number(field(form, "price")),
-                      seats_available: vehicle?.capacity ?? 0,
-                    });
-                    if (error) toast.error(error.message);
-                    else {
-                      toast.success("تم نشر الرحلة");
-                      form.reset();
-                      refetchTransport();
-                      invalidate();
+                    const departure = new Date(field(form, "departure"));
+                    const price = Number(field(form, "price"));
+                    if (
+                      !Number.isFinite(departure.getTime()) ||
+                      departure.getTime() <= Date.now()
+                    ) {
+                      toast.error("اختر موعد انطلاق صحيحاً في المستقبل");
+                      return;
                     }
+                    if (!Number.isFinite(price) || price < 0) {
+                      toast.error("أدخل سعراً صحيحاً غير سالب");
+                      return;
+                    }
+                    if (!routeId || !vehicle || vehicle.capacity < 1) {
+                      toast.error("اختر مساراً ومركبة صالحة قبل نشر الرحلة");
+                      return;
+                    }
+                    await run(
+                      () =>
+                        supabase.from("trips").insert({
+                          route_id: routeId,
+                          vehicle_id: vehicleId,
+                          departure_at: departure.toISOString(),
+                          price_mru: price,
+                          seats_available: vehicle.capacity,
+                        }),
+                      "تم نشر الرحلة",
+                      () => form.reset(),
+                    );
                   }}
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -817,7 +858,7 @@ function StudioPage() {
                     />
                   </div>
                   <Submit
-                    loading={false}
+                    loading={loading}
                     label="نشر الرحلة"
                     disabled={!transport.routes.length || !transport.vehicles.length}
                   />
@@ -910,7 +951,11 @@ function StudioPage() {
                     </div>
                     <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
                       {operation.status === "pending" && (
-                        <Button size="sm" onClick={() => transition(operation.id, "confirmed")}>
+                        <Button
+                          size="sm"
+                          disabled={transitioning !== null}
+                          onClick={() => transition(operation.id, "confirmed")}
+                        >
                           تأكيد
                         </Button>
                       )}
@@ -918,13 +963,18 @@ function StudioPage() {
                         <Button
                           size="sm"
                           variant="outline"
+                          disabled={transitioning !== null}
                           onClick={() => transition(operation.id, "in_progress")}
                         >
                           بدء التنفيذ
                         </Button>
                       )}
                       {["confirmed", "paid", "in_progress"].includes(operation.status) && (
-                        <Button size="sm" onClick={() => transition(operation.id, "completed")}>
+                        <Button
+                          size="sm"
+                          disabled={transitioning !== null}
+                          onClick={() => transition(operation.id, "completed")}
+                        >
                           إكمال العملية
                         </Button>
                       )}
@@ -932,6 +982,7 @@ function StudioPage() {
                         <Button
                           size="sm"
                           variant="ghost"
+                          disabled={transitioning !== null}
                           onClick={() => transition(operation.id, "cancelled")}
                         >
                           إلغاء
@@ -973,33 +1024,45 @@ function InventoryProduct({
       return;
     }
     setBusy(true);
-    const { error } = await supabase
-      .from("products")
-      .update({ stock: quantity })
-      .eq("id", product.id);
-    setBusy(false);
-    if (error) {
-      toast.error("تعذر تحديث المخزون");
-      return;
+    try {
+      const { error } = await supabase
+        .from("products")
+        .update({ stock: quantity })
+        .eq("id", product.id);
+      if (error) {
+        toast.error("تعذر تحديث المخزون");
+        return;
+      }
+      toast.success("تم تحديث المخزون");
+      await onSaved();
+    } catch (error) {
+      console.error("[TIMINIT inventory stock]", error);
+      toast.error("تعذر الاتصال لتحديث المخزون.");
+    } finally {
+      setBusy(false);
     }
-    toast.success("تم تحديث المخزون");
-    await onSaved();
   }
   async function toggleActive() {
     setBusy(true);
     const next = !active;
-    const { error } = await supabase
-      .from("products")
-      .update({ is_active: next })
-      .eq("id", product.id);
-    setBusy(false);
-    if (error) {
-      toast.error("تعذر تغيير حالة المنتج");
-      return;
+    try {
+      const { error } = await supabase
+        .from("products")
+        .update({ is_active: next })
+        .eq("id", product.id);
+      if (error) {
+        toast.error("تعذر تغيير حالة المنتج");
+        return;
+      }
+      setActive(next);
+      toast.success(next ? "أصبح المنتج ظاهراً في السوق" : "تم إخفاء المنتج من السوق");
+      await onSaved();
+    } catch (error) {
+      console.error("[TIMINIT inventory visibility]", error);
+      toast.error("تعذر الاتصال لتغيير حالة المنتج.");
+    } finally {
+      setBusy(false);
     }
-    setActive(next);
-    toast.success(next ? "أصبح المنتج ظاهراً في السوق" : "تم إخفاء المنتج من السوق");
-    await onSaved();
   }
   return (
     <article className="surface-card rounded-2xl p-4">

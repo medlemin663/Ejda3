@@ -65,6 +65,12 @@ function RewardsPage() {
   const sent = data.transfers
     .filter((x) => x.sender_id === data.userId)
     .reduce((sum, x) => sum + x.points, 0);
+  const referralCounts = {
+    registered: account.referrals.filter((item) => item.status === "registered").length,
+    qualified: account.referrals.filter((item) => item.status === "qualified").length,
+    rejected: account.referrals.filter((item) => item.status === "rejected").length,
+    suspended: account.referrals.filter((item) => item.status === "suspended").length,
+  };
   async function findRecipient() {
     try {
       const result = await preview({ data: { identifier } });
@@ -111,7 +117,26 @@ function RewardsPage() {
       toast.error(error instanceof Error ? error.message : "فشل إنشاء الطلب");
     }
   }
-  const referralLink = `${window.location.origin}/auth?ref=${account.profile.referral_code}`;
+  const referralLink = `${window.location.origin}/auth?ref=${encodeURIComponent(account.profile.referral_code)}`;
+  async function copyReferralLink() {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+      await navigator.clipboard.writeText(referralLink);
+      toast.success("تم نسخ رابط الدعوة");
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = referralLink;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      if (copied) toast.success("تم نسخ رابط الدعوة");
+      else toast.info("تعذر النسخ التلقائي؛ انسخ الرابط يدوياً");
+    }
+  }
   return (
     <div className="section-shell py-8 md:py-10">
       <p className="text-sm font-bold text-primary">TIMINIT WALLET & REWARDS</p>
@@ -265,16 +290,65 @@ function RewardsPage() {
           لا مكافأة على التسجيل؛ الاستحقاق يبدأ بصفقة حقيقية مكتملة ومحصّلة.
         </p>
         <button
-          onClick={() => {
-            navigator.clipboard.writeText(referralLink);
-            toast.success("تم نسخ رابط الدعوة");
-          }}
+          type="button"
+          onClick={copyReferralLink}
           className="mt-5 flex w-full items-center justify-between rounded-xl bg-primary-foreground/10 px-4 py-3 text-left text-xs"
           dir="ltr"
         >
           <span className="truncate">{referralLink}</span>
           <Copy className="ml-3 size-4" />
         </button>
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            { label: "مسجلون", value: referralCounts.registered },
+            { label: "إحالات مؤهلة", value: referralCounts.qualified },
+            { label: "مرفوضة", value: referralCounts.rejected },
+            { label: "موقوفة", value: referralCounts.suspended },
+          ].map((item) => (
+            <div key={item.label} className="rounded-xl bg-primary-foreground/10 p-3">
+              <p className="text-xs text-primary-foreground/70">{item.label}</p>
+              <p className="mt-1 text-xl font-extrabold">{item.value}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="mt-8">
+        <h2 className="text-xl font-extrabold">سجل الإحالات</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          لا تُحتسب مكافأة عند التسجيل. تظهر الإحالة مؤهلة فقط بعد تحقق شروط الصفقة المكتملة
+          والمحصّلة.
+        </p>
+        <div className="mt-4 space-y-3">
+          {account.referrals.length === 0 ? (
+            <p className="surface-card rounded-2xl p-5 text-sm text-muted-foreground">
+              لا توجد إحالات مرتبطة برمزك حتى الآن.
+            </p>
+          ) : (
+            account.referrals.map((item) => (
+              <article
+                key={item.id}
+                className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+              >
+                <div>
+                  <p className="font-bold">إحالة #{item.id.slice(0, 8).toUpperCase()}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {formatDate(item.created_at)}
+                  </p>
+                </div>
+                <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+                  {
+                    {
+                      registered: "مسجلة – بانتظار صفقة مؤهلة",
+                      qualified: "مؤهلة",
+                      rejected: "مرفوضة",
+                      suspended: "موقوفة للمراجعة",
+                    }[item.status]
+                  }
+                </span>
+              </article>
+            ))
+          )}
+        </div>
       </section>
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <section>

@@ -59,29 +59,64 @@ function RentalPage() {
     });
   async function book(event: React.FormEvent) {
     event.preventDefault();
-    if (!selected) return;
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) {
-      navigate({ to: "/auth", search: { redirect: "/rental" } });
+    if (loading || !selected) return;
+
+    const startsAt = new Date(start);
+    const endsAt = new Date(end);
+    if (
+      !start ||
+      !end ||
+      !Number.isFinite(startsAt.getTime()) ||
+      !Number.isFinite(endsAt.getTime()) ||
+      startsAt.getTime() <= Date.now() ||
+      endsAt.getTime() <= startsAt.getTime()
+    ) {
+      toast.error("اختر فترة تأجير صحيحة تبدأ في المستقبل وتنتهي بعد بدايتها");
       return;
     }
+
     setLoading(true);
-    const { error } = await supabase.rpc("book_rental", {
-      p_item_id: selected,
-      p_starts_at: toIso(start),
-      p_ends_at: toIso(end),
-    });
-    setLoading(false);
-    if (error) {
-      toast.error(
-        error.message.includes("no_overlapping")
-          ? "المعدة محجوزة في هذه الفترة"
-          : "تعذر الحجز، تحقق من الفترة وحاول مجدداً",
-      );
-      return;
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) {
+        navigate({ to: "/auth", search: { redirect: "/rental" } });
+        return;
+      }
+
+      const { error } = await supabase.rpc("book_rental", {
+        p_item_id: selected,
+        p_starts_at: toIso(start),
+        p_ends_at: toIso(end),
+      });
+      if (error) {
+        const message = error.message.toLowerCase();
+        if (
+          message.includes("no_overlapping_rentals") ||
+          message.includes("exclusion constraint")
+        ) {
+          toast.error("المعدة محجوزة في هذه الفترة؛ اختر فترة أخرى");
+        } else if (message.includes("invalid rental dates")) {
+          toast.error("فترة التأجير غير صالحة؛ راجع تاريخ البداية والنهاية");
+        } else if (message.includes("rental item unavailable")) {
+          toast.error("هذه المعدة لم تعد متاحة للتأجير");
+        } else {
+          toast.error("تعذر حجز المعدة. تحقق من الفترة وحاول مجدداً");
+        }
+        return;
+      }
+
+      setSelected(null);
+      setStart("");
+      setEnd("");
+      toast.success("تم تسجيل حجز التأجير بنجاح");
+      navigate({ to: "/account" });
+    } catch (error) {
+      console.error("[TIMINIT rental booking]", error);
+      toast.error("تعذر الاتصال لإتمام الحجز. تحقق من حجوزاتك قبل إعادة المحاولة.");
+    } finally {
+      setLoading(false);
     }
-    toast.success("تم تسجيل حجز التأجير");
-    navigate({ to: "/account" });
   }
   return (
     <>
@@ -195,7 +230,7 @@ function RentalPage() {
                     <strong className="text-primary">{formatMRU(rental.price_per_day_mru)}</strong>
                     <span className="text-xs text-muted-foreground"> / يوم</span>
                   </div>
-                  <Button size="sm" onClick={() => setSelected(rental.id)}>
+                  <Button size="sm" disabled={loading} onClick={() => setSelected(rental.id)}>
                     احجز المعدة
                   </Button>
                 </div>
@@ -208,7 +243,7 @@ function RentalPage() {
         <div
           className="fixed inset-0 z-50 grid place-items-end bg-foreground/45 sm:place-items-center sm:p-4"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
+            if (e.target === e.currentTarget && !loading) setSelected(null);
           }}
         >
           <form
@@ -222,7 +257,12 @@ function RentalPage() {
                 <p className="text-xs font-bold text-primary">فترة التأجير</p>
                 <h2 className="mt-1 text-xl font-extrabold">{item.name}</h2>
               </div>
-              <button type="button" onClick={() => setSelected(null)} aria-label="إغلاق">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setSelected(null)}
+                aria-label="إغلاق"
+              >
                 <X />
               </button>
             </div>
@@ -233,6 +273,7 @@ function RentalPage() {
                   id="rental-start"
                   type="datetime-local"
                   required
+                  disabled={loading}
                   value={start}
                   onChange={(e) => setStart(e.target.value)}
                   min={new Date(Date.now() + 3600000).toISOString().slice(0, 16)}
@@ -245,6 +286,7 @@ function RentalPage() {
                   id="rental-end"
                   type="datetime-local"
                   required
+                  disabled={loading}
                   value={end}
                   onChange={(e) => setEnd(e.target.value)}
                   min={start || undefined}
@@ -259,7 +301,7 @@ function RentalPage() {
                 يحتسب النظام المدة الفعلية، وأي يوم بدأ يُحتسب يوماً كاملاً.
               </p>
             </div>
-            <Button disabled={loading} className="mt-5 h-11 w-full">
+            <Button type="submit" disabled={loading} className="mt-5 h-11 w-full">
               {loading ? "جارٍ التحقق من التوفر..." : "تأكيد حجز التأجير"}
             </Button>
           </form>

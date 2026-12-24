@@ -14,11 +14,14 @@ import {
   MapPin,
   ShieldCheck,
 } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/EmptyState";
 
 export const Route = createFileRoute("/_authenticated/account")({
@@ -43,12 +46,52 @@ function AccountPage() {
   const { data } = useSuspenseQuery(accountQuery());
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    fullName: data.profile.full_name ?? "",
+    city: data.profile.city ?? "",
+    preferredLanguage: data.profile.preferred_language ?? "ar",
+  });
   const isPlatformAdmin = data.roles.some(
     (item) => item.role === "platform_admin" || item.role === "super_admin",
   );
   const canModerateSupport = data.roles.some(
     (item) => item.role === "moderator_support" || item.role === "super_admin",
   );
+  async function saveProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fullName = profileForm.fullName.trim();
+    const city = profileForm.city.trim();
+    if (fullName.length < 2 || fullName.length > 100) {
+      toast.error("يجب أن يتراوح الاسم الكامل بين حرفين و100 حرف");
+      return;
+    }
+    if (city.length > 80) {
+      toast.error("اسم المدينة طويل جداً");
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          full_name: fullName,
+          city,
+          preferred_language: profileForm.preferredLanguage as "ar" | "fr" | "en",
+        })
+        .eq("id", data.profile.id);
+      if (error) throw error;
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+      setEditingProfile(false);
+      toast.success("تم تحديث بيانات ملفك الشخصي");
+    } catch (error) {
+      console.error("[TIMINIT profile update]", error);
+      toast.error("تعذر حفظ الملف الشخصي. تحقق من البيانات والاتصال ثم حاول مجدداً.");
+    } finally {
+      setSavingProfile(false);
+    }
+  }
   async function logout() {
     try {
       const { error } = await supabase.auth.signOut();
@@ -61,13 +104,23 @@ function AccountPage() {
     }
   }
   async function copyReferral() {
+    const referralUrl = `${window.location.origin}/auth?ref=${encodeURIComponent(data.profile.referral_code)}`;
     try {
-      await navigator.clipboard.writeText(
-        `${window.location.origin}/auth?ref=${data.profile.referral_code}`,
-      );
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+      await navigator.clipboard.writeText(referralUrl);
       toast.success("تم نسخ رابط الدعوة");
     } catch {
-      toast.error("تعذر النسخ تلقائيًا؛ انسخ رمز الدعوة الظاهر يدويًا");
+      const field = document.createElement("textarea");
+      field.value = referralUrl;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      const copied = document.execCommand("copy");
+      field.remove();
+      if (copied) toast.success("تم نسخ رابط الدعوة");
+      else toast.info("تعذر النسخ التلقائي؛ حاول من متصفح آخر");
     }
   }
   return (
@@ -90,11 +143,85 @@ function AccountPage() {
             </p>
           </div>
         </div>
-        <Button variant="outline" onClick={logout}>
-          <LogOut />
-          تسجيل الخروج
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setEditingProfile((value) => !value)}>
+            {editingProfile ? "إغلاق التعديل" : "تعديل الملف الشخصي"}
+          </Button>
+          <Button variant="outline" onClick={logout}>
+            <LogOut />
+            تسجيل الخروج
+          </Button>
+        </div>
       </div>
+      {editingProfile && (
+        <form
+          onSubmit={saveProfile}
+          className="surface-card mt-6 grid gap-4 rounded-2xl p-5 sm:grid-cols-2"
+        >
+          <div>
+            <Label htmlFor="profile-full-name">الاسم الكامل</Label>
+            <Input
+              id="profile-full-name"
+              value={profileForm.fullName}
+              onChange={(event) =>
+                setProfileForm((current) => ({ ...current, fullName: event.target.value }))
+              }
+              minLength={2}
+              maxLength={100}
+              required
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="profile-city">المدينة</Label>
+            <Input
+              id="profile-city"
+              value={profileForm.city}
+              onChange={(event) =>
+                setProfileForm((current) => ({ ...current, city: event.target.value }))
+              }
+              maxLength={80}
+              className="mt-2"
+              placeholder="أدخل مدينتك"
+            />
+          </div>
+          <div>
+            <Label htmlFor="profile-language">لغة الحساب</Label>
+            <select
+              id="profile-language"
+              value={profileForm.preferredLanguage}
+              onChange={(event) =>
+                setProfileForm((current) => ({
+                  ...current,
+                  preferredLanguage: event.target.value as "ar" | "fr" | "en",
+                }))
+              }
+              className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="ar">العربية</option>
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div className="flex items-end gap-2">
+            <Button type="submit" disabled={savingProfile}>
+              {savingProfile ? "جارٍ الحفظ..." : "حفظ التغييرات"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setEditingProfile(false)}
+              disabled={savingProfile}
+            >
+              إلغاء
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            لا يمكن تغيير رقم الهاتف من هنا؛ تغييره يتطلب مسار تحقق مستقل حتى لا يتغير رقم الحساب
+            دون إثبات ملكيته.
+          </p>
+        </form>
+      )}
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         <Link to="/rewards" className="rounded-2xl bg-primary p-5 text-primary-foreground">
           <div className="flex items-center justify-between">

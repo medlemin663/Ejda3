@@ -60,33 +60,59 @@ function ServicesPage() {
     });
   async function book(event: React.FormEvent) {
     event.preventDefault();
-    if (!selected) return;
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) {
-      navigate({ to: "/auth", search: { redirect: "/services" } });
+    if (loading || !selected) return;
+
+    const startsAt = new Date(date);
+    if (!date || !Number.isFinite(startsAt.getTime()) || startsAt.getTime() <= Date.now()) {
+      toast.error("اختر تاريخاً ووقتاً صحيحين في المستقبل");
       return;
     }
+
     setLoading(true);
-    const { error } = await supabase.rpc("book_appointment", {
-      p_service_id: selected,
-      p_starts_at: toIso(date),
-      p_notes: notes,
-    });
-    setLoading(false);
-    if (error) {
-      toast.error(
-        error.message.includes("no_overlapping")
-          ? "هذا الموعد محجوز، اختر وقتاً آخر"
-          : "تعذر حجز الموعد، تحقق من الوقت وحاول مجدداً",
-      );
-      return;
+    try {
+      const { data: auth, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) {
+        navigate({ to: "/auth", search: { redirect: "/services" } });
+        return;
+      }
+
+      const { error } = await supabase.rpc("book_appointment", {
+        p_service_id: selected,
+        p_starts_at: toIso(date),
+        p_notes: notes.trim(),
+      });
+      if (error) {
+        const message = error.message.toLowerCase();
+        if (
+          message.includes("no_overlapping_appointments") ||
+          message.includes("exclusion constraint")
+        ) {
+          toast.error("هذا الموعد محجوز بالفعل؛ اختر وقتاً آخر");
+        } else if (message.includes("appointment must be in the future")) {
+          toast.error("انتهى الوقت المحدد؛ اختر موعداً مستقبلياً");
+        } else if (message.includes("service unavailable")) {
+          toast.error("هذه الخدمة لم تعد متاحة للحجز");
+          await queryClient.invalidateQueries({ queryKey: ["catalog", "services"] });
+        } else {
+          toast.error("تعذر حجز الموعد. تحقق من البيانات وحاول مجدداً");
+        }
+        return;
+      }
+
+      setSelected(null);
+      setDate("");
+      setNotes("");
+      toast.success("تم تسجيل حجزك بنجاح");
+      await queryClient.invalidateQueries({ queryKey: ["account"] });
+      await queryClient.invalidateQueries({ queryKey: ["catalog", "services"] });
+      navigate({ to: "/account" });
+    } catch (error) {
+      console.error("[TIMINIT service booking]", error);
+      toast.error("تعذر الاتصال لإتمام الحجز. تحقق من حجوزاتك قبل إعادة المحاولة.");
+    } finally {
+      setLoading(false);
     }
-    toast.success("تم تسجيل حجزك بنجاح");
-    setSelected(null);
-    setDate("");
-    setNotes("");
-    queryClient.invalidateQueries({ queryKey: ["account"] });
-    navigate({ to: "/account" });
   }
   return (
     <>
@@ -193,7 +219,7 @@ function ServicesPage() {
                 </p>
                 <div className="mt-5 flex items-center justify-between">
                   <strong className="text-primary">{formatMRU(item.price_mru)}</strong>
-                  <Button size="sm" onClick={() => setSelected(item.id)}>
+                  <Button size="sm" disabled={loading} onClick={() => setSelected(item.id)}>
                     احجز موعداً
                   </Button>
                 </div>
@@ -207,7 +233,7 @@ function ServicesPage() {
           className="fixed inset-0 z-50 grid place-items-end bg-foreground/45 p-0 sm:place-items-center sm:p-4"
           role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setSelected(null);
+            if (e.target === e.currentTarget && !loading) setSelected(null);
           }}
         >
           <form
@@ -222,7 +248,12 @@ function ServicesPage() {
                 <p className="text-xs font-bold text-primary">حجز موعد</p>
                 <h2 className="mt-1 text-xl font-extrabold">{service.name}</h2>
               </div>
-              <button type="button" onClick={() => setSelected(null)} aria-label="إغلاق">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setSelected(null)}
+                aria-label="إغلاق"
+              >
                 <X />
               </button>
             </div>
@@ -232,6 +263,7 @@ function ServicesPage() {
                 id="appointment-date"
                 type="datetime-local"
                 required
+                disabled={loading}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 min={new Date(Date.now() + 3600000).toISOString().slice(0, 16)}
@@ -243,6 +275,7 @@ function ServicesPage() {
               <Textarea
                 id="appointment-notes"
                 maxLength={1000}
+                disabled={loading}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="mt-2"
@@ -253,7 +286,7 @@ function ServicesPage() {
               <span className="text-sm">سعر الخدمة</span>
               <strong className="text-primary">{formatMRU(service.price_mru)}</strong>
             </div>
-            <Button disabled={loading} className="mt-5 h-11 w-full">
+            <Button type="submit" disabled={loading} className="mt-5 h-11 w-full">
               {loading ? "جارٍ التحقق من الموعد..." : "تأكيد الحجز"}
             </Button>
           </form>
