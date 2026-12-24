@@ -158,6 +158,7 @@ export interface FileRoutesByTo {
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
+  '/referrals': typeof AuthenticatedReferralsRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
@@ -220,6 +221,7 @@ export interface FileRouteTypes {
     | '/transport'
     | '/account'
     | '/brokerage'
+    | '/referrals'
     | '/admin'
     | '/notifications'
     | '/operations'
