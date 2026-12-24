@@ -278,13 +278,13 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 begin
   insert into public.brokerage_events(listing_id, actor_id, event_type)
   values (new.id, new.owner_id, 'listing_created');
   return new;
 end;
-$;
+$$;
 revoke execute on function public.log_brokerage_listing_created() from public, anon, authenticated;
 create trigger brokerage_listing_created_audit
 after insert on public.brokerage_listings
@@ -295,7 +295,7 @@ returns numeric
 language plpgsql
 security definer
 set search_path = public
-as $
+as $$
 declare v_price numeric(14,2);
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
@@ -305,7 +305,7 @@ begin
   if not found then raise exception 'Only the original owner can view the original asking price'; end if;
   return v_price;
 end;
-$;
+$$;
 revoke execute on function public.get_brokerage_listing_base_price(uuid) from public, anon;
 grant execute on function public.get_brokerage_listing_base_price(uuid) to authenticated;
 
