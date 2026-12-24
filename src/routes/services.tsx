@@ -163,7 +163,12 @@ function ServicesPage() {
                 <p className="text-xs font-bold text-primary">حجز موعد</p>
                 <h2 className="mt-1 text-xl font-extrabold">{service.name}</h2>
               </div>
-              <button type="button" disabled={loading} onClick={() => setSelected(null)} aria-label="إغلاق">
+              <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => setSelected(null)}
+                  aria-label="إغلاق"
+                >
                 <X />
               </button>
             </div>
