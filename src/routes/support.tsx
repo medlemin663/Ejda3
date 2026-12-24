@@ -77,7 +77,7 @@ function SupportPage() {
     try {
       const result = await create({
         data: {
-          category: form.category as "support",
+          category: form.category as "support" | "complaint" | "report" | "dispute",
           subject: form.subject,
           message: form.message,
         },
