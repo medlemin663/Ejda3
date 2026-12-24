@@ -22,6 +22,7 @@ const searchSchema = z.object({
     .or(z.literal(""))
     .optional()
     .default(""),
+  sort: z.enum(["departure", "price-asc", "price-desc", "seats"]).optional().default("departure"),
 });
 
 export const Route = createFileRoute("/transport")({
@@ -56,17 +57,24 @@ function TransportPage() {
 
   const trips = useMemo(
     () =>
-      data.trips.filter((item) => {
-        const origin = item.routes?.origin ?? "";
-        const destination = item.routes?.destination ?? "";
-        const fromMatch =
-          !filters.from || origin.toLocaleLowerCase().includes(filters.from.toLocaleLowerCase());
-        const toMatch =
-          !filters.to || destination.toLocaleLowerCase().includes(filters.to.toLocaleLowerCase());
-        const dateMatch = !filters.date || item.departure_at.slice(0, 10) === filters.date;
-        return fromMatch && toMatch && dateMatch && item.seats_available > 0;
-      }),
-    [data.trips, filters.from, filters.to, filters.date],
+      data.trips
+        .filter((item) => {
+          const origin = item.routes?.origin ?? "";
+          const destination = item.routes?.destination ?? "";
+          const fromMatch =
+            !filters.from || origin.toLocaleLowerCase().includes(filters.from.toLocaleLowerCase());
+          const toMatch =
+            !filters.to || destination.toLocaleLowerCase().includes(filters.to.toLocaleLowerCase());
+          const dateMatch = !filters.date || item.departure_at.slice(0, 10) === filters.date;
+          return fromMatch && toMatch && dateMatch && item.seats_available > 0;
+        })
+        .sort((a, b) => {
+          if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
+          if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
+          if (filters.sort === "seats") return b.seats_available - a.seats_available;
+          return new Date(a.departure_at).getTime() - new Date(b.departure_at).getTime();
+        }),
+    [data.trips, filters.from, filters.to, filters.date, filters.sort],
   );
 
   const trip = data.trips.find((item) => item.id === selected);
@@ -118,6 +126,7 @@ function TransportPage() {
         from: String(form.get("from") ?? "").trim(),
         to: String(form.get("to") ?? "").trim(),
         date: String(form.get("date") ?? ""),
+        sort: filters.sort,
       },
     });
   }
@@ -133,7 +142,7 @@ function TransportPage() {
       <div className="section-shell py-8">
         <form
           onSubmit={updateFilters}
-          className="surface-card mb-7 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto] lg:items-end"
+          className="surface-card mb-7 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_180px_auto_auto] lg:items-end"
         >
           <div>
             <Label htmlFor="trip-from">من مدينة</Label>
@@ -168,6 +177,25 @@ function TransportPage() {
               className="mt-2"
             />
           </div>
+          <div>
+            <Label htmlFor="trip-sort">ترتيب الرحلات</Label>
+            <select
+              id="trip-sort"
+              name="sort"
+              value={filters.sort}
+              onChange={(event) =>
+                navigate({
+                  search: { ...filters, sort: event.target.value as typeof filters.sort },
+                })
+              }
+              className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="departure">موعد المغادرة</option>
+              <option value="price-asc">السعر: الأقل</option>
+              <option value="price-desc">السعر: الأعلى</option>
+              <option value="seats">المقاعد الأكثر</option>
+            </select>
+          </div>
           <Button type="submit" className="h-10">
             <Search className="size-4" />
             بحث عن رحلة
@@ -176,7 +204,7 @@ function TransportPage() {
             type="button"
             variant="outline"
             className="h-10"
-            onClick={() => navigate({ search: { from: "", to: "", date: "" } })}
+            onClick={() => navigate({ search: { from: "", to: "", date: "", sort: "departure" } })}
           >
             <RotateCcw className="size-4" />
             مسح

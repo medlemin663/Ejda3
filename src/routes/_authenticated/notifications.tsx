@@ -3,7 +3,17 @@ import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { z } from "zod";
-import { Bell, BellRing, CheckCheck, Clock3, MapPin, Plus, Settings2, Trash2 } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  CheckCheck,
+  Clock3,
+  MapPin,
+  Plus,
+  Search,
+  Settings2,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { notificationCenterQuery } from "@/lib/queries";
 import {
@@ -50,6 +60,8 @@ function NotificationsPage() {
     remind_at: "",
     recurrence: "none" as "none" | "daily" | "weekly" | "monthly",
   });
+  const [notificationSearch, setNotificationSearch] = useState("");
+  const [notificationSort, setNotificationSort] = useState<"newest" | "priority">("newest");
   const [preferences, setPreferences] = useState<
     Omit<NonNullable<typeof data.preferences>, "user_id" | "updated_at">
   >(
@@ -67,11 +79,33 @@ function NotificationsPage() {
       reminder_offsets_minutes: [1440, 60],
     },
   );
-  const notifications = data.notifications.filter(
-    (item) =>
-      tab === "all" ||
-      (tab === "unread" ? !item.read_at : tab === "read" ? !!item.read_at : item.category === tab),
-  );
+  const priorityRank = { critical: 0, important: 1, normal: 2, marketing: 3 } as const;
+  const notifications = data.notifications
+    .filter((item) => {
+      const tabMatch =
+        tab === "all" ||
+        (tab === "unread"
+          ? !item.read_at
+          : tab === "important"
+            ? item.priority === "critical" || item.priority === "important"
+            : tab === "loyalty"
+              ? item.category === "loyalty" || item.kind === "loyalty"
+              : item.category === tab);
+      const term = notificationSearch.trim().toLocaleLowerCase();
+      const searchMatch =
+        !term ||
+        `${item.title} ${item.body} ${item.category} ${item.kind}`
+          .toLocaleLowerCase()
+          .includes(term);
+      return tabMatch && searchMatch;
+    })
+    .sort((a, b) =>
+      notificationSort === "priority"
+        ? (priorityRank[a.priority as keyof typeof priorityRank] ?? 2) -
+            (priorityRank[b.priority as keyof typeof priorityRank] ?? 2) ||
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        : new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+    );
   const unread = data.notifications.filter((x) => !x.read_at).length;
   async function runAction(type: "read" | "readAll" | "hide", id?: string) {
     try {
@@ -124,9 +158,12 @@ function NotificationsPage() {
   const tabs = [
     { id: "all", label: "الكل" },
     { id: "unread", label: `غير المقروءة (${unread})` },
+    { id: "important", label: "المهمة والعاجلة" },
     { id: "loyalty", label: "المالية والنقاط" },
     { id: "operations", label: "العمليات" },
+    { id: "appointments", label: "المواعيد" },
     { id: "support", label: "الدعم" },
+    { id: "marketing", label: "العروض" },
     { id: "reminders", label: "التذكيرات" },
     { id: "settings", label: "الإعدادات" },
   ];
@@ -156,6 +193,41 @@ function NotificationsPage() {
         ))}
       </div>
       {!["reminders", "settings"].includes(tab) && (
+        <div className="surface-card mt-4 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-end">
+          <div>
+            <Label htmlFor="notification-search">ابحث في الإشعارات الظاهرة</Label>
+            <div className="relative mt-2">
+              <Search className="absolute right-3 top-3 size-4 text-muted-foreground" />
+              <Input
+                id="notification-search"
+                value={notificationSearch}
+                onChange={(event) => setNotificationSearch(event.target.value)}
+                maxLength={100}
+                placeholder="عنوان الإشعار أو نصه..."
+                className="pr-9"
+              />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="notification-sort">ترتيب الإشعارات</Label>
+            <select
+              id="notification-sort"
+              value={notificationSort}
+              onChange={(event) =>
+                setNotificationSort(event.target.value as typeof notificationSort)
+              }
+              className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="newest">الأحدث أولاً</option>
+              <option value="priority">الأهم أولاً</option>
+            </select>
+          </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            البحث والفرز يطبّقان على آخر 100 إشعار محمّل في المركز.
+          </p>
+        </div>
+      )}
+      {!["reminders", "settings"].includes(tab) && (
         <div className="mt-6 space-y-3">
           {notifications.length === 0 ? (
             <div className="surface-card rounded-2xl p-10 text-center">
@@ -174,7 +246,26 @@ function NotificationsPage() {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-bold">{item.title}</h2>
+                      {item.action_url?.startsWith("/") &&
+                      !item.action_url.startsWith("//") &&
+                      !item.action_url.startsWith("/\\") ? (
+                        <a
+                          href={item.action_url}
+                          onClick={() => {
+                            if (!item.read_at) void runAction("read", item.id);
+                          }}
+                          className="font-bold text-primary underline-offset-4 hover:underline"
+                        >
+                          {item.title}
+                        </a>
+                      ) : (
+                        <h2 className="font-bold">{item.title}</h2>
+                      )}
+                      {item.priority === "critical" || item.priority === "important" ? (
+                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
+                          {item.priority === "critical" ? "عاجل" : "مهم"}
+                        </span>
+                      ) : null}
                       {!item.read_at && (
                         <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">
                           جديد
