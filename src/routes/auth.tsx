@@ -159,9 +159,7 @@ function AuthPage() {
     } catch (error) {
       const message = error instanceof Error ? error.message : "تعذر إكمال العملية";
       const errorCode =
-        typeof error === "object" && error !== null && "code" in error
-          ? String(error.code)
-          : "";
+        typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
       toast.error(
         errorCode === "phone_provider_disabled" ||
           message.toLowerCase().includes("unsupported phone provider")
@@ -176,7 +174,10 @@ function AuthPage() {
   const titles: Record<Mode, [string, string]> = {
     login: ["مرحباً بعودتك", "سجّل الدخول لمتابعة عملياتك وحجوزاتك"],
     signup: ["أنشئ حسابك الموحد", "حساب واحد للسوق والخدمات والتأجير والنقل"],
-    phone: ["الدخول برقم الهاتف", `سنرسل رمز التحقق عبر ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"}`],
+    phone: [
+      "الدخول برقم الهاتف",
+      `سنرسل رمز التحقق عبر ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"}`,
+    ],
     forgot: ["استعادة كلمة المرور", "سنرسل رابطاً آمناً إلى بريدك الإلكتروني"],
   };
   return (
@@ -263,7 +264,9 @@ function AuthPage() {
               onClick={signInWithGoogle}
               className="h-11 w-full rounded-xl"
             >
-              <span aria-hidden="true" className="mr-2 text-lg font-extrabold text-blue-600">G</span>
+              <span aria-hidden="true" className="mr-2 text-lg font-extrabold text-blue-600">
+                G
+              </span>
               Google
             </Button>
           </div>
@@ -344,7 +347,11 @@ function AuthPage() {
                   />
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="طريقة إرسال رمز التحقق">
+              <div
+                className="grid grid-cols-2 gap-2"
+                role="group"
+                aria-label="طريقة إرسال رمز التحقق"
+              >
                 {(["sms", "whatsapp"] as const).map((channel) => (
                   <button
                     key={channel}
@@ -359,7 +366,8 @@ function AuthPage() {
                 ))}
               </div>
               <p className="rounded-xl bg-accent p-3 text-xs leading-6 text-accent-foreground">
-                سيُرسل الرمز عبر {phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"}. يجب إعداد مزوّد الهاتف والقناة المختارة في Supabase.
+                سيُرسل الرمز عبر {phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"}. يجب إعداد مزوّد
+                الهاتف والقناة المختارة في Supabase.
               </p>
             </>
           ) : (

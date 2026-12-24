@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MapPin, ShieldCheck, Wrench, X } from "lucide-react";
+import { MapPin, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +14,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/rental")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery("", "rental")),
+  validateSearch: z.object({
+    q: z.string().trim().max(100).optional().default(""),
+    city: z.string().trim().max(80).optional().default(""),
+    sort: z.enum(["newest", "price-asc", "price-desc", "deposit"]).optional().default("newest"),
+  }),
+  loaderDeps: ({ search }) => ({ q: search.q }),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureQueryData(catalogQuery(deps.q, "rental")),
   head: () => ({
     meta: [
       { title: "تأجير المعدات والأدوات | TIMINIT" },
@@ -30,13 +38,25 @@ export const Route = createFileRoute("/rental")({
   component: RentalPage,
 });
 function RentalPage() {
-  const { data } = useSuspenseQuery(catalogQuery("", "rental"));
+  const filters = Route.useSearch();
+  const navigateRoute = Route.useNavigate();
+  const { data } = useSuspenseQuery(catalogQuery(filters.q, "rental"));
   const [selected, setSelected] = useState<string | null>(null);
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const item = data.rentals.find((x) => x.id === selected);
+  const rentals = [...data.rentals]
+    .filter((entry) => !filters.city || entry.city === filters.city)
+    .sort((a, b) => {
+      if (filters.sort === "price-asc")
+        return Number(a.price_per_day_mru) - Number(b.price_per_day_mru);
+      if (filters.sort === "price-desc")
+        return Number(b.price_per_day_mru) - Number(a.price_per_day_mru);
+      if (filters.sort === "deposit") return Number(a.deposit_mru) - Number(b.deposit_mru);
+      return 0;
+    });
   async function book(event: React.FormEvent) {
     event.preventDefault();
     if (!selected) return;
@@ -72,15 +92,84 @@ function RentalPage() {
         icon={Wrench}
       />
       <div className="section-shell py-8">
-        {data.rentals.length === 0 ? (
+        <form
+          className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            navigateRoute({ search: { ...filters, q: String(form.get("q") ?? "").trim() } });
+          }}
+        >
+          <div>
+            <Label htmlFor="rental-search">ابحث عن معدة</Label>
+            <Input
+              id="rental-search"
+              name="q"
+              key={filters.q}
+              defaultValue={filters.q}
+              maxLength={100}
+              placeholder="اسم المعدة..."
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="rental-city">المدينة</Label>
+            <select
+              id="rental-city"
+              value={filters.city}
+              onChange={(event) =>
+                navigateRoute({ search: { ...filters, city: event.target.value } })
+              }
+              className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="">كل المدن</option>
+              {data.cities.map((city) => (
+                <option key={city.id} value={city.name_ar}>
+                  {city.name_ar}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="rental-sort">ترتيب حسب</Label>
+            <select
+              id="rental-sort"
+              value={filters.sort}
+              onChange={(event) =>
+                navigateRoute({
+                  search: { ...filters, sort: event.target.value as typeof filters.sort },
+                })
+              }
+              className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="newest">الأحدث</option>
+              <option value="price-asc">السعر اليومي: الأقل</option>
+              <option value="price-desc">السعر اليومي: الأعلى</option>
+              <option value="deposit">الضمان: الأقل</option>
+            </select>
+          </div>
+          <Button type="submit">
+            <Search className="size-4" /> بحث
+          </Button>
+        </form>
+        <p className="mb-4 text-xs text-muted-foreground">
+          المدينة والفرز يطبقان على النتائج المعروضة من الكتالوج (حتى 30 معدة).
+        </p>
+        {rentals.length === 0 ? (
           <EmptyState
             icon={Wrench}
-            title="لا توجد معدات متاحة حالياً"
-            description="انشر معداتك الحقيقية بسعر اليوم والضمان المطلوب، وستظهر هنا للحجز."
+            title={
+              filters.q || filters.city ? "لا توجد معدات مطابقة" : "لا توجد معدات متاحة حالياً"
+            }
+            description={
+              filters.q || filters.city
+                ? "غيّر عبارة البحث أو المدينة لإظهار معدات أخرى."
+                : "انشر معداتك الحقيقية بسعر اليوم والضمان المطلوب، وستظهر هنا للحجز."
+            }
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.rentals.map((rental) => (
+            {rentals.map((rental) => (
               <article key={rental.id} className="surface-card rounded-2xl p-5">
                 <div className="flex items-center justify-between">
                   <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">

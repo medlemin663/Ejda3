@@ -151,5 +151,5 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
 }
 
 export const getCatalog = createServerFn({ method: "GET" })
-  .inputValidator(catalogInput)
+  .validator(catalogInput)
   .handler(({ data }) => catalogData(data));

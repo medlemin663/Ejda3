@@ -35,7 +35,7 @@ export const getNotificationCenter = createServerFn({ method: "GET" })
 
 export const notificationAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     z.object({ action: z.enum(["read", "readAll", "hide"]), id: z.string().uuid().optional() }),
   )
   .handler(async ({ context, data }) => {
@@ -68,7 +68,7 @@ const preferencesSchema = z.object({
 });
 export const saveNotificationPreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(preferencesSchema)
+  .validator(preferencesSchema)
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
       .from("notification_preferences")
@@ -89,7 +89,7 @@ const reminderSchema = z.object({
 });
 export const createReminder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(reminderSchema)
+  .validator(reminderSchema)
   .handler(async ({ context, data }) => {
     if (data.location_enabled && (data.latitude === null || data.longitude === null))
       throw new Error("الموقع مطلوب للتذكير الجغرافي");
@@ -104,7 +104,7 @@ export const createReminder = createServerFn({ method: "POST" })
 
 export const setReminderStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     z.object({ id: z.string().uuid(), status: z.enum(["active", "completed", "cancelled"]) }),
   )
   .handler(async ({ context, data }) => {
