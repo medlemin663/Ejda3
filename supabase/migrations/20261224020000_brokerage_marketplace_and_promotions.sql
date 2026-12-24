@@ -154,8 +154,8 @@ as $
       and (p.broker_id = auth.uid() or p.owner_id = auth.uid())
   );
 $;
-revoke execute on function public.can_manage_brokerage_public_offer(uuid) from public, anon;
-grant execute on function public.can_manage_brokerage_public_offer(uuid) to authenticated;
+revoke execute on function public.can_manage_brokerage_public_offer(uuid) from public;
+grant execute on function public.can_manage_brokerage_public_offer(uuid) to anon, authenticated;
 
 create policy "Customers see active brokerage offers only"
 on public.brokerage_public_offers for select to anon, authenticated
