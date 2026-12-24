@@ -71,14 +71,14 @@ function MarketPage() {
       return;
     }
     const switchingStore = Boolean(storeId && storeId !== product.store_id);
-    setCart((old) => {
-      const current = switchingStore ? [] : old;
-      const found = current.find((item) => item.id === product.id);
-      if (found && found.quantity >= stock) {
-        toast.info("وصلت إلى الحد الأقصى المتاح من هذا المنتج");
-        return current;
-      }
-      return found
+    const current = switchingStore ? [] : cart;
+    const found = current.find((item) => item.id === product.id);
+    if (found && found.quantity >= stock) {
+      toast.info("وصلت إلى الحد الأقصى المتاح من هذا المنتج");
+      return;
+    }
+    setCart(
+      found
         ? current.map((item) =>
             item.id === product.id ? { ...item, stock, quantity: item.quantity + 1 } : item,
           )
@@ -91,8 +91,8 @@ function MarketPage() {
               stock,
               quantity: 1,
             },
-          ];
-    });
+          ],
+    );
     if (switchingStore) toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
     setStoreId(product.store_id);
     setSelectedStoreName(product.stores?.name ?? "متجر");
