@@ -12,6 +12,14 @@ create type public.brokerage_agreement_status as enum ('pending','active','rejec
 create type public.brokerage_promotion_status as enum ('pending_review','approved','active','rejected','expired');
 create type public.brokerage_promotion_placement as enum ('featured','homepage','category');
 
+grant usage on type
+  public.brokerage_listing_status,
+  public.brokerage_pricing_model,
+  public.brokerage_agreement_status,
+  public.brokerage_promotion_status,
+  public.brokerage_promotion_placement
+to authenticated;
+
 create table public.brokerage_listings (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references public.profiles(id) on delete restrict,
