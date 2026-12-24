@@ -19,6 +19,7 @@ grant usage on type
   public.brokerage_promotion_status,
   public.brokerage_promotion_placement
 to authenticated;
+grant usage on type public.brokerage_promotion_status, public.brokerage_promotion_placement to anon;
 
 create table public.brokerage_listings (
   id uuid primary key default gen_random_uuid(),
