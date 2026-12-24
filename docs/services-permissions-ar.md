@@ -2,6 +2,8 @@
 
 ## خريطة الخدمات
 
+تتبع المنصة سياسة الخدمات المجانية فقط. راجع [سياسة الخدمات المجانية](free-tier-policy-ar.md) قبل إضافة أي مورد جديد.
+
 ```text
 المستخدم
   ↓
@@ -115,4 +117,4 @@ curl -I https://ejda3.netlify.app
 
 ## ما ليس مطلوبًا حاليًا
 
-لا يحتاج التكامل الحالي إلى Containers أو Domains مخصصة أو Workers Build configuration مستقل؛ Workflow الموجود في GitHub يكفي للنشر بعد إضافة سر Cloudflare.
+لا يحتاج التكامل الحالي إلى Containers أو Domains مخصصة أو Workers Build configuration مستقل؛ Workflow الموجود في GitHub يكفي للنشر بعد إضافة سر Cloudflare. لا يتم إنشاء هذه الموارد لأنها قد تتطلب خطة مدفوعة أو تغيير DNS.

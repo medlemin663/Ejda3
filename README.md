@@ -30,6 +30,7 @@ Software Architecture. Full-Stack Engineering. Database Engineering. Supabase En
 - [الخدمات والصلاحيات والتكاملات](docs/services-permissions-ar.md)
 - [السجلات ومراقبة الأخطاء](docs/logging-observability-ar.md)
 - [إدارة الإصدارات والنشر والتراجع](docs/release-management-ar.md)
+- [سياسة الخدمات المجانية](docs/free-tier-policy-ar.md)
 - [سجل التغييرات](CHANGELOG.md)
 - يمكن تشغيل فحص الخدمات عبر `bun run smoke`.
 
