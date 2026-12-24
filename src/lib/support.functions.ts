@@ -33,7 +33,7 @@ export const getSupportTickets = createServerFn({ method: "GET" })
 
 export const createSupportTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     z.object({
       category: z.enum(["support", "complaint", "report", "dispute"]),
       subject: z.string().trim().min(3).max(180),
@@ -67,7 +67,7 @@ export const getSupportModerationInbox = createServerFn({ method: "GET" })
 
 export const respondToSupportTicket = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     z.object({
       ticketId: z.string().uuid(),
       response: z.string().trim().min(3).max(5000),
