@@ -56,6 +56,7 @@ type PublicOffer = {
   agreement_id: string;
   listing_id: string;
   broker_id: string;
+  owner_id: string;
   broker_display_name: string;
   title: string;
   description: string;
@@ -243,7 +244,7 @@ function BrokeragePage() {
   const { userId, listings, agreements, offers, promotions } = query.data;
   const openListings = listings.filter((item) => item.status === "open" && item.owner_id !== userId);
   const pendingAgreements = agreements.filter((item) => item.status === "pending");
-  const myOffers = offers.filter((item) => item.broker_id === userId || agreements.some((a) => a.id === item.agreement_id && a.owner_id === userId));
+  const myOffers = offers.filter((item) => item.broker_id === userId || item.owner_id === userId);
   const offerTitle = (id: string) => offers.find((item) => item.id === id)?.title ?? "عرض وساطة";
 
   function handleListingSubmit(event: FormEvent<HTMLFormElement>) {
@@ -401,7 +402,7 @@ function BrokeragePage() {
             <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{item.description}</p>
             <p className="mt-4 text-xl font-extrabold text-primary">{formatMRU(item.display_price_mru)}</p>
             <p className="mt-1 text-xs text-muted-foreground">بواسطة {item.broker_display_name}</p>
-            {(item.broker_id === userId || agreements.some((a) => a.id === item.agreement_id && a.owner_id === userId)) && <Button size="sm" variant="outline" className="mt-3" disabled={toggleOffer.isPending} onClick={() => toggleOffer.mutate({ id: item.id, active: false })}><Pause className="size-4" /> إيقاف العرض</Button>}
+            {(item.broker_id === userId || item.owner_id === userId) && <Button size="sm" variant="outline" className="mt-3" disabled={toggleOffer.isPending} onClick={() => toggleOffer.mutate({ id: item.id, active: false })}><Pause className="size-4" /> إيقاف العرض</Button>}
           </article>)}
           {offers.filter((item) => item.is_active).length === 0 && <p className="surface-card rounded-2xl p-5 text-sm text-muted-foreground">لا توجد عروض وساطة منشورة بعد.</p>}
         </div>
