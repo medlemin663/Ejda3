@@ -183,6 +183,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Link to="/account" className="hover:text-background">
                 حسابي
               </Link>
+              <Link to="/referrals" className="hover:text-background">
+                الإحالات والدعوات
+              </Link>
               <Link to="/operations" className="hover:text-background">
                 طلباتي وحجوزاتي
               </Link>
