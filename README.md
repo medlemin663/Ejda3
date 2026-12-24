@@ -28,6 +28,7 @@ Software Architecture. Full-Stack Engineering. Database Engineering. Supabase En
 
 - [دليل التطوير والتعاون للمطورين والفرق](docs/development-team-guide-ar.md)
 - [الخدمات والصلاحيات والتكاملات](docs/services-permissions-ar.md)
+- [تكامل GitHub وCloudflare وVercel وSupabase](docs/github-cloudflare-vercel-supabase-integration-ar.md)
 - [السجلات ومراقبة الأخطاء](docs/logging-observability-ar.md)
 - [إدارة الإصدارات والنشر والتراجع](docs/release-management-ar.md)
 - [سياسة التحديث الجزئي دون توقف](docs/incremental-updates-no-downtime-ar.md)
