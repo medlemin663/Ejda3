@@ -99,7 +99,6 @@ function BrokeragePage() {
   const [category, setCategory] = useState("عقارات");
   const [city, setCity] = useState("");
   const [basePrice, setBasePrice] = useState("");
-  const [proposalListing, setProposalListing] = useState("");
   const [proposalModel, setProposalModel] = useState<Agreement["pricing_model"]>("percentage_commission");
   const [proposalValue, setProposalValue] = useState("5");
   const [counterBrokerId, setCounterBrokerId] = useState("");
