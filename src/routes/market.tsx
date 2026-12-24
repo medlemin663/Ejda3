@@ -229,10 +229,9 @@ function MarketPage() {
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {data.products.map((product) => {
-                const imageUrl =
-                  product.image_url?.startsWith("https://")
-                    ? product.image_url
-                    : (product.media_urls?.[0] ?? null);
+                const imageUrl = product.image_url?.startsWith("https://")
+                  ? product.image_url
+                  : (product.media_urls?.[0] ?? null);
                 return (
                   <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
                     {imageUrl ? (
