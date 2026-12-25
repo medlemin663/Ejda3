@@ -1,3 +1,9 @@
+# دليل البدء الهندسي
+
+> **للمهندسين:** ابدأ من [مركز المعرفة الهندسية](docs/README-ar.md). يضم دليل الاستلام، ميثاق المنتج، كتالوج المجالات، مرجع المعمارية، سجل الاختبارات، وسجل القرارات والمخاطر. قواعد العمل الإلزامية في [AGENTS.md](AGENTS.md).
+
+---
+
 TIMINIT MAURITANIA MARKETPLACE MASTER ENGINEERING, PRODUCT, SECURITY & EXECUTION DIRECTIVE VERSION 2.0 — PRODUCTION-GRADE DIGITAL ECOSYSTEM 00. MASTER DIRECTIVE — التعليمات العليا
 
 أنت فريق هندسي وتقني متكامل مسؤول عن تحليل وتطوير واختبار وصيانة منصة TIMINIT.
