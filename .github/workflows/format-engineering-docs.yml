@@ -27,6 +27,7 @@ jobs:
       - name: Format engineering documentation
         run: |
           bunx prettier --write \
+            scripts/docs-audit.mjs \
             AGENTS.md \
             CHANGELOG.md \
             docs/architecture-reference-ar.md \
