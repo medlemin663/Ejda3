@@ -142,6 +142,71 @@ export type Database = {
           },
         ]
       }
+      business_referrals: {
+        Row: {
+          business_id: string
+          created_at: string
+          id: string
+          qualified_at: string | null
+          qualified_operation_id: string | null
+          referral_code: string
+          referrer_business_id: string | null
+          referrer_id: string
+          status: string
+        }
+        Insert: {
+          business_id: string
+          created_at?: string
+          id?: string
+          qualified_at?: string | null
+          qualified_operation_id?: string | null
+          referral_code: string
+          referrer_business_id?: string | null
+          referrer_id: string
+          status?: string
+        }
+        Update: {
+          business_id?: string
+          created_at?: string
+          id?: string
+          qualified_at?: string | null
+          qualified_operation_id?: string | null
+          referral_code?: string
+          referrer_business_id?: string | null
+          referrer_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_referrals_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_referrals_qualified_operation_id_fkey"
+            columns: ["qualified_operation_id"]
+            isOneToOne: false
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_referrals_referrer_business_id_fkey"
+            columns: ["referrer_business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "business_referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       businesses: {
         Row: {
           business_type: string
@@ -153,7 +218,9 @@ export type Database = {
           name: string
           owner_id: string
           phone: string
+          referral_code: string
           referred_by: string | null
+          referred_by_business_id: string | null
           slug: string
           updated_at: string
           verification_level: number
@@ -169,7 +236,9 @@ export type Database = {
           name: string
           owner_id: string
           phone?: string
+          referral_code?: string
           referred_by?: string | null
+          referred_by_business_id?: string | null
           slug: string
           updated_at?: string
           verification_level?: number
@@ -184,7 +253,9 @@ export type Database = {
           name?: string
           owner_id?: string
           phone?: string
+          referral_code?: string
           referred_by?: string | null
+          referred_by_business_id?: string | null
           slug?: string
           updated_at?: string
           verification_level?: number
@@ -2195,6 +2266,18 @@ export type Database = {
         Returns: boolean
       }
       cancel_queue_ticket: { Args: { p_ticket_id: string }; Returns: string }
+      create_business_with_referral: {
+        Args: {
+          p_business_type: string
+          p_name: string
+          p_slug: string
+          p_city?: string
+          p_description?: string
+          p_phone?: string
+          p_referral_code?: string | null
+        }
+        Returns: string
+      }
       close_deal_commission: {
         Args: { p_operation_id: string; p_reference: string }
         Returns: string
