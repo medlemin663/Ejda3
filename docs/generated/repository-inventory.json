@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T16:25:34.227Z",
-  "commit": "719b9db8836185579bcc0d699b53aaeb9e3a2467",
+  "generatedAt": "2026-12-25T16:35:27.535Z",
+  "commit": "006e54d9704359daf22eb6980ce24b9b94756d45",
   "repository": "tanstack_start_ts",
   "runtime": { "node": "24.x", "npm": ">=10.0.0" },
   "stack": {
@@ -14,13 +14,13 @@
   },
   "counts": {
     "routes": 22,
-    "libraries": 18,
+    "libraries": 20,
     "components": 53,
-    "tests": 9,
+    "tests": 11,
     "migrations": 42,
-    "scripts": 3,
+    "scripts": 4,
     "workflows": 9,
-    "exportedSymbols": 73,
+    "exportedSymbols": 74,
     "markdownFiles": 29,
     "localLinks": 21,
     "brokenLocalLinks": 0
@@ -189,17 +189,19 @@
     "src/lib/error-capture.ts",
     "src/lib/error-page.ts",
     "src/lib/format.ts",
-    "src/lib/lovable-error-reporting.ts",
     "src/lib/merchant-analytics.functions.ts",
     "src/lib/module-contracts.ts",
     "src/lib/notifications.functions.ts",
     "src/lib/points.functions.ts",
     "src/lib/points.server.ts",
     "src/lib/queries.ts",
+    "src/lib/safe-release-utils.test.ts",
     "src/lib/support.functions.ts",
     "src/lib/utils.ts",
     "src/lib/whatsapp.test.ts",
-    "src/lib/whatsapp.ts"
+    "src/lib/whatsapp.ts",
+    "src/lib/worker-version.test.ts",
+    "src/lib/worker-version.ts"
   ],
   "components": [
     "src/components/AppShell.tsx",
@@ -257,7 +259,9 @@
     "src/components/ui/tooltip.tsx"
   ],
   "tests": [
+    "src/lib/safe-release-utils.test.ts",
     "src/lib/whatsapp.test.ts",
+    "src/lib/worker-version.test.ts",
     "src/test/app-routing.test.tsx",
     "src/test/auth-ui.test.tsx",
     "src/test/commission.test.ts",
@@ -300,13 +304,12 @@
     },
     {
       "module": "src/lib/format.ts",
-      "testFiles": ["src/lib/whatsapp.test.ts", "src/test/format.test.ts"],
+      "testFiles": [
+        "src/lib/safe-release-utils.test.ts",
+        "src/lib/whatsapp.test.ts",
+        "src/test/format.test.ts"
+      ],
       "likelyTestReference": true
-    },
-    {
-      "module": "src/lib/lovable-error-reporting.ts",
-      "testFiles": [],
-      "likelyTestReference": false
     },
     {
       "module": "src/lib/merchant-analytics.functions.ts",
@@ -339,14 +342,19 @@
       "likelyTestReference": false
     },
     {
+      "module": "src/lib/safe-release-utils.test.ts",
+      "testFiles": ["src/lib/safe-release-utils.test.ts"],
+      "likelyTestReference": true
+    },
+    {
       "module": "src/lib/support.functions.ts",
       "testFiles": [],
       "likelyTestReference": false
     },
     {
       "module": "src/lib/utils.ts",
-      "testFiles": [],
-      "likelyTestReference": false
+      "testFiles": ["src/lib/safe-release-utils.test.ts"],
+      "likelyTestReference": true
     },
     {
       "module": "src/lib/whatsapp.test.ts",
@@ -356,6 +364,16 @@
     {
       "module": "src/lib/whatsapp.ts",
       "testFiles": ["src/lib/whatsapp.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/worker-version.test.ts",
+      "testFiles": ["src/lib/worker-version.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/worker-version.ts",
+      "testFiles": ["src/lib/worker-version.test.ts"],
       "likelyTestReference": true
     }
   ],
@@ -399,10 +417,6 @@
     { "file": "src/lib/format.ts", "name": "getOperationLabel" },
     { "file": "src/lib/format.ts", "name": "getStatusLabel" },
     { "file": "src/lib/format.ts", "name": "toIso" },
-    {
-      "file": "src/lib/lovable-error-reporting.ts",
-      "name": "reportLovableError"
-    },
     {
       "file": "src/lib/merchant-analytics.functions.ts",
       "name": "getMerchantAnalytics"
@@ -459,6 +473,8 @@
       "name": "normalizeMauritaniaWhatsAppNumber"
     },
     { "file": "src/lib/whatsapp.ts", "name": "buildWhatsAppUrl" },
+    { "file": "src/lib/worker-version.ts", "name": "getWorkerVersionId" },
+    { "file": "src/lib/worker-version.ts", "name": "withWorkerVersionHeader" },
     { "file": "src/components/AppShell.tsx", "name": "AppShell" },
     { "file": "src/components/EmptyState.tsx", "name": "EmptyState" },
     { "file": "src/components/Logo.tsx", "name": "Logo" },
