@@ -15,9 +15,7 @@ let storedCommit = null;
 
 if (check && existsSync(path.join(out, "repository-inventory.json"))) {
   try {
-    const stored = JSON.parse(
-      await readFile(path.join(out, "repository-inventory.json"), "utf8"),
-    );
+    const stored = JSON.parse(await readFile(path.join(out, "repository-inventory.json"), "utf8"));
     generatedAt = stored.generatedAt || generatedAt;
     // In check mode, compare against the commit recorded at generation time.
     // HEAD moves on every merge, so embedding the current HEAD would mark the
