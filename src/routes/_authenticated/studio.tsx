@@ -329,7 +329,7 @@ function StudioPage() {
                   name="referral_code"
                   maxLength={24}
                   dir="ltr"
-                  placeholder="TIMINIT أو BIZ-XXXXXXXX"
+                  placeholder="PERSONAL CODE / BIZ-XXXXXXXX"
                 />
               </div>
               <div className="mt-4">
