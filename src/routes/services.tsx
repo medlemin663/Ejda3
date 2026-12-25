@@ -24,9 +24,9 @@ export const Route = createFileRoute("/services")({
   loader: ({ context, deps }) =>
     context.queryClient.ensureQueryData(catalogQuery(deps.q, "services")),
   head: () => ({
-    links: [{ rel: "canonical", href: "https://www.timinitt.ink/services" }],
+    links: [{ rel: "canonical", href: "https://timinitt.ink/services" }],
     meta: [
-      { property: "og:url", content: "https://www.timinitt.ink/services" },
+      { property: "og:url", content: "https://timinitt.ink/services" },
       { property: "og:site_name", content: "TIMINIT" },
       { property: "og:locale", content: "ar_MR" },
       { title: "الخدمات والمواعيد | TIMINIT" },
