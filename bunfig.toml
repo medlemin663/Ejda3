@@ -6,15 +6,4 @@ preferFrozenLockfile = true
 # Reject packages published less than 24 hours ago.
 minimumReleaseAge = 1440
 
-# Lovable-managed packages are explicit exceptions to the minimum release age.
-minimumReleaseAgeExclude = [
-  "@lovable.dev/vite-tanstack-config",
-  "@lovable.dev/mcp-js",
-  "@lovable.dev/ai-gateway",
-  "@lovable.dev/email-js",
-  "@lovable.dev/webhooks-js",
-  "@lovable.dev/lovable-auth-js",
-  "@lovable.dev/workflows-sdk",
-]
-
 # Keep registry integrity and security checks enabled.

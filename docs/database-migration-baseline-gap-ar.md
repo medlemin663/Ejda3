@@ -2,12 +2,12 @@
 
 **تاريخ التحقق:** 25 ديسمبر 2026  
 **Supabase project:** `jlnkknirtzpegoeoefva`  
-**فرع GitHub الأساسي وقت التحديث:** `main` عند `e0fce1341cb986abb7a558822b24fba35b469fd8` (بعد دمج PR #38 وPR #34).
+**فرع GitHub الأساسي وقت التحقق:** `main` عند `26b54d1293b0a3f6a5eec8225de58927e1dc7f3b`.
 
 ## النتيجة
 
 - سجل migrations في Supabase الإنتاجي يحتوي على **26 migration**.
-- مجلد `supabase/migrations` في `main` يحتوي الآن على **23 ملفاً**.
+- مجلد `supabase/migrations` في `main` يحتوي الآن على **24 ملفاً**.
 - الملفات الأربعة التالية موجودة في سجل Supabase الإنتاجي لكنها غير موجودة في شجرة GitHub التي تم فحصها:
 
 | Version          | Name                                            |
@@ -17,7 +17,9 @@
 | `20261224154151` | `fix_public_promotions_rls_access`              |
 | `20261224154225` | `split_public_offer_rls_by_role`                |
 
-تم البحث في الفروع المتاحة، ولم يُعثر على ملفات SQL الأصلية لهذه الإصدارات. سجل migrations في Supabase يعرض version/name ولا يعيد محتوى SQL الأصلي.\n\nكذلك يحتوي `main` على migration إضافية غير مسجلة في الإنتاج وقت الفحص: `20261225110000_independent_business_referrals`. لذلك توجد أربع migrations إنتاجية مفقودة من المصدر، وmigration واحدة في المصدر لم تُطبق على الإنتاج. لا تطبق `supabase db push` قبل مراجعة هذا الفرق؛ فقد ينفذ migration الإحالات أولاً ثم migration الإصلاحات.
+تم البحث في الفروع المتاحة، ولم يُعثر على ملفات SQL الأصلية لهذه الإصدارات. سجل migrations في Supabase يعرض version/name ولا يعيد محتوى SQL الأصلي.
+
+يحتوي `main` حالياً على migrationين غير مسجلتين في الإنتاج وقت التحقق: `20261225110000_independent_business_referrals` و`20261225113000_live_database_security_regressions`. لذلك توجد أربع migrations إنتاجية مفقودة من المصدر، واثنتان في المصدر لم تُطبقا على الإنتاج. لا تطبق `supabase db push` قبل مراجعة هذا الفرق.
 
 ## لماذا يهم ذلك؟
 
@@ -25,7 +27,7 @@
 
 ## القرار الآمن في هذا التغيير
 
-1. migration الإصلاح الجديدة `20261225113000_live_database_security_regressions.sql` تأتي بعد آخر إصدار مسجل في الإنتاج، وبعد migration الإحالات التجارية الموجودة في `main` وغير المطبقة في الإنتاج.
+1. migrations الإحالات والأمن `20261225110000_independent_business_referrals.sql` و`20261225113000_live_database_security_regressions.sql` موجودتان في `main` وغير مطبقتين في الإنتاج.
 2. لا تُطبق migration على الإنتاج ضمن هذا PR.
 3. اختبارات CI الجديدة تستخدم PostgreSQL 17 مع fixture محدوداً يختبر SQL الخاص بالإصلاحات الأربع، ولا تدّعي إعادة تشغيل سلسلة migrations الكاملة.
 4. قبل تفعيل إعادة البناء الكاملة محلياً، يجب استعادة ملفات SQL الأربع من مصدر موثوق أو إعادة بنائها بمقارنة موثقة لمخطط الإنتاج، ثم التحقق من عدم تكرار أي تغييرات.
