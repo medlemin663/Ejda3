@@ -20,7 +20,10 @@
     "smoke": "node scripts/smoke-check.mjs",
     "check": "npm run typecheck && npm run lint:strict && npm run format:check && npm run test:ci",
     "verify": "npm run check && npm run build",
-    "deploy": "bun run build && cf deploy --prebuilt"
+    "deploy": "bun run build && cf deploy --prebuilt",
+    "release:status": "node scripts/safe-release.mjs status",
+    "release:safe": "node scripts/safe-release.mjs release",
+    "rollback": "node scripts/safe-release.mjs rollback"
   },
   "engines": {
     "node": "24.x",
