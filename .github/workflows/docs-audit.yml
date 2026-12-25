@@ -26,6 +26,8 @@ jobs:
           bun-version: latest
       - name: Generate repository inventory and audit
         run: bun run docs:audit
+      - name: Verify generated audit is reproducible
+        run: bun run docs:audit:check
       - uses: actions/upload-artifact@v4
         with:
           name: timinit-documentation-audit
@@ -46,6 +48,8 @@ jobs:
           bun-version: latest
       - name: Regenerate documentation inventory
         run: bun run docs:audit
+      - name: Verify generated audit is reproducible
+        run: bun run docs:audit:check
       - name: Open or update documentation refresh PR
         uses: peter-evans/create-pull-request@v7
         with:
