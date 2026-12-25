@@ -18,7 +18,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.5.0
       - name: Resolve dependencies and refresh lockfile
         run: bun install
       - name: Verify Netlify production build and output
