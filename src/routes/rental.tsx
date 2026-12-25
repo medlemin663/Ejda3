@@ -23,9 +23,9 @@ export const Route = createFileRoute("/rental")({
   loader: ({ context, deps }) =>
     context.queryClient.ensureQueryData(catalogQuery(deps.q, "rental")),
   head: () => ({
-    links: [{ rel: "canonical", href: "https://www.timinitt.ink/rental" }],
+    links: [{ rel: "canonical", href: "https://timinitt.ink/rental" }],
     meta: [
-      { property: "og:url", content: "https://www.timinitt.ink/rental" },
+      { property: "og:url", content: "https://timinitt.ink/rental" },
       { property: "og:site_name", content: "TIMINIT" },
       { property: "og:locale", content: "ar_MR" },
       { title: "تأجير المعدات والأدوات | TIMINIT" },
