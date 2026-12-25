@@ -51,7 +51,6 @@
 - توجد 83 ملاحظة فهرس غير مستخدم بمستوى INFO.
 - لم تنفذ أي أوامر DDL أو DML أو migrations.
 
-
 ## Bootstrap security finding
 
 - `bootstrap_super_admin()` is executable by authenticated users.
