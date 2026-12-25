@@ -386,19 +386,24 @@ function StudioPage() {
                             data: {
                               category: "support",
                               subject: `طلب بدء توثيق النشاط: ${item.name}`.slice(0, 180),
-                              message:
-                                `أرغب في بدء مراجعة توثيق النشاط التجاري في TIMINIT.\nاسم النشاط: ${item.name}\nمعرف النشاط: ${item.id}\nالمدينة: ${item.city}\n\nيرجى تزويدي بقائمة المتطلبات والقناة الآمنة المعتمدة لتقديم المستندات. لم أرفق أي وثائق هوية في هذه التذكرة.`,
+                              message: `أرغب في بدء مراجعة توثيق النشاط التجاري في TIMINIT.\nاسم النشاط: ${item.name}\nمعرف النشاط: ${item.id}\nالمدينة: ${item.city}\n\nيرجى تزويدي بقائمة المتطلبات والقناة الآمنة المعتمدة لتقديم المستندات. لم أرفق أي وثائق هوية في هذه التذكرة.`,
                             },
                           });
-                          toast.success(`تم فتح طلب الدعم ${ticket.reference} لبدء إجراءات التوثيق`);
+                          toast.success(
+                            `تم فتح طلب الدعم ${ticket.reference} لبدء إجراءات التوثيق`,
+                          );
                         } catch (error) {
-                          toast.error(error instanceof Error ? error.message : "تعذر فتح طلب التوثيق");
+                          toast.error(
+                            error instanceof Error ? error.message : "تعذر فتح طلب التوثيق",
+                          );
                         } finally {
                           setVerificationBusy(null);
                         }
                       }}
                     >
-                      {verificationBusy === item.id ? "جارٍ فتح الطلب..." : "طلب بدء التوثيق"}
+                      {verificationBusy === item.id
+                        ? "جارٍ فتح الطلب..."
+                        : "طلب بدء التوثيق"}
                     </Button>
                     <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
                       هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر تذكرة الدعم.
