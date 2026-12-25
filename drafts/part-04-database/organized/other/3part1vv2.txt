@@ -1,0 +1,911 @@
+✅ تسليم ثلاثة أجزاء كاملة — مجموعة 1
+
+سأسلّم الآن ثلاثة أجزاء كاملة، كل جزء يحتوي على ملفاته الخاصة، وفق نظام التسليم.
+
+---
+
+📦 PART 37 — FRONTEND MISSING PAGES
+
+الملفات
+
+# الملف المسار
+381 activity/page.tsx /apps/web/src/app/activity/page.tsx
+382 account/page.tsx /apps/web/src/app/account/page.tsx
+383 marketplace/[id]/page.tsx /apps/web/src/app/marketplace/[id]/page.tsx
+384 search/results/page.tsx /apps/web/src/app/search/results/page.tsx
+
+---
+
+📄 FILE 381
+
+المسار: /apps/web/src/app/activity/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { apiClient } from '@/lib/api-client';
+import { formatCurrency, formatDate } from '@/lib/utils';
+
+interface ActivityItem {
+  id: string;
+  type: string;
+  title: string;
+  status: string;
+  amount?: number;
+  currency?: string;
+  createdAt: string;
+}
+
+export default function ActivityPage() {
+  const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadActivity() {
+      try {
+        const response = await apiClient.get('/activity');
+        setActivities(response.data);
+      } catch {
+        toast.error('فشل تحميل النشاط');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadActivity();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        {[...Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-20" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-4">
+      <h1 className="text-xl font-bold">نشاطي</h1>
+
+      {activities.length === 0 ? (
+        <EmptyState
+          title="لا يوجد نشاط"
+          description="لم تقم بأي عمليات بعد"
+          icon="📊"
+        />
+      ) : (
+        <div className="space-y-3">
+          {activities.map((activity) => (
+            <Card key={activity.id}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">{activity.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {formatDate(activity.createdAt)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {activity.type} · {activity.status}
+                    </p>
+                  </div>
+                  {activity.amount !== undefined && (
+                    <p className="font-bold">
+                      {formatCurrency(activity.amount, activity.currency)}
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 382
+
+المسار: /apps/web/src/app/account/page.tsx
+
+```tsx
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { useAuth } from '@/context/AuthContext';
+import { apiClient } from '@/lib/api-client';
+
+export default function AccountPage() {
+  const { user, refreshSession, logout } = useAuth();
+  const router = useRouter();
+
+  const [email, setEmail] = useState(user?.email ?? '');
+  const [isSaving, setIsSaving] = useState(false);
+
+  async function handleSaveProfile() {
+    setIsSaving(true);
+    try {
+      await apiClient.patch('/users/me', { email });
+      await refreshSession();
+      toast.success('تم تحديث الملف الشخصي');
+    } catch {
+      toast.error('فشل تحديث الملف الشخصي');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleLogout() {
+    await logout();
+    router.push('/login');
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <h1 className="text-xl font-bold">حسابي</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>الملف الشخصي</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <label className="text-sm font-medium">البريد الإلكتروني</label>
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="email@example.com"
+            />
+          </div>
+          <Button onClick={handleSaveProfile} disabled={isSaving}>
+            {isSaving ? 'جاري الحفظ...' : 'حفظ التغييرات'}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>الجلسة</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Button variant="destructive" onClick={handleLogout}>
+            تسجيل الخروج
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 383
+
+المسار: /apps/web/src/app/marketplace/[id]/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api-client';
+import { formatCurrency, formatDate } from '@/lib/utils';
+
+interface ListingDetails {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  currency: string;
+  city: string;
+  createdAt: string;
+  user: {
+    id: string;
+    email: string;
+  };
+}
+
+export default function MarketplaceDetailsPage() {
+  const params = useParams();
+  const router = useRouter();
+  const id = params?.id as string;
+
+  const [listing, setListing] = useState<ListingDetails | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadListing() {
+      try {
+        const response = await apiClient.get(`/listings/${id}`);
+        setListing(response.data);
+      } catch {
+        toast.error('فشل تحميل تفاصيل المنتج');
+        router.push('/marketplace');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    if (id) {
+      loadListing();
+    }
+  }, [id, router]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  if (!listing) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <Button variant="ghost" onClick={() => router.back()}>
+        ← رجوع
+      </Button>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">{listing.title}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-muted-foreground">{listing.description}</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground">
+                📍 {listing.city}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatDate(listing.createdAt)}
+              </p>
+            </div>
+            <p className="text-2xl font-bold text-primary">
+              {formatCurrency(listing.price, listing.currency)}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 384
+
+المسار: /apps/web/src/app/search/results/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { toast } from 'sonner';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { apiClient } from '@/lib/api-client';
+import { SearchResultItem } from '@/types/transport.types';
+
+export default function SearchResultsPage() {
+  const searchParams = useSearchParams();
+  const query = searchParams.get('query') ?? '';
+
+  const [results, setResults] = useState<SearchResultItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function search() {
+      try {
+        const response = await apiClient.get('/search', {
+          params: { query },
+        });
+        setResults(response.data.items);
+      } catch {
+        toast.error('فشل البحث');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    if (query) {
+      search();
+    } else {
+      setIsLoading(false);
+    }
+  }, [query]);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        {[...Array(4)].map((_, i) => (
+          <Skeleton key={i} className="h-24" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-4">
+      <h1 className="text-xl font-bold">نتائج البحث عن: {query}</h1>
+
+      {results.length === 0 ? (
+        <EmptyState
+          title="لا توجد نتائج"
+          description="لم يتم العثور على نتائج مطابقة"
+          icon="🔍"
+        />
+      ) : (
+        <div className="space-y-3">
+          {results.map((item) => (
+            <Card key={`${item.type}-${item.id}`}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">{item.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  {item.type} · {item.createdAt}
+                </p>
+                {item.price !== undefined && (
+                  <p className="font-bold mt-2">{item.price}</p>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 37
+
+```
+Part: 37 — FRONTEND MISSING PAGES
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+📦 PART 38 — PAYMENT GATEWAY ADAPTER (STRIPE MOCK)
+
+الملفات
+
+# الملف المسار
+385 stripe.module.ts /apps/api/src/modules/payments/stripe/stripe.module.ts
+386 stripe.service.ts /apps/api/src/modules/payments/stripe/stripe.service.ts
+387 stripe.controller.ts /apps/api/src/modules/payments/stripe/stripe.controller.ts
+388 webhook.controller.ts /apps/api/src/modules/payments/stripe/webhook.controller.ts
+389 stripe.types.ts /apps/api/src/modules/payments/stripe/stripe.types.ts
+390 stripe.dto.ts /apps/api/src/modules/payments/stripe/dto/stripe.dto.ts
+
+---
+
+📄 FILE 385
+
+المسار: /apps/api/src/modules/payments/stripe/stripe.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { StripeService } from './stripe.service';
+import { StripeController } from './stripe.controller';
+import { WebhookController } from './webhook.controller';
+import { PrismaModule } from '../../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [StripeController, WebhookController],
+  providers: [StripeService],
+  exports: [StripeService],
+})
+export class StripeModule {}
+```
+
+---
+
+📄 FILE 386
+
+المسار: /apps/api/src/modules/payments/stripe/stripe.service.ts
+
+```typescript
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { PaymentStatus } from '@prisma/client';
+import { randomUUID } from 'crypto';
+
+@Injectable()
+export class StripeService {
+  private readonly logger = new Logger(StripeService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async createPaymentIntent(
+    bookingId: string,
+    amount: number,
+    currency: string,
+  ) {
+    // Simulate Stripe Payment Intent creation
+    const reference = `mock_${randomUUID()}`;
+
+    const payment = await this.prisma.payment.create({
+      data: {
+        tenantId: 'system',
+        bookingId,
+        userId: 'system',
+        amount,
+        currency,
+        status: PaymentStatus.PENDING,
+        reference,
+      },
+    });
+
+    this.logger.log(`Mock payment intent created: ${reference}`);
+
+    return {
+      paymentId: payment.id,
+      reference,
+      clientSecret: `mock_secret_${reference}`,
+      status: 'PENDING',
+    };
+  }
+
+  async processWebhook(
+    reference: string,
+    eventType: 'payment.succeeded' | 'payment.failed',
+  ) {
+    const payment = await this.prisma.payment.findFirst({
+      where: { reference },
+    });
+
+    if (!payment) {
+      throw new Error('Payment not found');
+    }
+
+    const newStatus =
+      eventType === 'payment.succeeded'
+        ? PaymentStatus.COMPLETED
+        : PaymentStatus.FAILED;
+
+    const updated = await this.prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: newStatus },
+    });
+
+    this.logger.log(`Payment ${reference} updated to ${newStatus}`);
+
+    return updated;
+  }
+
+  async verifySignature(rawBody: string, signature: string): Promise<boolean> {
+    // In production, verify Stripe signature using webhook secret.
+    // For mock, just check presence.
+    return Boolean(rawBody && signature);
+  }
+}
+```
+
+---
+
+📄 FILE 387
+
+المسار: /apps/api/src/modules/payments/stripe/stripe.controller.ts
+
+```typescript
+import {
+  Body,
+  Controller,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
+import { StripeService } from './stripe.service';
+import { CreatePaymentIntentDto } from './dto/stripe.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    id: string;
+    tenantId: string;
+  };
+}
+
+@Controller('payments/stripe')
+@UseGuards(JwtAuthGuard)
+export class StripeController {
+  constructor(private readonly stripeService: StripeService) {}
+
+  @Post('create-intent')
+  async createIntent(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: CreatePaymentIntentDto,
+  ) {
+    return this.stripeService.createPaymentIntent(
+      dto.bookingId,
+      dto.amount,
+      dto.currency ?? 'MRU',
+    );
+  }
+}
+```
+
+---
+
+📄 FILE 388
+
+المسار: /apps/api/src/modules/payments/stripe/webhook.controller.ts
+
+```typescript
+import {
+  Controller,
+  Post,
+  Req,
+  Headers,
+  BadRequestException,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import { StripeService } from './stripe.service';
+
+@Controller('payments/stripe/webhook')
+export class WebhookController {
+  constructor(private readonly stripeService: StripeService) {}
+
+  @Post()
+  async handleWebhook(
+    @Req() request: Request,
+    @Headers('stripe-signature') signature: string,
+    @Body() body: { reference: string; eventType: string },
+  ) {
+    const rawBody = JSON.stringify(body);
+    const isValid = await this.stripeService.verifySignature(
+      rawBody,
+      signature,
+    );
+
+    if (!isValid) {
+      throw new BadRequestException('Invalid signature');
+    }
+
+    if (!body.reference || !body.eventType) {
+      throw new BadRequestException('Missing reference or eventType');
+    }
+
+    return this.stripeService.processWebhook(
+      body.reference,
+      body.eventType as 'payment.succeeded' | 'payment.failed',
+    );
+  }
+}
+```
+
+---
+
+📄 FILE 389
+
+المسار: /apps/api/src/modules/payments/stripe/stripe.types.ts
+
+```typescript
+export interface StripePaymentIntent {
+  paymentId: string;
+  reference: string;
+  clientSecret: string;
+  status: string;
+}
+
+export interface StripeWebhookEvent {
+  reference: string;
+  eventType: 'payment.succeeded' | 'payment.failed';
+  rawBody: string;
+  signature: string;
+}
+```
+
+---
+
+📄 FILE 390
+
+المسار: /apps/api/src/modules/payments/stripe/dto/stripe.dto.ts
+
+```typescript
+import { IsNumber, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
+
+export class CreatePaymentIntentDto {
+  @IsUUID()
+  bookingId!: string;
+
+  @IsNumber()
+  @Min(0)
+  amount!: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(3)
+  currency?: string;
+}
+```
+
+---
+
+✅ CHECKPOINT PART 38
+
+```
+Part: 38 — PAYMENT GATEWAY ADAPTER (STRIPE MOCK)
+Files delivered: 6
+Status: COMPLETE
+```
+
+---
+
+📦 PART 39 — DOCKER & CI/CD
+
+الملفات
+
+# الملف المسار
+391 Dockerfile.api /apps/api/Dockerfile
+392 Dockerfile.web /apps/web/Dockerfile
+393 docker-compose.yml /docker-compose.yml
+394 ci.yml /.github/workflows/ci.yml
+
+---
+
+📄 FILE 391
+
+المسار: /apps/api/Dockerfile
+
+```dockerfile
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json ./apps/api/
+COPY packages/ ./packages/
+
+RUN corepack enable && pnpm install --filter @timinit/api... --frozen-lockfile
+
+COPY apps/api/ ./apps/api/
+
+RUN pnpm --filter @timinit/api build
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/apps/api/dist ./dist
+COPY --from=builder /app/apps/api/package.json ./package.json
+
+EXPOSE 4000
+
+CMD ["node", "dist/main.js"]
+```
+
+---
+
+📄 FILE 392
+
+المسار: /apps/web/Dockerfile
+
+```dockerfile
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json ./apps/web/
+COPY packages/ ./packages/
+
+RUN corepack enable && pnpm install --filter @timinit/web... --frozen-lockfile
+
+COPY apps/web/ ./apps/web/
+
+RUN pnpm --filter @timinit/web build
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/apps/web/.next ./.next
+COPY --from=builder /app/apps/web/package.json ./package.json
+
+EXPOSE 3000
+
+CMD ["pnpm", "--filter", "@timinit/web", "start"]
+```
+
+---
+
+📄 FILE 393
+
+المسار: /docker-compose.yml
+
+```yaml
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: timinit-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: timinit
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: timinit-redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: timinit-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/timinit?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: change-me-in-production-min-32-chars-long
+      JWT_REFRESH_SECRET: change-me-refresh-in-production-min-32-chars
+    ports:
+      - '4000:4000'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: timinit-web
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: http://api:4000
+    ports:
+      - '3000:3000'
+
+volumes:
+  postgres_data:
+  redis_data:
+```
+
+---
+
+📄 FILE 394
+
+المسار: /.github/workflows/ci.yml
+
+```yaml
+name: CI
+
+on:
+  push:
+    branches: ['main', 'develop']
+  pull_request:
+    branches: ['main']
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 9
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Type check
+        run: pnpm type-check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+```
+
+---
+
+✅ CHECKPOINT PART 39
+
+```
+Part: 39 — DOCKER & CI/CD
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — مجموعة 1 (ثلاثة أجزاء)
+
+```
+Parts delivered: 37, 38, 39
+Total files delivered: 14
+Status: COMPLETE
+Next: مجموعة 2 (PART 40–42) — Seed Data, Rate Limiting, Logging
+```
+
+---
+
+تم تسليم ثلاثة أجزاء كاملة.
+هل تريد الاستمرار إلى المجموعة التالية (Seed Data, Rate Limiting, Logging/Correlation ID)؟
