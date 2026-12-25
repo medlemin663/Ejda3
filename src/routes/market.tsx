@@ -33,9 +33,9 @@ export const Route = createFileRoute("/market")({
   loader: ({ context, deps }) =>
     context.queryClient.ensureQueryData(catalogQuery(deps.q, "market")),
   head: () => ({
-    links: [{ rel: "canonical", href: "https://www.timinitt.ink/market" }],
+    links: [{ rel: "canonical", href: "https://timinitt.ink/market" }],
     meta: [
-      { property: "og:url", content: "https://www.timinitt.ink/market" },
+      { property: "og:url", content: "https://timinitt.ink/market" },
       { property: "og:site_name", content: "TIMINIT" },
       { property: "og:locale", content: "ar_MR" },
       { title: "TIMINIT Market | تسوق من محلات موريتانيا" },
