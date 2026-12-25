@@ -6,6 +6,7 @@ import {
   BusFront,
   CalendarCheck2,
   ClipboardList,
+  Copy,
   Package,
   Plus,
   Store,
@@ -284,14 +285,14 @@ function StudioPage() {
                 const type = field(form, "business_type");
                 await run(
                   () =>
-                    supabase.from("businesses").insert({
-                      name,
-                      slug: `biz-${Date.now().toString(36)}`,
-                      business_type: type as "shop",
-                      owner_id: data.profile.id,
-                      description: field(form, "description"),
-                      city: field(form, "city"),
-                      phone: field(form, "phone"),
+                    supabase.rpc("create_business_with_referral", {
+                      p_name: name,
+                      p_slug: `biz-${Date.now().toString(36)}`,
+                      p_business_type: type,
+                      p_description: field(form, "description"),
+                      p_city: field(form, "city"),
+                      p_phone: field(form, "phone"),
+                      p_referral_code: field(form, "referral_code") || null,
                     }),
                   "تم إنشاء نشاطك",
                   () => form.reset(),
@@ -323,6 +324,13 @@ function StudioPage() {
                 </div>
                 <Field label="المدينة" name="city" required />
                 <Field label="هاتف النشاط" name="phone" required dir="ltr" />
+                <Field
+                  label="رمز دعوة النشاط (اختياري)"
+                  name="referral_code"
+                  maxLength={24}
+                  dir="ltr"
+                  placeholder="PERSONAL CODE / BIZ-XXXXXXXX"
+                />
               </div>
               <div className="mt-4">
                 <Label>وصف النشاط</Label>
@@ -339,23 +347,51 @@ function StudioPage() {
             </form>
             <div className="space-y-4">
               {data.businesses.map((item) => (
-                <button
+                <article
                   key={item.id}
-                  type="button"
-                  aria-pressed={business?.id === item.id}
-                  onClick={() => setBusinessId(item.id)}
-                  className={`w-full rounded-2xl border p-5 text-right ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
+                  className={`w-full rounded-2xl border p-5 ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
                 >
-                  <div className="flex justify-between">
-                    <h3 className="font-extrabold">{item.name}</h3>
-                    <span className="text-xs text-muted-foreground">
-                      مستوى {item.verification_level}
-                    </span>
+                  <button
+                    type="button"
+                    aria-pressed={business?.id === item.id}
+                    onClick={() => setBusinessId(item.id)}
+                    className="w-full text-right"
+                  >
+                    <div className="flex justify-between">
+                      <h3 className="font-extrabold">{item.name}</h3>
+                      <span className="text-xs text-muted-foreground">
+                        مستوى {item.verification_level}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
+                    </p>
+                  </button>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                    <div>
+                      <span className="block text-xs text-muted-foreground">رمز دعوة الأنشطة</span>
+                      <span className="font-latin text-sm font-bold tracking-wider" dir="ltr">
+                        {item.referral_code}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(item.referral_code);
+                          toast.success("تم نسخ رمز دعوة النشاط");
+                        } catch {
+                          toast.error("تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً");
+                        }
+                      }}
+                    >
+                      <Copy className="size-4" />
+                      نسخ الرمز
+                    </Button>
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
-                  </p>
-                </button>
+                </article>
               ))}
             </div>
           </div>
