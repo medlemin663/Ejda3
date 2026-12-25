@@ -10,12 +10,12 @@
 - مجلد `supabase/migrations` في `main` يحتوي الآن على **23 ملفاً**.
 - الملفات الأربعة التالية موجودة في سجل Supabase الإنتاجي لكنها غير موجودة في شجرة GitHub التي تم فحصها:
 
-| Version | Name |
-| --- | --- |
+| Version          | Name                                            |
+| ---------------- | ----------------------------------------------- |
 | `20261224153356` | `harden_rpc_permissions_and_index_foreign_keys` |
-| `20261224153854` | `harden_security_definer_search_paths` |
-| `20261224154151` | `fix_public_promotions_rls_access` |
-| `20261224154225` | `split_public_offer_rls_by_role` |
+| `20261224153854` | `harden_security_definer_search_paths`          |
+| `20261224154151` | `fix_public_promotions_rls_access`              |
+| `20261224154225` | `split_public_offer_rls_by_role`                |
 
 تم البحث في الفروع المتاحة، ولم يُعثر على ملفات SQL الأصلية لهذه الإصدارات. سجل migrations في Supabase يعرض version/name ولا يعيد محتوى SQL الأصلي.\n\nكذلك يحتوي `main` على migration إضافية غير مسجلة في الإنتاج وقت الفحص: `20261225110000_independent_business_referrals`. لذلك توجد أربع migrations إنتاجية مفقودة من المصدر، وmigration واحدة في المصدر لم تُطبق على الإنتاج. لا تطبق `supabase db push` قبل مراجعة هذا الفرق؛ فقد ينفذ migration الإحالات أولاً ثم migration الإصلاحات.
 
