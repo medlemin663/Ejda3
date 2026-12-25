@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: format-engineering-docs
+  group: format-engineering-docs-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,7 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: docs/engineering-knowledge-base
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.5.0
@@ -45,8 +46,11 @@ jobs:
             docs/self-updating-audit-ar.md \
             docs/live-database-audit-ar-2026-12-25.md \
             docs/test-registry-ar.md
-      - uses: stefanzweifel/git-auto-commit-action@v6
+      - name: Commit formatting to the source branch
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: stefanzweifel/git-auto-commit-action@v6
         with:
+          branch: ${{ github.head_ref || github.ref_name }}
           commit_message: "chore: format engineering documentation"
           commit_user_name: "github-actions[bot]"
           commit_user_email: "41898282+github-actions[bot]@users.noreply.github.com"

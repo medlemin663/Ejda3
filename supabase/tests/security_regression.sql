@@ -255,7 +255,7 @@ $place_order_null_items$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
 
-do $$
+do $role_lookup_own_and_other$
 begin
   if not public.has_role('22222222-2222-4222-8222-222222222222', 'customer') then
     raise exception 'FAIL: user cannot inspect their own role';
@@ -264,7 +264,20 @@ begin
     raise exception 'FAIL: authenticated user can enumerate another user role';
   end if;
 end;
-$$;
+$role_lookup_own_and_other$;
+
+-- An authenticated database session without a subject must not probe another account's role.
+select set_config('request.jwt.claim.sub', '', true);
+
+do $role_lookup_missing_subject$
+begin
+  if public.has_role('44444444-4444-4444-8444-444444444444', 'platform_admin') then
+    raise exception 'FAIL: authenticated caller without a subject can enumerate roles';
+  end if;
+end;
+$role_lookup_missing_subject$;
+
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
 
 -- DB-02: a broker with an agreement can read the closed listing tied to that agreement.
 do $$
@@ -335,6 +348,7 @@ $anon_check$;
 
 -- Server-side service_role calls without an end-user JWT retain cross-user inspection.
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
 select set_config('request.jwt.claim.sub', '', true);
 
 do $service_role_check$
@@ -383,6 +397,6 @@ begin
 end;
 $$;
 
-select 'PASS: bootstrap and RPC guards, role privacy, brokerage visibility, business verification, and storage limits' as result;
+select 'PASS: bootstrap and RPC guards, role privacy (including missing-subject sessions), brokerage visibility, business verification, and storage limits' as result;
 
 rollback;

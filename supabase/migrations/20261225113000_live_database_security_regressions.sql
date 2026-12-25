@@ -11,7 +11,8 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
-  if auth.uid() is not null and _user_id is distinct from auth.uid() then
+  if coalesce(auth.jwt()->>'role', '') <> 'service_role'
+    and _user_id is distinct from auth.uid() then
     return false;
   end if;
 

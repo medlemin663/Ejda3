@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: docs-audit-\${{ github.ref }}
+  group: docs-audit-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -57,7 +57,7 @@ jobs:
       - name: Open or update documentation refresh PR
         uses: peter-evans/create-pull-request@v7
         with:
-          token: \${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/docs-audit-refresh
           delete-branch: true
           commit-message: "docs: refresh generated repository audit"
