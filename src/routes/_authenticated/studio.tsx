@@ -4,7 +4,6 @@ import { useId, useState } from "react";
 import {
   Building2,
   BusFront,
-  Copy,
   CalendarCheck2,
   ClipboardList,
   Package,
@@ -368,23 +367,7 @@ function StudioPage() {
                     <span className="font-latin text-sm font-bold tracking-wider" dir="ltr">
                       {item.referral_code}
                     </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={async (event) => {
-                        event.stopPropagation();
-                        try {
-                          await navigator.clipboard.writeText(item.referral_code);
-                          toast.success("تم نسخ رمز دعوة النشاط");
-                        } catch {
-                          toast.error("تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً");
-                        }
-                      }}
-                    >
-                      <Copy className="size-3.5" />
-                      نسخ الرمز
-                    </Button>
+
                   </div>
                 </button>
               ))}
