@@ -1,8 +1,8 @@
 import { defineConfig } from "cf/config";
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   worker: {
-    name: "ejda3",
+    name: isPreview ? "ejda3-preview" : "ejda3",
     compatibilityDate: "2026-12-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "@tanstack/react-start/server-entry",
@@ -10,4 +10,4 @@ export default defineConfig({
       enabled: true,
     },
   },
-});
+}));
