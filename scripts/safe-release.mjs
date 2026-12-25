@@ -13,13 +13,10 @@
 //       1. Record the currently deployed version as LAST_GOOD.
 //       2. Build the candidate (`bun run build`).
 //       3. Upload as a NEW Worker version without promoting it.
-//       4. Canary-verify the candidate: deploy it at 1% traffic next to
-//          LAST_GOOD at 99%, then smoke-check the candidate with a version override.
-//          On failure the canary deployment is removed and LAST_GOOD
-//          returns to 100% without users ever seeing the bad candidate
-//          as the primary version.
-//       5. Promote (create deployment at 100%) ONLY if step 4 passed.
-//       6. Verify the production URL. On failure: redeploy LAST_GOOD.
+//       4. Add the candidate at 0.01% (API minimum) and smoke-check it with a version override.
+//       5. Increase to a 1% canary and verify both the pinned candidate and normal routing.
+//       6. Promote (create deployment at 100%) ONLY if step 5 passed.
+//       7. Verify the production URL. On failure: redeploy LAST_GOOD.
 //   node scripts/safe-release.mjs rollback [--to <version-id>]
 //       Redeploy the previous version recorded locally (or explicit --to). Verifies after.
 //
@@ -204,6 +201,16 @@ async function deploySplit(versions) {
   return res.status === 0;
 }
 
+async function restoreLastGood(previousId) {
+  const restored = await rollbackTo(previousId);
+  if (!restored) {
+    console.error(
+      "CRITICAL safe-release: automatic restoration failed; manual Cloudflare rollback is required.",
+    );
+  }
+  return restored;
+}
+
 // Candidate verification uses Cloudflare's version override header. The candidate
 // is first added at the API's minimum supported 0.01% traffic, then the smoke
 // request is pinned to that version and must return its CF_VERSION_METADATA ID.
@@ -216,14 +223,14 @@ async function canaryVerify(candidateId, previousId) {
   ]);
   if (!lowExposure) {
     console.error("FAIL safe-release: low-exposure candidate deployment failed; restoring last-good.");
-    await promote(previousId);
+    await restoreLastGood(previousId);
     return false;
   }
 
   console.log("canary: verify candidate directly using a Cloudflare version override");
   if (!(await smoke(PROD_URL, candidateId))) {
     console.error("FAIL safe-release: pinned candidate smoke failed; restoring last-good to 100%.");
-    await promote(previousId);
+    await restoreLastGood(previousId);
     return false;
   }
 
@@ -234,7 +241,7 @@ async function canaryVerify(candidateId, previousId) {
   ]);
   if (!split) {
     console.error("FAIL safe-release: 1% canary deployment failed; restoring last-good.");
-    await promote(previousId);
+    await restoreLastGood(previousId);
     return false;
   }
 
@@ -242,7 +249,7 @@ async function canaryVerify(candidateId, previousId) {
   const normalHealthy = await smoke(PROD_URL);
   if (!pinnedHealthy || !normalHealthy) {
     console.error("FAIL safe-release: candidate or normal canary smoke failed; restoring last-good to 100%.");
-    await promote(previousId);
+    await restoreLastGood(previousId);
     return false;
   }
 
@@ -335,7 +342,7 @@ async function cmdRelease() {
   console.log("step 6/7: promote candidate to 100%");
   if (!(await promote(candidate))) {
     console.error("FAIL safe-release: promotion failed; restoring last-good to 100%.");
-    await promote(previous);
+    await rollbackTo(previous);
     process.exit(1);
   }
 

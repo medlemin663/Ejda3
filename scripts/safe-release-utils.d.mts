@@ -8,6 +8,7 @@ export type Deployment = {
 };
 
 export type ReleaseState = {
+  lastGoodVersionId?: string;
   previousVersionId?: string;
 };
 
