@@ -5,7 +5,6 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 const isNetlifyBuild = process.env["NETLIFY"] === "true";
 const isVercelBuild = process.env["VERCEL"] === "1";
@@ -36,7 +35,7 @@ const tanstackStartPlugin = tanstackStart({
   },
 });
 
-const sharedPlugins = [react(), tailwindcss(), tsconfigPaths()];
+const sharedPlugins = [react(), tailwindcss()];
 
 export default defineConfig({
   plugins: isNetlifyBuild
