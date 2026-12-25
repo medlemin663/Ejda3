@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "tanstack-start",
+  "installCommand": "curl -fsSL https://bun.sh/install | bash -s \"bun-v1.5.0\" && export PATH=\"$HOME/.bun/bin:$PATH\" && bun install --frozen-lockfile",
   "buildCommand": "VERCEL=1 bun run build",
   "outputDirectory": ".vercel/output"
 }
