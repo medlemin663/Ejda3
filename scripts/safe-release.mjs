@@ -14,17 +14,18 @@
 //       2. Build the candidate (`bun run build`).
 //       3. Upload as a NEW Worker version without promoting it.
 //       4. Canary-verify the candidate: deploy it at 1% traffic next to
-//          LAST_GOOD at 99%, then smoke-check the production URL paths.
+//          LAST_GOOD at 99%, then smoke-check the candidate with a version override.
 //          On failure the canary deployment is removed and LAST_GOOD
 //          returns to 100% without users ever seeing the bad candidate
 //          as the primary version.
 //       5. Promote (create deployment at 100%) ONLY if step 4 passed.
 //       6. Verify the production URL. On failure: redeploy LAST_GOOD.
 //   node scripts/safe-release.mjs rollback [--to <version-id>]
-//       Redeploy the last known-good version (or --to). Verifies after.
+//       Redeploy the previous version recorded locally (or explicit --to). Verifies after.
 //
 // Safety properties:
-//   - Promotion happens only after candidate verification passes.
+//   - Candidate smoke checks are pinned with Cloudflare-Workers-Version-Overrides and
+//     must return the candidate CF_VERSION_METADATA ID; a 99% old-version response cannot pass.
 //   - The previous version is never deleted by this script.
 //   - Any failure after promotion triggers an automatic rollback attempt
 //     and a non-zero exit code so CI goes red instead of silently shipping
@@ -34,6 +35,7 @@
 //     The script never prints secret values.
 
 import { spawnSync } from "node:child_process";
+import { selectActiveVersion, selectRollbackTarget } from "./safe-release-utils.mjs";
 
 const WORKER = "ejda3";
 const PROD_URL = process.env.SMOKE_WORKER_URL ?? "https://ejda3.medlemin065.workers.dev";
@@ -72,8 +74,12 @@ function requireCfAuth() {
   }
 }
 
-async function smoke(base) {
-  const result = runCapture("node", ["scripts/smoke-check.mjs", "--base", base]);
+async function smoke(base, versionId) {
+  const args = ["scripts/smoke-check.mjs", "--base", base];
+  if (versionId) args.push("--version-id", versionId, "--worker", WORKER);
+  const result = runCapture("node", args);
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
   return result.status === 0;
 }
 
@@ -100,9 +106,43 @@ function parseVersionIds(text) {
 }
 
 async function currentVersionId() {
-  const res = cf("workers", "deployments", "list", "--worker", WORKER);
-  const ids = parseVersionIds(res.stdout + res.stderr);
-  return ids[0];
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  const url = new URL(
+    `/client/v4/accounts/${encodeURIComponent(accountId)}/workers/scripts/${encodeURIComponent(WORKER)}/deployments`,
+    "https://api.cloudflare.com",
+  );
+  url.searchParams.set("per_page", "1");
+
+  try {
+    const response = await fetch(url, {
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${token}`,
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      console.error(`FAIL safe-release: Cloudflare deployment read returned HTTP ${response.status}.`);
+      return undefined;
+    }
+    const payload = await response.json();
+    if (payload.success !== true) {
+      console.error("FAIL safe-release: Cloudflare API did not return a successful deployment read.");
+      return undefined;
+    }
+    const versionId = selectActiveVersion(payload.result?.deployments);
+    if (!versionId) {
+      console.error("FAIL safe-release: latest Cloudflare deployment contains no readable version ID.");
+    }
+    return versionId;
+  } catch (error) {
+    console.error(
+      "FAIL safe-release: could not read the active Cloudflare deployment:",
+      error instanceof Error ? error.message : String(error),
+    );
+    return undefined;
+  }
 }
 
 async function listVersions() {
@@ -164,32 +204,51 @@ async function deploySplit(versions) {
   return res.status === 0;
 }
 
-// Candidate verification BEFORE full promotion. The candidate serves 1% of
-// traffic beside the proven version at 99% while the smoke matrix runs
-// against the production URL. A broken candidate therefore never becomes
-// the primary version: on failure we restore LAST_GOOD to 100% and stop.
+// Candidate verification uses Cloudflare's version override header. The candidate
+// is first added at the API's minimum supported 0.01% traffic, then the smoke
+// request is pinned to that version and must return its CF_VERSION_METADATA ID.
+// A second 1% canary checks both pinned candidate behavior and ordinary routing.
 async function canaryVerify(candidateId, previousId) {
-  console.log("canary: deploying candidate at 1% beside last-good at 99%");
+  console.log("canary: add candidate at 0.01% beside last-good at 99.99%");
+  const lowExposure = await deploySplit([
+    { version_id: previousId, percentage: 99.99 },
+    { version_id: candidateId, percentage: 0.01 },
+  ]);
+  if (!lowExposure) {
+    console.error("FAIL safe-release: low-exposure candidate deployment failed; restoring last-good.");
+    await promote(previousId);
+    return false;
+  }
+
+  console.log("canary: verify candidate directly using a Cloudflare version override");
+  if (!(await smoke(PROD_URL, candidateId))) {
+    console.error("FAIL safe-release: pinned candidate smoke failed; restoring last-good to 100%.");
+    await promote(previousId);
+    return false;
+  }
+
+  console.log("canary: increase candidate to 1% beside last-good at 99%");
   const split = await deploySplit([
     { version_id: previousId, percentage: 99 },
     { version_id: candidateId, percentage: 1 },
   ]);
   if (!split) {
-    console.error("FAIL safe-release: canary deployment failed; production untouched.");
-    return false;
-  }
-  const healthy = await smoke(PROD_URL);
-  if (!healthy) {
-    console.error(
-      "FAIL safe-release: candidate failed canary verification; restoring last-good to 100%.",
-    );
+    console.error("FAIL safe-release: 1% canary deployment failed; restoring last-good.");
     await promote(previousId);
     return false;
   }
-  console.log("canary: candidate passed smoke verification at 1%");
+
+  const pinnedHealthy = await smoke(PROD_URL, candidateId);
+  const normalHealthy = await smoke(PROD_URL);
+  if (!pinnedHealthy || !normalHealthy) {
+    console.error("FAIL safe-release: candidate or normal canary smoke failed; restoring last-good to 100%.");
+    await promote(previousId);
+    return false;
+  }
+
+  console.log("canary: candidate passed version-pinned smoke and normal production smoke");
   return true;
 }
-
 async function rollbackTo(versionId) {
   console.error(`safe-release: rolling back to version ${versionId}`);
   const ok = await promote(versionId);
@@ -222,6 +281,8 @@ async function cmdStatus() {
   const state = await readJsonState();
   if (state.lastGoodVersionId)
     console.log(`Recorded last-good version: ${state.lastGoodVersionId}`);
+  if (state.previousVersionId)
+    console.log(`Recorded previous version: ${state.previousVersionId}`);
 }
 
 async function cmdRelease() {
@@ -230,10 +291,10 @@ async function cmdRelease() {
   const message = flag("--message") ?? "TIMINIT safe release";
 
   console.log("step 1/7: record currently deployed version as last-good");
-  const previous = (await currentVersionId()) ?? (await readJsonState()).lastGoodVersionId;
+  const previous = await currentVersionId();
   if (!previous) {
     console.error(
-      "FAIL safe-release: cannot identify the currently deployed version; refusing to release without a known rollback target.",
+      "FAIL safe-release: cannot identify the active version from Cloudflare's deployment API; refusing to use stale local state as a rollback target.",
     );
     process.exit(1);
   }
@@ -285,6 +346,13 @@ async function cmdRelease() {
       "FAIL safe-release: candidate failed production verification; rolling back automatically.",
     );
     const restored = await rollbackTo(previous);
+    if (restored) {
+      await writeJsonState({
+        lastGoodVersionId: previous,
+        previousVersionId: candidate,
+        updatedAt: new Date().toISOString(),
+      });
+    }
     process.exit(restored ? 1 : 3);
   }
 
@@ -300,12 +368,25 @@ async function cmdRelease() {
 
 async function cmdRollback() {
   requireCfAuth();
-  const target = flag("--to") ?? (await readJsonState()).lastGoodVersionId;
+  const state = await readJsonState();
+  const target = selectRollbackTarget(flag("--to"), state);
   if (!target) {
-    console.error("FAIL safe-release: no rollback target. Pass --to <version-id> (see `status`).");
+    console.error(
+      "FAIL safe-release: no previous version is recorded locally. Pass --to <version-id>; refusing to redeploy the current version as a fake rollback.",
+    );
     process.exit(1);
   }
   const ok = await rollbackTo(target);
+  if (ok) {
+    await writeJsonState({
+      lastGoodVersionId: target,
+      previousVersionId:
+        state.lastGoodVersionId && state.lastGoodVersionId !== target
+          ? state.lastGoodVersionId
+          : state.previousVersionId,
+      updatedAt: new Date().toISOString(),
+    });
+  }
   process.exit(ok ? 0 : 1);
 }
 

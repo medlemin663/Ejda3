@@ -1,20 +1,37 @@
 // TIMINIT production smoke checks (expanded).
 // Verifies live endpoints on the EXISTING hosts only. Never creates anything.
-// Usage: node scripts/smoke-check.mjs [--base <origin>] [--json]
+// Usage: node scripts/smoke-check.mjs [--base <origin>] [--version-id <uuid> --worker <name>] [--json]
 //   --base  check one origin instead of the default matrix (used by the
 //           safe-release gate to verify a candidate before promoting it).
 // Exit code 0 = every required check passed. 1 = at least one failure.
+
+import { makeVersionOverride, matchesVersionHeader } from "./safe-release-utils.mjs";
 
 const args = process.argv.slice(2);
 const jsonMode = args.includes("--json");
 const baseIndex = args.indexOf("--base");
 const singleBase = baseIndex >= 0 ? args[baseIndex + 1] : undefined;
+const versionIndex = args.indexOf("--version-id");
+const versionId = versionIndex >= 0 ? args[versionIndex + 1] : undefined;
+const workerIndex = args.indexOf("--worker");
+const workerName =
+  (workerIndex >= 0 ? args[workerIndex + 1] : undefined) ??
+  process.env.SMOKE_WORKER_NAME ??
+  "ejda3";
+
+if (versionIndex >= 0 && !versionId) {
+  throw new Error("--version-id requires a UUID value.");
+}
+if (versionId && !singleBase) {
+  throw new Error("--version-id requires --base so the override cannot leak to unrelated hosts.");
+}
+const versionOverride = versionId ? makeVersionOverride(workerName, versionId) : undefined;
 
 const TIMEOUT_MS = 15_000;
 
 function pathsForOrigin(origin) {
   return [
-    { name: "home", path: "/", expected: [200], kind: "html" },
+    { name: "home", path: "/", expected: [200], kind: "html", verifyVersion: true },
     { name: "download page", path: "/download", expected: [200], kind: "html" },
     { name: "manifest", path: "/manifest.webmanifest", expected: [200], kind: "json" },
     { name: "service worker", path: "/sw.js", expected: [200], kind: "text" },
@@ -65,12 +82,16 @@ const SUPABASE_CHECKS = singleBase
 
 const results = [];
 
-async function checkUrl(label, url, expected, kind) {
+async function checkUrl(label, url, expected, kind, extraHeaders = {}, verifyVersion = false) {
   try {
+    const headers = { accept: "*/*", ...extraHeaders };
+    if (versionOverride) {
+      headers["Cloudflare-Workers-Version-Overrides"] = versionOverride;
+    }
     const response = await fetch(url, {
       method: "GET",
       redirect: "follow",
-      headers: { accept: "*/*" },
+      headers,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     let detail = "";
@@ -101,7 +122,13 @@ async function checkUrl(label, url, expected, kind) {
           : kind === "binary"
             ? detail.startsWith("PNG")
             : true;
-    const pass = ok && contentOk;
+    const actualVersion = response.headers.get("x-timinit-worker-version");
+    const versionOk =
+      !versionId || !verifyVersion || matchesVersionHeader(actualVersion, versionId);
+    if (versionId && verifyVersion) {
+      detail += `; worker-version=${actualVersion ?? "missing"}`;
+    }
+    const pass = ok && contentOk && versionOk;
     results.push({ label, url, status: response.status, pass, detail });
     return pass;
   } catch (error) {
@@ -124,12 +151,14 @@ for (const { name, origin } of ORIGINS) {
       `${origin}${check.path}`,
       check.expected,
       check.kind,
+      undefined,
+      check.verifyVersion,
     );
     if (!pass) failed = true;
   }
 }
 for (const check of SUPABASE_CHECKS) {
-  const pass = await checkUrl(check.name, check.url, check.expected, "text");
+  const pass = await checkUrl(check.name, check.url, check.expected, "text", check.headers);
   if (!pass) failed = true;
 }
 

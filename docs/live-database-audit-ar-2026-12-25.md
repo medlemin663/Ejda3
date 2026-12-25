@@ -186,3 +186,13 @@ a.listing_id = a.id
 **النتيجة:** أصلح هذا الفرع بقايا Lovable وخلل workflow واختبار حراسة `has_role`. أما أكبر المخاطر المفتوحة فهي فقدان ملفات أربع migrations مطبقة، وعدم تطبيق migration إصلاحات قاعدة البيانات، وتضارب توجيه النطاق بين Vercel وNetlify وCloudflare DNS المعلّق، وتعذر التحقق الإنتاجي من نشر Vercel حتى تجدد الحصة.
 
 - أظهر تشغيل PR أن workflow تنسيق الوثائق كان يقرأ فرع `docs/engineering-knowledge-base` حتى عند مراجعة PR إلى `main`؛ لذلك لم ينسّق ملف PR نفسه، وهو سبب فشل `format:check` في المحاولة الأولى. أصلح هذا الفرع checkout ليستخدم head branch الصحيح، ويحدد فرع auto-commit صراحة، ويتجنب الكتابة إلى فروع PR الخارجية، ويعزل concurrency لكل PR.
+
+
+### بوابة نشر Cloudflare — عيوب إضافية عولجت في هذا الفرع
+
+أظهر فحص `scripts/safe-release.mjs` و`scripts/smoke-check.mjs` ثلاث مشكلات تشغيلية مؤثرة:
+- smoke check الخاص بمرحلة 1% لم يكن يثبت نسخة المرشح؛ كان يمكن أن تمر جميع الطلبات على النسخة القديمة ذات 99% ثم تُرقّى نسخة غير مختبرة.
+- قراءة النسخة الحالية كانت تستخرج أول UUID من نص قائمة deployments، بينما Cloudflare API يعيد `deployment.id` منفصلاً عن `versions[].version_id`. كما أن rollback الافتراضي كان يستخدم `lastGoodVersionId`، أي النسخة الحالية بعد الإصدار الناجح، بدلاً من `previousVersionId`.
+- فحص Supabase Auth كان ينشئ `apikey` في كائن إعدادات لكنه لا يمرره إلى `fetch`.
+
+عالج هذا الفرع ذلك باستخدام API منظم، وversion override مثبت مع ترويسة استجابة تحمل النسخة المنفذة، واختبار مرشح عند 0.01% ثم 1%، واختيار rollback السابق بصورة صحيحة، وتمرير الترويسات. أضيفت اختبارات وحدات لهذه الدوال. **لم يُشغّل `release:safe` ولم يُنشأ أي deployment على Cloudflare**؛ التغيير يظل في الكود حتى مراجعة PR وموافقة نشر مستقلة.

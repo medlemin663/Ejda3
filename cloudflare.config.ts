@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config";
+import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig({
   worker: {
@@ -6,6 +6,9 @@ export default defineConfig({
     compatibilityDate: "2026-12-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "@tanstack/react-start/server-entry",
+    env: {
+      CF_VERSION_METADATA: bindings.versionMetadata(),
+    },
     observability: {
       enabled: true,
     },
