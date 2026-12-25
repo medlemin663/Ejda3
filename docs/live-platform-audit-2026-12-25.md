@@ -59,7 +59,9 @@
 - A NULL email could bypass that eligibility check.
 - Production currently has zero auth users and zero role rows.
 - This is a latent first-user privilege-escalation risk.
-- A source-only fix and negative PostgreSQL tests are in PR #53.
+- `respond_listing_offer()` also lacked an explicit auth identity guard.
+- `place_order()` accepted SQL NULL in its JSON item validation.
+- Source-only fixes and negative PostgreSQL tests are in PR #53.
 - No production role or function was changed.
 
 ## TypeScript والبناء
