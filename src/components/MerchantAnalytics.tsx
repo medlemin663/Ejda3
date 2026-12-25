@@ -15,12 +15,24 @@ type Analytics = {
 
 export function MerchantAnalytics({ data }: { data: Analytics }) {
   const metrics = [
-    { label: "العمليات خلال 30 يوماً", value: data.operationCount.toLocaleString("ar-MR"), icon: Activity },
-    { label: "عمليات مكتملة", value: data.completedCount.toLocaleString("ar-MR"), icon: CheckCircle2 },
+    {
+      label: "العمليات خلال 30 يوماً",
+      value: data.operationCount.toLocaleString("ar-MR"),
+      icon: Activity,
+    },
+    {
+      label: "عمليات مكتملة",
+      value: data.completedCount.toLocaleString("ar-MR"),
+      icon: CheckCircle2,
+    },
     { label: "قيد التنفيذ", value: data.pendingCount.toLocaleString("ar-MR"), icon: Clock3 },
     { label: "ملغاة", value: data.cancelledCount.toLocaleString("ar-MR"), icon: XCircle },
     { label: "قيمة العمليات المسجلة", value: formatMRU(data.totalValueMru), icon: Wallet },
-    { label: "قيمة العمليات المكتملة", value: formatMRU(data.completedValueMru), icon: CheckCircle2 },
+    {
+      label: "قيمة العمليات المكتملة",
+      value: formatMRU(data.completedValueMru),
+      icon: CheckCircle2,
+    },
   ];
   return (
     <section className="surface-card mt-5 rounded-2xl p-5" aria-label="تحليلات النشاط">
