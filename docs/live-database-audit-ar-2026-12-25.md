@@ -10,24 +10,24 @@
 
 ## 1. ملخص الحالة الفعلية
 
-| المجال | النتيجة |
-| --- | --- |
-| حالة قاعدة البيانات | ACTIVE_HEALTHY |
-| محرك PostgreSQL | 17 |
-| جداول public الأساسية | 50 |
-| جداول public مع RLS | 50 من 50 |
-| سياسات RLS في public | 99 |
-| SECURITY DEFINER في public | 37 |
-| دوال SECURITY DEFINER قابلة للاستدعاء من authenticated | 30 تحذيراً لدى Supabase Advisor |
-| دوال SECURITY DEFINER ممنوحة لـ PUBLIC | صفر وفق ACL الفعلي |
-| دوال SECURITY DEFINER بلا search_path مضبوط | صفر |
-| Triggers غير داخلية في public | 10 |
-| Views في public | صفر |
-| سياسات Storage على objects | 4 |
-| Buckets | listing-media، خاص (private) |
-| تحذيرات Advisor الأمنية | 30 من نوع authenticated SECURITY DEFINER |
-| تنبيهات Advisor للأداء | 83 فهرساً غير مستخدم (INFO) |
-| تنبيهات Advisor للصحة | لا توجد |
+| المجال                                                 | النتيجة                                  |
+| ------------------------------------------------------ | ---------------------------------------- |
+| حالة قاعدة البيانات                                    | ACTIVE_HEALTHY                           |
+| محرك PostgreSQL                                        | 17                                       |
+| جداول public الأساسية                                  | 50                                       |
+| جداول public مع RLS                                    | 50 من 50                                 |
+| سياسات RLS في public                                   | 99                                       |
+| SECURITY DEFINER في public                             | 37                                       |
+| دوال SECURITY DEFINER قابلة للاستدعاء من authenticated | 30 تحذيراً لدى Supabase Advisor          |
+| دوال SECURITY DEFINER ممنوحة لـ PUBLIC                 | صفر وفق ACL الفعلي                       |
+| دوال SECURITY DEFINER بلا search_path مضبوط            | صفر                                      |
+| Triggers غير داخلية في public                          | 10                                       |
+| Views في public                                        | صفر                                      |
+| سياسات Storage على objects                             | 4                                        |
+| Buckets                                                | listing-media، خاص (private)             |
+| تحذيرات Advisor الأمنية                                | 30 من نوع authenticated SECURITY DEFINER |
+| تنبيهات Advisor للأداء                                 | 83 فهرساً غير مستخدم (INFO)              |
+| تنبيهات Advisor للصحة                                  | لا توجد                                  |
 
 جميع الجداول الخمسين في public مفعّل عليها RLS. لم يُفعّل FORCE ROW LEVEL SECURITY على أي منها؛ وهذا ليس عيباً تلقائياً، لأن أدوار الخدمة والمالك تتجاوز RLS بطبيعتها، ويجب تقييم ذلك وفق مسارات التشغيل الفعلية.
 
@@ -78,6 +78,7 @@ a.listing_id = a.id
 أبلغ Supabase Advisor عن 30 دالة SECURITY DEFINER قابلة للاستدعاء من دور `authenticated`. هذا تحذير يستحق مراجعة كل دالة، لكنه لا يثبت وحده وجود ثغرة.
 
 الفحوصات الإضافية أظهرت:
+
 - 37 دالة SECURITY DEFINER في public.
 - لا توجد صلاحية EXECUTE ممنوحة إلى PUBLIC على هذه الدوال وفق ACL.
 - كل دوال SECURITY DEFINER التي فُحصت لديها `search_path` مضبوط.
@@ -111,6 +112,7 @@ a.listing_id = a.id
 ## 7. ما ثبت وما لم يثبت
 
 **ثبت عبر القراءة الحية:**
+
 - حالة الاتصال وإصدار PostgreSQL.
 - وجود الجداول والسياسات والقيود والفهارس والدوال والمشغلات.
 - حالة RLS وACL وsearch_path التي تم الاستعلام عنها.
@@ -118,6 +120,7 @@ a.listing_id = a.id
 - نتائج Supabase Advisors في وقت الفحص.
 
 **لم يثبت بعد:**
+
 - صحة كل سياسة RLS عبر جلسات anon/authenticated متعددة.
 - اكتمال المراجعة اليدوية لكل RPC من الدوال الثلاثين.
 - صحة القيود المالية تحت التزامن أو سيناريوهات الاسترداد.
@@ -135,4 +138,5 @@ a.listing_id = a.id
 6. إبقاء كل migrations غير مطبقة على الإنتاج، وPR #40 في Draft حتى مراجعة النتائج والموافقة الصريحة.
 
 ---
+
 **الخلاصة:** بنية RLS الأساسية موجودة على كل جداول public، ولا يوجد دليل على EXECUTE عام لدوال SECURITY DEFINER. لكن توجد ثلاثة مواضع SQL تستحق إصلاحاً ومراجعة، إضافة إلى ضبط رفع الوسائط. هذه لقطة تدقيق حي أولية، وليست اعتماداً نهائياً لأمان قاعدة البيانات أو جاهزية الإنتاج.
