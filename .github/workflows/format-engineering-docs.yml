@@ -1,0 +1,52 @@
+name: Format engineering docs
+
+on:
+  push:
+    branches:
+      - docs/engineering-knowledge-base
+  pull_request:
+    branches:
+      - main
+    paths:
+      - docs/live-database-audit-ar-2026-12-25.md
+      - .github/workflows/format-engineering-docs.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: format-engineering-docs
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: docs/engineering-knowledge-base
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Format engineering documentation
+        run: |
+          bunx prettier --write \
+            scripts/docs-audit.mjs \
+            AGENTS.md \
+            CHANGELOG.md \
+            docs/architecture-reference-ar.md \
+            docs/comprehensive-audit-plan-ar.md \
+            docs/decision-register-ar.md \
+            docs/domain-catalog-ar.md \
+            docs/engineering-handoff-ar.md \
+            docs/product-charter-roadmap-ar.md \
+            docs/self-updating-audit-ar.md \
+            docs/live-database-audit-ar-2026-12-25.md \
+            docs/test-registry-ar.md
+      - uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          commit_message: "chore: format engineering documentation"
+          commit_user_name: "github-actions[bot]"
+          commit_user_email: "41898282+github-actions[bot]@users.noreply.github.com"

@@ -1,0 +1,68 @@
+name: Documentation intelligence
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-audit-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Generate repository inventory and audit
+        run: bun run docs:audit
+      - name: Verify generated audit is reproducible
+        run: bun run docs:audit:check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timinit-documentation-audit
+          path: docs/generated/
+          if-no-files-found: error
+          retention-days: 30
+
+  refresh-documentation:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Regenerate documentation inventory
+        run: bun run docs:audit
+      - name: Verify generated audit is reproducible
+        run: bun run docs:audit:check
+      - name: Open or update documentation refresh PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: \${{ secrets.GITHUB_TOKEN }}
+          branch: automation/docs-audit-refresh
+          delete-branch: true
+          commit-message: "docs: refresh generated repository audit"
+          title: "docs: refresh generated platform audit"
+          body: |
+            Automated refresh of repository inventory and static platform audit.
+            This workflow only reads repository files and writes generated documentation.
+            It does not connect to or mutate production services or databases.

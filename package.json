@@ -24,6 +24,8 @@
     "release:status": "node scripts/safe-release.mjs status",
     "release:safe": "node scripts/safe-release.mjs release",
     "rollback": "node scripts/safe-release.mjs rollback",
+    "docs:audit": "node scripts/docs-audit.mjs",
+    "docs:audit:check": "node scripts/docs-audit.mjs --check",
     "test:coverage": "vitest run --coverage"
   },
   "engines": {
