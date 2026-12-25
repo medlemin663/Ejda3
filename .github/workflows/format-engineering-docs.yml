@@ -4,6 +4,12 @@ on:
   push:
     branches:
       - docs/engineering-knowledge-base
+  pull_request:
+    branches:
+      - main
+    paths:
+      - docs/live-database-audit-ar-2026-12-25.md
+      - .github/workflows/format-engineering-docs.yml
 
 permissions:
   contents: write
