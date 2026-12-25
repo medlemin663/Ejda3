@@ -383,6 +383,6 @@ begin
 end;
 $$;
 
-select 'PASS: role privacy, brokerage agreement visibility, business verification guard, and storage limits' as result;
+select 'PASS: bootstrap and RPC guards, role privacy, brokerage visibility, business verification, and storage limits' as result;
 
 rollback;
