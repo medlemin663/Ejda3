@@ -203,7 +203,12 @@ function ServicesPage() {
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((item) => (
+            {services.map((item) => {
+              const whatsappUrl = buildWhatsAppUrl(
+                item.businesses?.phone,
+                `مرحباً، أود الاستفسار عن خدمة: ${item.name}`,
+              );
+              return (
               <article key={item.id} className="surface-card flex flex-col rounded-2xl p-5">
                 <div className="flex items-center justify-between">
                   <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
@@ -225,15 +230,9 @@ function ServicesPage() {
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-primary">{formatMRU(item.price_mru)}</strong>
                   <div className="flex items-center gap-2">
-                    {buildWhatsAppUrl(
-                      item.businesses?.phone,
-                      `مرحباً، أود الاستفسار عن خدمة: ${item.name}`,
-                    ) && (
+                    {whatsappUrl && (
                       <a
-                        href={buildWhatsAppUrl(
-                          item.businesses?.phone,
-                          `مرحباً، أود الاستفسار عن خدمة: ${item.name}`,
-                        ) ?? undefined}
+                        href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`التواصل عبر واتساب بشأن ${item.name}`}
@@ -249,7 +248,8 @@ function ServicesPage() {
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
