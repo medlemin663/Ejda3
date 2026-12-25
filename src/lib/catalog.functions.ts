@@ -53,7 +53,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       ? db
           .from("products")
           .select(
-            "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city)",
+            "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
           )
           .eq("is_active", true)
           .ilike("name", `%${search}%`)
