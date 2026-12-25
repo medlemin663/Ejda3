@@ -14,9 +14,8 @@ let generatedAt = new Date().toISOString();
 if (check && existsSync(path.join(out, "repository-inventory.json"))) {
   try {
     generatedAt =
-      JSON.parse(
-        await readFile(path.join(out, "repository-inventory.json"), "utf8"),
-      ).generatedAt || generatedAt;
+      JSON.parse(await readFile(path.join(out, "repository-inventory.json"), "utf8")).generatedAt ||
+      generatedAt;
   } catch {
     // The generated file will be reported as stale below.
   }
@@ -63,10 +62,7 @@ const routes = await walk(
   (file) => /\.(tsx?|jsx?)$/.test(file) && !file.endsWith("routeTree.gen.ts"),
 );
 const libraries = await walk("src/lib", (file) => /\.(tsx?|jsx?)$/.test(file));
-const components = await walk(
-  "src/components",
-  (file) => /\.(tsx?|jsx?)$/.test(file),
-);
+const components = await walk("src/components", (file) => /\.(tsx?|jsx?)$/.test(file));
 const tests = await walk("src", (file) => /\.(test|spec)\.[jt]sx?$/.test(file));
 const migrations = unique([
   ...(await walk("supabase/migrations", (file) => /\.sql$/i.test(file))),
@@ -89,12 +85,13 @@ const contents = new Map(
 );
 
 const routeRows = routes.map((file) => {
-  const raw = file
-    .replace(/^src\/routes\//, "")
-    .replace(/\.(tsx?|jsx?)$/, "");
-  const routeParts = raw.split("/").filter(
-    (part) => part && !part.startsWith("_") && part !== "index" && part !== "route",
-  );
+  const raw = file.replace(/^src\/routes\//, "").replace(/\.(tsx?|jsx?)$/, "");
+  const routeParts = raw
+    .split("/")
+    .filter(
+      (part) =>
+        part && !part.startsWith("_") && part !== "index" && part !== "route",
+    );
   const route = routeParts.length
     ? "/" + routeParts.join("/").replace(/\$([A-Za-z0-9_]+)/g, ":$1")
     : "/";
@@ -114,15 +111,25 @@ const extract = (pattern) => unique([...sql.matchAll(pattern)].map((match) => ma
 
 const sqlObjects = {
   tables: extract(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?["']?([a-zA-Z_][\w]*)/gi),
-  functions: extract(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?["']?([a-zA-Z_][\w]*)/gi),
+  functions: extract(
+    /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?["']?([a-zA-Z_][\w]*)/gi,
+  ),
   triggers: extract(/create\s+trigger\s+["']?([a-zA-Z_][\w]*)/gi),
   policies: extract(/create\s+policy\s+["']?([^"\s]+)["']?/gi),
-  indexes: extract(/create\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?["']?([a-zA-Z_][\w]*)/gi),
-  rlsEnabled: extract(/alter\s+table\s+(?:only\s+)?(?:public\.)?["']?([a-zA-Z_][\w]*)["']?\s+enable\s+row\s+level\s+security/gi),
-  rlsForced: extract(/alter\s+table\s+(?:only\s+)?(?:public\.)?["']?([a-zA-Z_][\w]*)["']?\s+force\s+row\s+level\s+security/gi),
+  indexes: extract(
+    /create\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?["']?([a-zA-Z_][\w]*)/gi,
+  ),
+  rlsEnabled: extract(
+    /alter\s+table\s+(?:only\s+)?(?:public\.)?["']?([a-zA-Z_][\w]*)["']?\s+enable\s+row\s+level\s+security/gi,
+  ),
+  rlsForced: extract(
+    /alter\s+table\s+(?:only\s+)?(?:public\.)?["']?([a-zA-Z_][\w]*)["']?\s+force\s+row\s+level\s+security/gi,
+  ),
   grants: (sql.match(/\bgrant\b/gi) || []).length,
   revokes: (sql.match(/\brevoke\b/gi) || []).length,
-  securityDefiner: extract(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?["']?([a-zA-Z_][\w]*)[\s\S]{0,1800}?\bsecurity\s+definer\b/gi),
+  securityDefiner: extract(
+    /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?["']?([a-zA-Z_][\w]*)[\s\S]{0,1800}?\bsecurity\s+definer\b/gi,
+  ),
 };
 
 const moduleTestMap = libraries.map((file) => {
@@ -227,9 +234,10 @@ const inventory = {
     timestamp: (file.match(/(\d{14})/) || [])[1] || null,
   })),
   sqlObjects,
-  packageScripts: Object.entries(packageJson.scripts || {}).map(
-    ([name, command]) => ({ name, command }),
-  ),
+  packageScripts: Object.entries(packageJson.scripts || {}).map(([name, command]) => ({
+    name,
+    command,
+  })),
   workflows,
   configurationFiles,
   brokenLinks,
@@ -253,9 +261,7 @@ const lines = [
   "",
   "| Metric | Count |",
   "|---|---:|",
-  ...Object.entries(inventory.counts).map(
-    ([key, value]) => "| " + key + " | " + value + " |",
-  ),
+  ...Object.entries(inventory.counts).map(([key, value]) => "| " + key + " | " + value + " |"),
   "",
   "## Routes",
   "",
@@ -285,8 +291,7 @@ const lines = [
       "| " +
       module.module +
       " | " +
-      (module.testFiles.join(", ") ||
-        "No likely filename/content match; manual review required") +
+      (module.testFiles.join(", ") || "No likely filename/content match; manual review required") +
       " |",
   ),
   "",
