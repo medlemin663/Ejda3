@@ -6,6 +6,7 @@ import {
   BusFront,
   CalendarCheck2,
   ClipboardList,
+  Copy,
   Package,
   Plus,
   Store,
@@ -346,29 +347,51 @@ function StudioPage() {
             </form>
             <div className="space-y-4">
               {data.businesses.map((item) => (
-                <button
+                <article
                   key={item.id}
-                  type="button"
-                  aria-pressed={business?.id === item.id}
-                  onClick={() => setBusinessId(item.id)}
-                  className={`w-full rounded-2xl border p-5 text-right ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
+                  className={`w-full rounded-2xl border p-5 ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
                 >
-                  <div className="flex justify-between">
-                    <h3 className="font-extrabold">{item.name}</h3>
-                    <span className="text-xs text-muted-foreground">
-                      مستوى {item.verification_level}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
-                  </p>
+                  <button
+                    type="button"
+                    aria-pressed={business?.id === item.id}
+                    onClick={() => setBusinessId(item.id)}
+                    className="w-full text-right"
+                  >
+                    <div className="flex justify-between">
+                      <h3 className="font-extrabold">{item.name}</h3>
+                      <span className="text-xs text-muted-foreground">
+                        مستوى {item.verification_level}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
+                    </p>
+                  </button>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-                    <span className="text-xs text-muted-foreground">رمز دعوة الأنشطة</span>
-                    <span className="font-latin text-sm font-bold tracking-wider" dir="ltr">
-                      {item.referral_code}
-                    </span>
+                    <div>
+                      <span className="block text-xs text-muted-foreground">رمز دعوة الأنشطة</span>
+                      <span className="font-latin text-sm font-bold tracking-wider" dir="ltr">
+                        {item.referral_code}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(item.referral_code);
+                          toast.success("تم نسخ رمز دعوة النشاط");
+                        } catch {
+                          toast.error("تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً");
+                        }
+                      }}
+                    >
+                      <Copy className="size-4" />
+                      نسخ الرمز
+                    </Button>
                   </div>
-                </button>
+                </article>
               ))}
             </div>
           </div>
