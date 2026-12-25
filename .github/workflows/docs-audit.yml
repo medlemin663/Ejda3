@@ -24,6 +24,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
       - name: Generate repository inventory and audit
         run: bun run docs:audit
       - name: Verify generated audit is reproducible
@@ -46,6 +48,8 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
       - name: Regenerate documentation inventory
         run: bun run docs:audit
       - name: Verify generated audit is reproducible
