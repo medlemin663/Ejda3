@@ -11,12 +11,18 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "docs", "generated");
 const check = process.argv.includes("--check");
 let generatedAt = new Date().toISOString();
+let storedCommit = null;
 
 if (check && existsSync(path.join(out, "repository-inventory.json"))) {
   try {
-    generatedAt =
-      JSON.parse(await readFile(path.join(out, "repository-inventory.json"), "utf8")).generatedAt ||
-      generatedAt;
+    const stored = JSON.parse(
+      await readFile(path.join(out, "repository-inventory.json"), "utf8"),
+    );
+    generatedAt = stored.generatedAt || generatedAt;
+    // In check mode, compare against the commit recorded at generation time.
+    // HEAD moves on every merge, so embedding the current HEAD would mark the
+    // tracked inventory stale after any unrelated commit.
+    storedCommit = stored.commit || null;
   } catch {
     // The generated file will be reported as stale below.
   }
@@ -48,12 +54,14 @@ const walk = async (dir, accept = () => true) => {
 const unique = (items) => [...new Set(items)].sort();
 const basename = (file) => path.basename(file).replace(/\.[^.]+$/, "");
 
-let commit = "unknown";
+let commit = storedCommit || "unknown";
 try {
-  commit = execFileSync("git", ["rev-parse", "HEAD"], {
-    cwd: root,
-    encoding: "utf8",
-  }).trim();
+  if (!storedCommit) {
+    commit = execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: root,
+      encoding: "utf8",
+    }).trim();
+  }
 } catch {
   // Running from a source archive without Git metadata is supported.
 }
