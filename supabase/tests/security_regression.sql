@@ -9,6 +9,22 @@ create role authenticated nologin;
 create role service_role nologin;
 
 create schema auth;
+create table auth.users (
+  id uuid primary key,
+  email text
+);
+
+create function auth.jwt()
+returns jsonb
+language sql
+stable
+as $jwt$
+  select coalesce(
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb,
+    '{}'::jsonb
+  );
+$jwt$;
+
 create function auth.uid()
 returns uuid
 language sql
@@ -19,6 +35,7 @@ $$;
 
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated, service_role;
+grant execute on function auth.jwt() to authenticated, service_role;
 
 create schema storage;
 create table storage.buckets (
@@ -114,6 +131,10 @@ using (owner_id = (select auth.uid()) or broker_id = (select auth.uid()));
 grant usage on schema public, storage to authenticated, anon, service_role;
 grant select on storage.buckets to authenticated, anon, service_role;
 
+insert into auth.users (id, email) values
+  ('33333333-3333-4333-8333-333333333333', null),
+  ('55555555-5555-4555-8555-555555555555', 'not-eligible@example.invalid');
+
 insert into public.user_roles (user_id, role) values
   ('11111111-1111-4111-8111-111111111111', 'customer'),
   ('22222222-2222-4222-8222-222222222222', 'customer'),
@@ -140,6 +161,95 @@ values (
 );
 
 \ir ../migrations/20261225113000_live_database_security_regressions.sql
+
+-- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
+set local role authenticated;
+select set_config('request.jwt.claims', '{"aal":"aal2","role":"authenticated"}', true);
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', true);
+
+do $bootstrap_null_email$
+begin
+  begin
+    perform public.bootstrap_super_admin();
+    raise exception 'FAIL: bootstrap accepted a user with NULL email';
+  exception
+    when others then
+      if sqlerrm <> 'Account is not eligible' then
+        raise;
+      end if;
+  end;
+end;
+$bootstrap_null_email$;
+
+select set_config('request.jwt.claim.sub', '55555555-5555-4555-8555-555555555555', true);
+
+do $bootstrap_wrong_email$
+begin
+  begin
+    perform public.bootstrap_super_admin();
+    raise exception 'FAIL: bootstrap accepted a non-eligible email';
+  exception
+    when others then
+      if sqlerrm <> 'Account is not eligible' then
+        raise;
+      end if;
+  end;
+end;
+$bootstrap_wrong_email$;
+
+-- Check the resulting role state as the fixture owner; authenticated users
+-- intentionally do not have direct SELECT access to user_roles.
+reset role;
+
+do $bootstrap_no_escalation$
+begin
+  if exists (select 1 from public.user_roles where role = 'super_admin') then
+    raise exception 'FAIL: rejected bootstrap attempts created a super admin';
+  end if;
+end;
+$bootstrap_no_escalation$;
+
+-- DB-06: an RPC with no authenticated subject must not withdraw an offer.
+select set_config('request.jwt.claim.sub', '', true);
+
+do $listing_offer_no_subject$
+begin
+  begin
+    perform public.respond_listing_offer(
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      'withdrawn'
+    );
+    raise exception 'FAIL: offer withdrawal accepted without auth.uid()';
+  exception
+    when others then
+      if sqlerrm <> 'Authentication required' then
+        raise;
+      end if;
+  end;
+end;
+$listing_offer_no_subject$;
+
+-- DB-07: SQL NULL is not a valid order item array.
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+
+do $place_order_null_items$
+begin
+  begin
+    perform public.place_order(
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      null,
+      '',
+      ''
+    );
+    raise exception 'FAIL: place_order accepted SQL NULL items';
+  exception
+    when others then
+      if sqlerrm <> 'Invalid order items' then
+        raise;
+      end if;
+  end;
+end;
+$place_order_null_items$;
 
 -- DB-01: an authenticated user may inspect their own role, not another user's role.
 set local role authenticated;
@@ -273,6 +383,6 @@ begin
 end;
 $$;
 
-select 'PASS: role privacy, brokerage agreement visibility, business verification guard, and storage limits' as result;
+select 'PASS: bootstrap and RPC guards, role privacy, brokerage visibility, business verification, and storage limits' as result;
 
 rollback;
