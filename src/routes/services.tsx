@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarCheck2, Clock3, MapPin, Search, X } from "lucide-react";
+import { CalendarCheck2, Clock3, MapPin, Search, X, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
@@ -221,11 +222,31 @@ function ServicesPage() {
                   <MapPin className="size-4" />
                   {item.businesses?.name} · {item.city}
                 </p>
-                <div className="mt-5 flex items-center justify-between">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-primary">{formatMRU(item.price_mru)}</strong>
-                  <Button size="sm" disabled={loading} onClick={() => setSelected(item.id)}>
-                    احجز موعداً
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    {buildWhatsAppUrl(
+                      item.businesses?.phone,
+                      `مرحباً، أود الاستفسار عن خدمة: ${item.name}`,
+                    ) && (
+                      <a
+                        href={buildWhatsAppUrl(
+                          item.businesses?.phone,
+                          `مرحباً، أود الاستفسار عن خدمة: ${item.name}`,
+                        )!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`التواصل عبر واتساب بشأن ${item.name}`}
+                        className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                      >
+                        <MessageCircle className="size-4" />
+                        واتساب
+                      </a>
+                    )}
+                    <Button size="sm" disabled={loading} onClick={() => setSelected(item.id)}>
+                      احجز موعداً
+                    </Button>
+                  </div>
                 </div>
               </article>
             ))}
