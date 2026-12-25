@@ -76,7 +76,12 @@ export default defineConfig({
 
     // إعدادات التغطية
     coverage: {
+      // Coverage is opt-in via `bun run test:coverage` so the default
+      // `test:ci` gate stays fast. When enabled, thresholds guard the
+      // already-tested core helpers without pretending UI/server code is
+      // covered by unit tests alone (see docs/testing-strategy-ar.md).
       enabled: false,
+      provider: "istanbul",
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "src/**/*.d.ts",
@@ -87,6 +92,16 @@ export default defineConfig({
       ],
       reporter: ["text", "json", "html"],
       reportsDirectory: "./coverage",
+      // Measured baseline on 2026-12-25: lines 6.97%, statements 6.69%,
+      // functions 4.49%, branches 1.20%. Thresholds sit just below the
+      // measured baseline so coverage can only move up. Raise them as
+      // real tests land; never lower them to make a run green.
+      thresholds: {
+        lines: 6,
+        functions: 4,
+        branches: 1,
+        statements: 6,
+      },
     },
   },
 });
