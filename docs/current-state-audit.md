@@ -26,3 +26,23 @@
 ## مبادئ الحماية
 
 لا حذف للبيانات أو القيود المالية، لا قاعدة بيانات موازية، لا مكافآت تسجيل، ولا وصف لتكامل غير مفعّل بأنه يعمل.
+
+## تحديث 2026-12-25 — النشر الآمن والتراجع
+
+- أُضيفت بوابة إصدار آمن في `scripts/safe-release.mjs`: يبقى الإصدار الحالي حيًا حتى ينجح المرشح ويثبت سلامته بالفحص الحي، وعند الفشل يعود التطبيق تلقائيًا إلى الإصدار السابق. الأوامر: `bun run release:status` و`bun run release:safe` و`bun run rollback`.
+- وُسّع `scripts/smoke-check.mjs` ليفحص الصفحات والأصول وملفات PWA والاكتشاف على كل الاستضافات الحالية مع التحقق من محتوى الاستجابات.
+- وُسّعت الاختبارات من 3 ملفات (11 اختبارًا) إلى 6 ملفات تغطي التوجيه الكامل وملفات PWA وDigital Asset Links وعقد التهيئة والنشر ونظافة الأسرار. كشف الاختبار الجديد نقصًا حقيقيًا فأُضيف `/download` إلى `public/sitemap.xml`.
+- رصيد حساب Netlify فارغ، فتوقف النشر عليه عند حد الحساب. النطاق `timinitt.ink` ما زال يخدم آخر نشر ناجح قديم دون تغيير DNS. المسار الإنتاجي المجاني العامل هو Cloudflare Worker.
+
+## فهرس الوثائق
+
+- `docs/architecture-map-ar.md` — خريطة المعمارية والمنصات والنطاقات.
+- `docs/development-team-guide-ar.md` — دليل المطورين وسير العمل اليومي.
+- `docs/release-management-ar.md` — إدارة الإصدارات وبوابة النشر الآمن والتراجع.
+- `docs/operations-privacy-build-deploy-policy-ar.md` — سياسة التشغيل والخصوصية والبناء والنشر.
+- `docs/free-tier-policy-ar.md` — حدود الخدمات المجانية وحالة رصيد Netlify.
+- `docs/services-permissions-ar.md` — الخدمات والصلاحيات.
+- `docs/authentication-options-setup-ar.md` — خيارات المصادقة وإعدادها.
+- `docs/logging-observability-ar.md` — التسجيل والمراقبة.
+- `FREE_INSTALL.md` — التثبيت المجاني عبر APK وPWA.
+- `GOOGLE_PLAY.md` — مسار Google Play المدفوع (غير مستخدم حاليًا بقرار المستخدم).

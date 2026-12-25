@@ -21,6 +21,24 @@ dist-ssr
 .cloudflare/
 .dev.vars
 
+# Vercel / Netlify build output
+.vercel/
+.netlify/
+
+# Google Play / TWA signing and Android build output (never commit secrets)
+*.keystore
+*.jks
+*.aab
+*.apk
+*.idsig
+twa/app/
+twa/gradle/
+twa/.gradle/
+twa/build/
+twa/*.apk
+twa/store_icon.png
+twa/manifest-checksum.txt
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -36,3 +54,6 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# Safe-release gate local state
+scripts/.safe-release-state.json

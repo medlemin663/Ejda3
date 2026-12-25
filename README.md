@@ -900,3 +900,16 @@ TIMINIT — THE MAURITANIAN DIGITAL SERVICES ECOSYSTEM.
 ONE ACCOUNT. MULTIPLE ROLES. MULTIPLE BUSINESSES. ONE CONNECTED OPERATIONS ECOSYSTEM. ONE TRUSTED DIGITAL MARKETPLACE. ONE CONSISTENT FINANCIAL FOUNDATION. MODULAR. SECURE. SCALABLE. MAINTAINABLE. PRODUCTION-READY.
 
 Build real functionality. Preserve existing work. Verify every claim.
+
+## النشر الآمن والتراجع التلقائي
+
+يبقى الإصدار الحالي العامل حيًا إلى أن ينجح التحديث الجديد ويثبت سلامته بالفحص الحي. عند فشل أي تحديث يعود التطبيق تلقائيًا إلى الإصدار السابق السليم. التنفيذ في `scripts/safe-release.mjs` على Cloudflare Worker الحالي فقط، دون إنشاء مواقع أو نطاقات أو تغيير DNS:
+
+```bash
+bun run release:status   # عرض الإصدارات والنشرات الحالية
+bun run release:safe     # نشر آمن: بناء وفحص وترقية أو تراجع تلقائي
+bun run rollback         # العودة إلى آخر إصدار سليم
+bun run smoke            # فحص حي موسع لكل الاستضافات الحالية
+```
+
+التفاصيل الكاملة في `docs/release-management-ar.md`، وخريطة المنصة والوجهة في `docs/architecture-map-ar.md` و`docs/current-state-audit.md`.
