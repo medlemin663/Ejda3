@@ -21,6 +21,9 @@ dist-ssr
 .cloudflare/
 .dev.vars
 
+# Legacy visual-builder metadata (not part of the development toolchain)
+.lovable/
+
 # Vercel / Netlify build output
 .vercel/
 .netlify/

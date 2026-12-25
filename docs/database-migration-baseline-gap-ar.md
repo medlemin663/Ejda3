@@ -2,7 +2,7 @@
 
 **تاريخ التحقق:** 25 ديسمبر 2026  
 **Supabase project:** `jlnkknirtzpegoeoefva`  
-**فرع GitHub الأساسي وقت التحقق:** `main` عند `26b54d1293b0a3f6a5eec8225de58927e1dc7f3b`.
+**فرع GitHub الأساسي وقت التحقق:** `main` عند `5cc9a15dda7c61e4e1b67ec4f32b1484c4beabeb`.
 
 ## النتيجة
 
