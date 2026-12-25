@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ink.timinitt.app",
+      "sha256_cert_fingerprints": [
+        "4E:98:2A:6E:38:AC:57:B8:7A:24:10:4D:B4:72:51:B4:D1:DB:F1:55:5A:98:21:D4:AA:D7:86:B6:CB:82:80:75"
+      ]
+    }
+  }
+]
