@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft, BusFront, CalendarDays, Users, X, Search, RotateCcw } from "lucide-react";
+import { ArrowLeft, BusFront, CalendarDays, Users, X, Search, RotateCcw, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatDate, formatMRU } from "@/lib/format";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -280,11 +281,31 @@ function TransportPage() {
                     {item.seats_available} مقاعد متاحة
                   </span>
                 </div>
-                <div className="mt-5 flex items-center justify-between">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-lg text-primary">{formatMRU(item.price_mru)}</strong>
-                  <Button disabled={item.seats_available < 1} onClick={() => setSelected(item.id)}>
-                    اختر مقعدك
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    {buildWhatsAppUrl(
+                      item.routes?.transport_companies?.businesses?.phone,
+                      `مرحباً، أود الاستفسار عن رحلة ${item.routes?.origin} إلى ${item.routes?.destination} بتاريخ ${formatDate(item.departure_at)} قبل الحجز.`,
+                    ) && (
+                      <a
+                        href={buildWhatsAppUrl(
+                          item.routes?.transport_companies?.businesses?.phone,
+                          `مرحباً، أود الاستفسار عن رحلة ${item.routes?.origin} إلى ${item.routes?.destination} بتاريخ ${formatDate(item.departure_at)} قبل الحجز.`,
+                        )!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                        aria-label="الاستفسار عبر واتساب"
+                      >
+                        <MessageCircle className="size-4" />
+                        واتساب
+                      </a>
+                    )}
+                    <Button disabled={item.seats_available < 1} onClick={() => setSelected(item.id)}>
+                      اختر مقعدك
+                    </Button>
+                  </div>
                 </div>
               </article>
             ))}
