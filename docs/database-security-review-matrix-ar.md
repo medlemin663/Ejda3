@@ -55,15 +55,15 @@
 
 الدوال السبع التالية لا تمنح `EXECUTE` إلى `authenticated` أو `anon` أو `PUBLIC`؛ صلاحيتها في ACL محصورة في `postgres` و`service_role`. وهذا يقلل سطح RPC العام:
 
-| الدالة | الوسائط | صلاحيات التنفيذ |
-| --- | --- | --- |
-| `assert_ledger_transaction_balanced` | لا شيء | postgres, service_role |
-| `award_completed_operation` | لا شيء | postgres, service_role |
-| `create_operation_event` | لا شيء | postgres, service_role |
-| `deactivate_brokerage_offers_when_listing_paused` | لا شيء | postgres, service_role |
-| `handle_new_user` | لا شيء | postgres, service_role |
-| `log_brokerage_listing_created` | لا شيء | postgres, service_role |
-| `reverse_deal_commissions` | لا شيء | postgres, service_role |
+| الدالة                                            | الوسائط | صلاحيات التنفيذ        |
+| ------------------------------------------------- | ------- | ---------------------- |
+| `assert_ledger_transaction_balanced`              | لا شيء  | postgres, service_role |
+| `award_completed_operation`                       | لا شيء  | postgres, service_role |
+| `create_operation_event`                          | لا شيء  | postgres, service_role |
+| `deactivate_brokerage_offers_when_listing_paused` | لا شيء  | postgres, service_role |
+| `handle_new_user`                                 | لا شيء  | postgres, service_role |
+| `log_brokerage_listing_created`                   | لا شيء  | postgres, service_role |
+| `reverse_deal_commissions`                        | لا شيء  | postgres, service_role |
 
 هذه القائمة جرد ACL وليست إثباتاً أن كل دالة مرتبطة بمشغل بعينه؛ يلزم ربطها بجدول triggers عند تنفيذ مراجعة المشغلات الكاملة.
 
