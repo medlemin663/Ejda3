@@ -1,7 +1,7 @@
 # Generated code audit — TIMINIT
 
-- Generated UTC: 2026-12-25T16:25:34.227Z
-- Commit: 719b9db8836185579bcc0d699b53aaeb9e3a2467
+- Generated UTC: 2026-12-25T16:35:27.535Z
+- Commit: 006e54d9704359daf22eb6980ce24b9b94756d45
 - Scope: static repository scan only; no external connections.
 
 ## Summary
@@ -9,13 +9,13 @@
 | Metric           | Count |
 | ---------------- | ----: |
 | routes           |    22 |
-| libraries        |    18 |
+| libraries        |    20 |
 | components       |    53 |
-| tests            |     9 |
+| tests            |    11 |
 | migrations       |    42 |
-| scripts          |     3 |
+| scripts          |     4 |
 | workflows        |     9 |
-| exportedSymbols  |    73 |
+| exportedSymbols  |    74 |
 | markdownFiles    |    29 |
 | localLinks       |    21 |
 | brokenLocalLinks |     0 |
@@ -49,26 +49,28 @@
 
 ## Library modules and likely test references
 
-| Module                                  | Test reference                                           |
-| --------------------------------------- | -------------------------------------------------------- |
-| src/lib/account.functions.ts            | No likely filename/content match; manual review required |
-| src/lib/admin.functions.ts              | No likely filename/content match; manual review required |
-| src/lib/catalog.functions.ts            | No likely filename/content match; manual review required |
-| src/lib/commission.ts                   | src/test/commission.test.ts                              |
-| src/lib/error-capture.ts                | No likely filename/content match; manual review required |
-| src/lib/error-page.ts                   | No likely filename/content match; manual review required |
-| src/lib/format.ts                       | src/lib/whatsapp.test.ts, src/test/format.test.ts        |
-| src/lib/lovable-error-reporting.ts      | No likely filename/content match; manual review required |
-| src/lib/merchant-analytics.functions.ts | No likely filename/content match; manual review required |
-| src/lib/module-contracts.ts             | src/test/module-contracts.test.ts                        |
-| src/lib/notifications.functions.ts      | No likely filename/content match; manual review required |
-| src/lib/points.functions.ts             | No likely filename/content match; manual review required |
-| src/lib/points.server.ts                | No likely filename/content match; manual review required |
-| src/lib/queries.ts                      | No likely filename/content match; manual review required |
-| src/lib/support.functions.ts            | No likely filename/content match; manual review required |
-| src/lib/utils.ts                        | No likely filename/content match; manual review required |
-| src/lib/whatsapp.test.ts                | src/lib/whatsapp.test.ts                                 |
-| src/lib/whatsapp.ts                     | src/lib/whatsapp.test.ts                                 |
+| Module                                  | Test reference                                                                        |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| src/lib/account.functions.ts            | No likely filename/content match; manual review required                              |
+| src/lib/admin.functions.ts              | No likely filename/content match; manual review required                              |
+| src/lib/catalog.functions.ts            | No likely filename/content match; manual review required                              |
+| src/lib/commission.ts                   | src/test/commission.test.ts                                                           |
+| src/lib/error-capture.ts                | No likely filename/content match; manual review required                              |
+| src/lib/error-page.ts                   | No likely filename/content match; manual review required                              |
+| src/lib/format.ts                       | src/lib/safe-release-utils.test.ts, src/lib/whatsapp.test.ts, src/test/format.test.ts |
+| src/lib/merchant-analytics.functions.ts | No likely filename/content match; manual review required                              |
+| src/lib/module-contracts.ts             | src/test/module-contracts.test.ts                                                     |
+| src/lib/notifications.functions.ts      | No likely filename/content match; manual review required                              |
+| src/lib/points.functions.ts             | No likely filename/content match; manual review required                              |
+| src/lib/points.server.ts                | No likely filename/content match; manual review required                              |
+| src/lib/queries.ts                      | No likely filename/content match; manual review required                              |
+| src/lib/safe-release-utils.test.ts      | src/lib/safe-release-utils.test.ts                                                    |
+| src/lib/support.functions.ts            | No likely filename/content match; manual review required                              |
+| src/lib/utils.ts                        | src/lib/safe-release-utils.test.ts                                                    |
+| src/lib/whatsapp.test.ts                | src/lib/whatsapp.test.ts                                                              |
+| src/lib/whatsapp.ts                     | src/lib/whatsapp.test.ts                                                              |
+| src/lib/worker-version.test.ts          | src/lib/worker-version.test.ts                                                        |
+| src/lib/worker-version.ts               | src/lib/worker-version.test.ts                                                        |
 
 ## SQL inventory
 
