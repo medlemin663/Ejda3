@@ -38,7 +38,7 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ejda3_security_test
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Run isolated PostgreSQL security regression tests
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/security_regression.sql
