@@ -8,7 +8,10 @@ import { execFileSync } from "node:child_process";
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
 const out=path.join(root,"docs","generated");
 const check=process.argv.includes("--check");
-const generatedAt=new Date().toISOString();
+let generatedAt=new Date().toISOString();
+if(process.argv.includes("--check") && existsSync(path.join(out,"repository-inventory.json"))){
+ try{generatedAt=JSON.parse(await readFile(path.join(out,"repository-inventory.json"),"utf8")).generatedAt||generatedAt;}catch{}
+}
 const read=async p=>readFile(path.join(root,p),"utf8");
 const walk=async(dir,accept=()=>true)=>{
  const abs=path.join(root,dir); if(!existsSync(abs)) return [];
@@ -93,5 +96,5 @@ await mkdir(out,{recursive:true});
 const outputs=[["repository-inventory.json",JSON.stringify(inventory,null,2)+"\n"],["platform-audit.md",lines]];
 let stale=false;
 for(const [name,content] of outputs){const file=path.join(out,name);if(check){if(!existsSync(file)||await readFile(file,"utf8")!==content){console.error("STALE: docs/generated/"+name);stale=true;}}else{await writeFile(file,content,"utf8");console.log("WROTE: docs/generated/"+name);}}
-if(broken.length) console.warn("Unresolved local links: "+broken.length);
+if(broken.length){console.warn("Unresolved local links: "+broken.length);for(const item of broken) console.warn(item.from+" -> "+item.target);}
 if(check&&stale) process.exitCode=1; else console.log("Documentation audit "+(check?"check":"generation")+" complete.");
