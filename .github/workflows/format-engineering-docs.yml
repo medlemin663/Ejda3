@@ -37,6 +37,7 @@ jobs:
             docs/engineering-handoff-ar.md \
             docs/product-charter-roadmap-ar.md \
             docs/self-updating-audit-ar.md \
+            docs/live-database-audit-ar-2026-12-25.md \
             docs/test-registry-ar.md
       - uses: stefanzweifel/git-auto-commit-action@v6
         with:
