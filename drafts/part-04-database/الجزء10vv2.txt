@@ -1,0 +1,652 @@
+✅ تسليم المجموعة العاشرة — ثلاثة أجزاء كاملة
+
+سأسلّم الآن ثلاثة أجزاء نهائية وفق الطول المتوازن:
+
+· PART 64 — Notifications UI
+· PART 65 — Settings UI
+· PART 66 — Audit UI
+
+---
+
+📦 PART 64 — NOTIFICATIONS UI
+
+الملفات
+
+# الملف المسار
+522 notifications/page.tsx /apps/web/src/app/notifications/page.tsx
+523 notifications.types.ts /apps/web/src/types/notifications.types.ts
+524 notifications.service.ts /apps/web/src/services/notifications.service.ts
+525 NotificationCard.tsx /apps/web/src/components/notifications/NotificationCard.tsx
+
+---
+
+📄 FILE 522
+
+المسار: /apps/web/src/app/notifications/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { NotificationCard } from '@/components/notifications/NotificationCard';
+import {
+  fetchNotifications,
+  markAllAsRead,
+} from '@/services/notifications.service';
+import { NotificationItem } from '@/types/notifications.types';
+import { Button } from '@/components/ui/button';
+
+export default function NotificationsPage() {
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  async function loadNotifications() {
+    setIsLoading(true);
+    try {
+      const data = await fetchNotifications();
+      setNotifications(data);
+    } catch {
+      toast.error('فشل تحميل الإشعارات');
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadNotifications();
+  }, []);
+
+  async function handleMarkAllAsRead() {
+    try {
+      await markAllAsRead();
+      setNotifications((prev) =>
+        prev.map((n) => ({ ...n, isRead: true })),
+      );
+      toast.success('تم تحديد الكل كمقروء');
+    } catch {
+      toast.error('فشل تحديث الإشعارات');
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        {[...Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-24" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">الإشعارات</h1>
+        {notifications.some((n) => !n.isRead) && (
+          <Button variant="outline" size="sm" onClick={handleMarkAllAsRead}>
+            تحديد الكل كمقروء
+          </Button>
+        )}
+      </div>
+
+      {notifications.length === 0 ? (
+        <EmptyState
+          title="لا توجد إشعارات"
+          description="أنت على اطلاع بكل جديد"
+          icon="🔔"
+        />
+      ) : (
+        <div className="space-y-3">
+          {notifications.map((notification) => (
+            <NotificationCard
+              key={notification.id}
+              notification={notification}
+              onUpdate={loadNotifications}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 523
+
+المسار: /apps/web/src/types/notifications.types.ts
+
+```typescript
+export interface NotificationItem {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  isRead: boolean;
+  createdAt: string;
+}
+```
+
+---
+
+📄 FILE 524
+
+المسار: /apps/web/src/services/notifications.service.ts
+
+```typescript
+import { apiClient } from '@/lib/api-client';
+import { NotificationItem } from '@/types/notifications.types';
+
+export async function fetchNotifications(): Promise<NotificationItem[]> {
+  const response = await apiClient.get('/notifications/me');
+  return response.data;
+}
+
+export async function markAsRead(id: string): Promise<void> {
+  await apiClient.patch(`/notifications/${id}/read`);
+}
+
+export async function markAllAsRead(): Promise<void> {
+  await apiClient.patch('/notifications/me/read-all');
+}
+```
+
+---
+
+📄 FILE 525
+
+المسار: /apps/web/src/components/notifications/NotificationCard.tsx
+
+```tsx
+'use client';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { NotificationItem } from '@/types/notifications.types';
+import { markAsRead } from '@/services/notifications.service';
+import { cn } from '@/lib/utils';
+
+interface NotificationCardProps {
+  notification: NotificationItem;
+  onUpdate: () => void;
+}
+
+export function NotificationCard({
+  notification,
+  onUpdate,
+}: NotificationCardProps) {
+  async function handleMarkAsRead() {
+    try {
+      await markAsRead(notification.id);
+      onUpdate();
+    } catch {
+      // ignore
+    }
+  }
+
+  return (
+    <Card
+      className={cn(
+        'transition-colors',
+        !notification.isRead && 'border-primary/50 bg-primary/5',
+      )}
+    >
+      <CardHeader className="pb-2 flex flex-row items-center justify-between">
+        <CardTitle className="text-sm">{notification.title}</CardTitle>
+        {!notification.isRead && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleMarkAsRead}
+          >
+            تحديد كمقروء
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        <p className="text-sm text-muted-foreground">{notification.body}</p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {new Date(notification.createdAt).toLocaleString('ar-MR')}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 64
+
+```
+Part: 64 — NOTIFICATIONS UI
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+📦 PART 65 — SETTINGS UI
+
+الملفات
+
+# الملف المسار
+526 settings/page.tsx /apps/web/src/app/settings/page.tsx
+527 settings.types.ts /apps/web/src/types/settings.types.ts
+528 settings.service.ts /apps/web/src/services/settings.service.ts
+
+---
+
+📄 FILE 526
+
+المسار: /apps/web/src/app/settings/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  fetchSettings,
+  updateSettings,
+} from '@/services/settings.service';
+import { SystemSettings } from '@/types/settings.types';
+
+export default function SettingsPage() {
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const data = await fetchSettings();
+        setSettings(data);
+      } catch {
+        toast.error('فشل تحميل الإعدادات');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadSettings();
+  }, []);
+
+  async function handleSave() {
+    if (!settings) return;
+    setIsSaving(true);
+    try {
+      await updateSettings(settings);
+      toast.success('تم حفظ الإعدادات');
+    } catch {
+      toast.error('فشل حفظ الإعدادات');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  if (!settings) {
+    return (
+      <div className="p-4 text-center text-muted-foreground">
+        لا توجد إعدادات
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <h1 className="text-xl font-bold">إعدادات النظام</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>الإعدادات العامة</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <label className="text-sm font-medium">اسم التطبيق</label>
+            <Input
+              value={settings.appName}
+              onChange={(e) =>
+                setSettings({ ...settings, appName: e.target.value })
+              }
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-medium">العملة الافتراضية</label>
+              <Input
+                value={settings.defaultCurrency}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    defaultCurrency: e.target.value,
+                  })
+                }
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">اللغة الافتراضية</label>
+              <Input
+                value={settings.defaultLanguage}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    defaultLanguage: e.target.value,
+                  })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-medium">الدولة الافتراضية</label>
+              <Input
+                value={settings.defaultCountry}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    defaultCountry: e.target.value,
+                  })
+                }
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium">المنطقة الزمنية</label>
+              <Input
+                value={settings.timezone}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    timezone: e.target.value,
+                  })
+                }
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="maintenanceMode"
+              checked={settings.maintenanceMode}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  maintenanceMode: e.target.checked,
+                })
+              }
+              className="h-4 w-4"
+            />
+            <label htmlFor="maintenanceMode" className="text-sm">
+              وضع الصيانة
+            </label>
+          </div>
+
+          <Button onClick={handleSave} disabled={isSaving}>
+            {isSaving ? 'جاري الحفظ...' : 'حفظ الإعدادات'}
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 527
+
+المسار: /apps/web/src/types/settings.types.ts
+
+```typescript
+export interface SystemSettings {
+  id?: string;
+  tenantId?: string;
+  appName: string;
+  defaultCurrency: string;
+  defaultLanguage: string;
+  defaultCountry: string;
+  timezone: string;
+  maintenanceMode: boolean;
+  metadata?: Record<string, unknown>;
+}
+```
+
+---
+
+📄 FILE 528
+
+المسار: /apps/web/src/services/settings.service.ts
+
+```typescript
+import { apiClient } from '@/lib/api-client';
+import { SystemSettings } from '@/types/settings.types';
+
+export async function fetchSettings(): Promise<SystemSettings> {
+  const response = await apiClient.get('/settings');
+  return response.data;
+}
+
+export async function updateSettings(
+  settings: SystemSettings,
+): Promise<SystemSettings> {
+  const response = await apiClient.patch('/settings', settings);
+  return response.data;
+}
+```
+
+---
+
+✅ CHECKPOINT PART 65
+
+```
+Part: 65 — SETTINGS UI
+Files delivered: 3
+Status: COMPLETE
+```
+
+---
+
+📦 PART 66 — AUDIT UI
+
+الملفات
+
+# الملف المسار
+529 audit/page.tsx /apps/web/src/app/audit/page.tsx
+530 audit.types.ts /apps/web/src/types/audit.types.ts
+531 audit.service.ts /apps/web/src/services/audit.service.ts
+532 AuditLogCard.tsx /apps/web/src/components/audit/AuditLogCard.tsx
+
+---
+
+📄 FILE 529
+
+المسار: /apps/web/src/app/audit/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { AuditLogCard } from '@/components/audit/AuditLogCard';
+import { fetchAuditLogs } from '@/services/audit.service';
+import { AuditLogItem } from '@/types/audit.types';
+
+export default function AuditPage() {
+  const [logs, setLogs] = useState<AuditLogItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadLogs() {
+      try {
+        const data = await fetchAuditLogs();
+        setLogs(data);
+      } catch {
+        toast.error('فشل تحميل سجل التدقيق');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadLogs();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        {[...Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-20" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-4">
+      <h1 className="text-xl font-bold">سجل التدقيق</h1>
+
+      {logs.length === 0 ? (
+        <EmptyState
+          title="لا يوجد سجل"
+          description="لم يتم تسجيل أي إجراء"
+          icon="📋"
+        />
+      ) : (
+        <div className="space-y-3">
+          {logs.map((log) => (
+            <AuditLogCard key={log.id} log={log} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 530
+
+المسار: /apps/web/src/types/audit.types.ts
+
+```typescript
+export interface AuditLogItem {
+  id: string;
+  action: string;
+  userId: string;
+  tenantId: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+```
+
+---
+
+📄 FILE 531
+
+المسار: /apps/web/src/services/audit.service.ts
+
+```typescript
+import { apiClient } from '@/lib/api-client';
+import { AuditLogItem } from '@/types/audit.types';
+
+export async function fetchAuditLogs(): Promise<AuditLogItem[]> {
+  const response = await apiClient.get('/audit');
+  return response.data;
+}
+```
+
+---
+
+📄 FILE 532
+
+المسار: /apps/web/src/components/audit/AuditLogCard.tsx
+
+```tsx
+'use client';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AuditLogItem } from '@/types/audit.types';
+
+interface AuditLogCardProps {
+  log: AuditLogItem;
+}
+
+export function AuditLogCard({ log }: AuditLogCardProps) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm">{log.action}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-xs text-muted-foreground">
+          المستخدم: {log.userId}
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {new Date(log.createdAt).toLocaleString('ar-MR')}
+        </p>
+        {Object.keys(log.metadata).length > 0 && (
+          <p className="mt-2 text-xs text-muted-foreground line-clamp-2">
+            {JSON.stringify(log.metadata)}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 66
+
+```
+Part: 66 — AUDIT UI
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — المجموعة العاشرة (الأخيرة)
+
+```
+Parts delivered: 64, 65, 66
+Total files delivered: 11
+Status: COMPLETE
+Next: مراجعة نهائية شاملة + تقرير جاهزية
+```
+
+---
+
+اكتملت جميع الأجزاء الإضافية (37–66).
+المنصة الآن مكتملة على مستوى الكود والواجهات والوحدات التشغيلية الأساسية.
+
+هل تريد أن أبدأ الآن بالمراجعة النهائية الشاملة وتقرير الجاهزية؟
