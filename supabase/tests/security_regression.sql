@@ -215,25 +215,25 @@ where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 reset role;
 
-do $
+do $anon_check$
 begin
   if has_function_privilege('anon', 'public.has_role(uuid, public.app_role)', 'EXECUTE') then
     raise exception 'FAIL: anon can execute the role lookup RPC';
   end if;
 end;
-$;
+$anon_check$;
 
 -- Server-side service_role calls without an end-user JWT retain cross-user inspection.
 set local role service_role;
 select set_config('request.jwt.claim.sub', '', true);
 
-do $
+do $service_role_check$
 begin
   if not public.has_role('44444444-4444-4444-8444-444444444444', 'platform_admin') then
     raise exception 'FAIL: service_role lost its server-side role lookup capability';
   end if;
 end;
-$;
+$service_role_check$;
 
 reset role;
 
