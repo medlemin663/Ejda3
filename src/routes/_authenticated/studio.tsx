@@ -404,8 +404,8 @@ function StudioPage() {
                       {verificationBusy === item.id ? "جارٍ فتح الطلب..." : "طلب بدء التوثيق"}
                     </Button>
                     <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
-                      هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر
-                      تذكرة الدعم.
+                      هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر تذكرة
+                      الدعم.
                     </p>
                   </div>
                 </article>
