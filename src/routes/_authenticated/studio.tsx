@@ -367,7 +367,6 @@ function StudioPage() {
                     <span className="font-latin text-sm font-bold tracking-wider" dir="ltr">
                       {item.referral_code}
                     </span>
-
                   </div>
                 </button>
               ))}
