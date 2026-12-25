@@ -5,10 +5,7 @@ export function normalizeMauritaniaWhatsAppNumber(phone: string | null | undefin
   return /^222[2-4]\d{7}$/.test(international) ? international : null;
 }
 
-export function buildWhatsAppUrl(
-  phone: string | null | undefined,
-  message: string,
-): string | null {
+export function buildWhatsAppUrl(phone: string | null | undefined, message: string): string | null {
   const number = normalizeMauritaniaWhatsAppNumber(phone);
   if (!number) return null;
   const text = message.trim().slice(0, 1000);
