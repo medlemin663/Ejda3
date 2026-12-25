@@ -35,7 +35,8 @@ const all=unique([...routes,...libs,...components,...tests,...migrations,...scri
 const contents=new Map(await Promise.all(all.map(async p=>[p,await read(p)])));
 const routeRows=routes.map(p=>{
  const raw=p.replace(/^src\/routes\//,"").replace(/\.(tsx?|jsx?)$/,"");
- const route=raw==="index"?"/":"/"+raw.replace(/\/route$/,"").replace(/\/index$/,"").replace(/\$([A-Za-z0-9_]+)/g,":$1");
+ const routeParts=raw.split("/").filter(part=>part&&!part.startsWith("_")&&part!=="index"&&part!=="route");
+ const route=routeParts.length?"/"+routeParts.join("/").replace(/\$([A-Za-z0-9_]+)/g,":$1"):"/";
  const s=contents.get(p)||"";
  return {file:p,route,loader:/\b(loader|beforeLoad)\s*:/.test(s),serverFunction:/createServerFn|\.handler\s*\(/.test(s),form:/<form|useForm|handleSubmit/.test(s)};
 });
