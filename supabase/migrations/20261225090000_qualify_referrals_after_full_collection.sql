@@ -34,9 +34,9 @@ begin
     o.business_id,
     o.status,
     o.amount_mru,
-    p.referred_by,
-    b.owner_id,
-    b.referred_by
+    p.referred_by as customer_referrer,
+    b.owner_id as business_owner,
+    b.referred_by as merchant_referrer
   into v_operation
   from public.operations o
   join public.profiles p on p.id = o.customer_id
@@ -60,9 +60,9 @@ begin
     return new;
   end if;
 
-  v_customer_referrer := v_operation.referred_by;
-  v_business_owner := v_operation.owner_id;
-  v_merchant_referrer := v_operation.referred_by_2;
+  v_customer_referrer := v_operation.customer_referrer;
+  v_business_owner := v_operation.business_owner;
+  v_merchant_referrer := v_operation.merchant_referrer;
 
   if v_customer_referrer is not null
      and v_customer_referrer <> v_operation.customer_id then
