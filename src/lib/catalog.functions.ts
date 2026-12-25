@@ -86,7 +86,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       ? db
           .from("trips")
           .select(
-            "id,departure_at,arrival_at,price_mru,seats_available,status,routes(origin,destination,transport_companies(businesses(name)))",
+            "id,departure_at,arrival_at,price_mru,seats_available,status,routes(origin,destination,transport_companies(businesses(name,phone)))",
           )
           .eq("status", "scheduled")
           .gte("departure_at", new Date().toISOString())
