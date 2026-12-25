@@ -88,10 +88,7 @@ const routeRows = routes.map((file) => {
   const raw = file.replace(/^src\/routes\//, "").replace(/\.(tsx?|jsx?)$/, "");
   const routeParts = raw
     .split("/")
-    .filter(
-      (part) =>
-        part && !part.startsWith("_") && part !== "index" && part !== "route",
-    );
+    .filter((part) => part && !part.startsWith("_") && part !== "index" && part !== "route");
   const route = routeParts.length
     ? "/" + routeParts.join("/").replace(/\$([A-Za-z0-9_]+)/g, ":$1")
     : "/";
