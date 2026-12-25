@@ -1,0 +1,40 @@
+name: Format database review documentation
+
+on:
+  push:
+    branches:
+      - fix/live-db-security-regressions
+    paths:
+      - "docs/database-migration-baseline-gap-ar.md"
+      - "docs/database-security-review-matrix-ar.md"
+      - ".github/workflows/format-db-review-docs.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: fix/live-db-security-regressions
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format database review docs
+        run: bunx prettier --write docs/database-migration-baseline-gap-ar.md docs/database-security-review-matrix-ar.md
+
+      - name: Commit formatting
+        uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          branch: fix/live-db-security-regressions
+          commit_message: "docs: format database security review"
+          file_pattern: docs/database-migration-baseline-gap-ar.md docs/database-security-review-matrix-ar.md
