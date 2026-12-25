@@ -1,7 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft, BusFront, CalendarDays, Users, X, Search, RotateCcw, MessageCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  BusFront,
+  CalendarDays,
+  Users,
+  X,
+  Search,
+  RotateCcw,
+  MessageCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
@@ -292,7 +301,7 @@ function TransportPage() {
                         href={buildWhatsAppUrl(
                           item.routes?.transport_companies?.businesses?.phone,
                           `مرحباً، أود الاستفسار عن رحلة ${item.routes?.origin} إلى ${item.routes?.destination} بتاريخ ${formatDate(item.departure_at)} قبل الحجز.`,
-                        )!}
+                        ) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
@@ -302,7 +311,10 @@ function TransportPage() {
                         واتساب
                       </a>
                     )}
-                    <Button disabled={item.seats_available < 1} onClick={() => setSelected(item.id)}>
+                    <Button
+                      disabled={item.seats_available < 1}
+                      onClick={() => setSelected(item.id)}
+                    >
                       اختر مقعدك
                     </Button>
                   </div>
