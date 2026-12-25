@@ -121,7 +121,6 @@ bun run smoke
 
 تبقى الأسرار خارج المتصفح وGit والسجلات كما في السياسة الأصلية. ملف `.env.example` في جذر المستودع يوثق أسماء المتغيرات فقط دون قيم.
 
-
 ## نتيجة تدقيق المنصات — 2026-12-25
 
 آخر Cloudflare Workers Build على `main` نجح ونشر الإصدار `65e59a8c-20cf-466f-a765-88fb07dfd78e` بنسبة 100%. في المقابل فشل GitHub Actions safe-release قبل النشر بسبب غياب `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`. لا يجوز اعتبار هذين المسارين متكافئين: إعداد Workers Builds الحالي ينشر مباشرة دون canary أو بوابة `release:safe`.
