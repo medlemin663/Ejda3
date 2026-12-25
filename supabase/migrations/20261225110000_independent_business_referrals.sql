@@ -9,6 +9,9 @@ alter table public.businesses
 
 create unique index if not exists businesses_referral_code_key
   on public.businesses (referral_code);
+create index if not exists businesses_referred_by_business_id_idx
+  on public.businesses (referred_by_business_id)
+  where referred_by_business_id is not null;
 
 create table if not exists public.business_referrals (
   id uuid primary key default gen_random_uuid(),
@@ -147,7 +150,8 @@ begin
       select b.id, b.owner_id into v_referrer_business, v_referrer
         from public.businesses b
        where b.referral_code = upper(trim(p_referral_code))
-         and b.owner_id <> v_owner;
+         and b.owner_id <> v_owner
+         and b.is_active = true;
     else
       select p.id into v_referrer
         from public.profiles p
