@@ -28,7 +28,7 @@ const routes=await walk("src/routes",p=>/\.(tsx?|jsx?)$/.test(p)&&!p.endsWith("r
 const libs=await walk("src/lib",p=>/\.(tsx?|jsx?)$/.test(p));
 const components=await walk("src/components",p=>/\.(tsx?|jsx?)$/.test(p));
 const tests=await walk("src",p=>/\.(test|spec)\.[jt]sx?$/.test(p));
-const migrations=unique([...(await walk("supabase/migrations",p=>/\.sql$/i.test(p))),...(await walk("drizzle/migrations",p=>/\.sql$/i.test(p))]);
+const migrations=unique([...(await walk("supabase/migrations",p=>/\.sql$/i.test(p))),...(await walk("drizzle/migrations",p=>/\.sql$/i.test(p)))]);
 const scripts=await walk("scripts",p=>/\.(mjs|cjs|js|ts|sh)$/i.test(p));
 const workflows=await walk(".github/workflows",p=>/\.ya?ml$/i.test(p));
 const all=unique([...routes,...libs,...components,...tests,...migrations,...scripts,...workflows]);
