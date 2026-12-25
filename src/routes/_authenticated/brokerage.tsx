@@ -630,9 +630,27 @@ function BrokeragePage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {[
             { label: "إجمالي الطلبات", value: promotions.length },
-            { label: "بانتظار المراجعة", value: promotions.filter((item) => item.status === "pending_review").length },
-            { label: "نشطة حالياً", value: promotions.filter((item) => item.status === "active" && !!item.starts_at && !!item.ends_at && new Date(item.starts_at).getTime() <= Date.now() && new Date(item.ends_at).getTime() > Date.now()).length },
-            { label: "ميزانيات مقترحة", value: formatMRU(promotions.reduce((sum, item) => sum + Number(item.budget_mru ?? 0), 0)) },
+            {
+              label: "بانتظار المراجعة",
+              value: promotions.filter((item) => item.status === "pending_review").length,
+            },
+            {
+              label: "نشطة حالياً",
+              value: promotions.filter(
+                (item) =>
+                  item.status === "active" &&
+                  !!item.starts_at &&
+                  !!item.ends_at &&
+                  new Date(item.starts_at).getTime() <= Date.now() &&
+                  new Date(item.ends_at).getTime() > Date.now(),
+              ).length,
+            },
+            {
+              label: "ميزانيات مقترحة",
+              value: formatMRU(
+                promotions.reduce((sum, item) => sum + Number(item.budget_mru ?? 0), 0),
+              ),
+            },
           ].map((metric) => (
             <article key={metric.label} className="surface-card rounded-2xl p-4">
               <p className="text-xs text-muted-foreground">{metric.label}</p>
@@ -641,7 +659,8 @@ function BrokeragePage() {
           ))}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          هذه مؤشرات لطلبات الترويج والميزانيات المقترحة فقط؛ ليست إنفاقاً محصّلاً أو مشاهدات أو نقرات.
+          هذه مؤشرات لطلبات الترويج والميزانيات المقترحة فقط؛ ليست إنفاقاً محصّلاً أو مشاهدات أو
+          نقرات.
         </p>
         <div className="surface-card mt-4 rounded-3xl p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
