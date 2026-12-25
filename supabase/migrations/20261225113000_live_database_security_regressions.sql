@@ -1,4 +1,4 @@
--- Read-only audit follow-up: close four verified database security/configuration gaps.
+-- Read-only audit follow-up: close five verified database security/configuration gaps.
 -- This migration is intentionally additive and is NOT applied to production by this PR.
 
 -- DB-01: authenticated callers may only inspect their own roles.
@@ -115,3 +115,56 @@ set
   public = false,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
+
+
+-- DB-05: the first-admin bootstrap must reject a missing or non-matching email.
+-- SQL NULL comparisons are not true in PL/pgSQL IF statements; use IS DISTINCT FROM.
+create or replace function public.bootstrap_super_admin()
+returns boolean
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_email text;
+begin
+  if auth.uid() is null or coalesce(auth.jwt()->>'aal', '') <> 'aal2' then
+    raise exception 'Multi-factor authentication required';
+  end if;
+
+  if exists (
+    select 1
+    from public.user_roles
+    where role = 'super_admin'
+  ) then
+    raise exception 'Super admin already assigned';
+  end if;
+
+  select lower(email)
+    into v_email
+    from auth.users
+   where id = auth.uid();
+
+  if v_email is distinct from 'medlemin065@gmail.com' then
+    raise exception 'Account is not eligible';
+  end if;
+
+  insert into public.user_roles(user_id, role)
+  values (auth.uid(), 'super_admin');
+
+  insert into public.admin_audit_logs(actor_id, target_id, action, details)
+  values (
+    auth.uid(),
+    auth.uid(),
+    'bootstrap_super_admin',
+    jsonb_build_object('method', 'verified_email_and_mfa')
+  );
+
+  return true;
+end;
+$$;
+
+revoke execute on function public.bootstrap_super_admin()
+  from public, anon;
+grant execute on function public.bootstrap_super_admin()
+  to authenticated, service_role;
