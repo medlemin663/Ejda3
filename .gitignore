@@ -54,3 +54,6 @@ twa/manifest-checksum.txt
 .env
 .env.*
 !.env.example
+
+# Safe-release gate local state
+scripts/.safe-release-state.json
