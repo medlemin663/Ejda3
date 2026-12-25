@@ -257,7 +257,12 @@ function TransportPage() {
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {trips.map((item) => (
+            {trips.map((item) => {
+              const whatsappUrl = buildWhatsAppUrl(
+                item.routes?.transport_companies?.businesses?.phone,
+                `مرحباً، أود الاستفسار عن رحلة ${item.routes?.origin} إلى ${item.routes?.destination} بتاريخ ${formatDate(item.departure_at)} قبل الحجز.`,
+              );
+              return (
               <article key={item.id} className="surface-card rounded-2xl p-5 md:p-6">
                 <div className="flex items-center justify-between">
                   <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
@@ -293,15 +298,9 @@ function TransportPage() {
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-lg text-primary">{formatMRU(item.price_mru)}</strong>
                   <div className="flex items-center gap-2">
-                    {buildWhatsAppUrl(
-                      item.routes?.transport_companies?.businesses?.phone,
-                      `مرحباً، أود الاستفسار عن رحلة ${item.routes?.origin} إلى ${item.routes?.destination} بتاريخ ${formatDate(item.departure_at)} قبل الحجز.`,
-                    ) && (
+                    {whatsappUrl && (
                       <a
-                        href={buildWhatsAppUrl(
-                          item.routes?.transport_companies?.businesses?.phone,
-                          `مرحباً، أود الاستفسار عن رحلة ${item.routes?.origin} إلى ${item.routes?.destination} بتاريخ ${formatDate(item.departure_at)} قبل الحجز.`,
-                        ) ?? undefined}
+                        href={whatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
@@ -320,7 +319,8 @@ function TransportPage() {
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
