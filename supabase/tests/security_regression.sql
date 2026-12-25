@@ -197,6 +197,10 @@ begin
 end;
 $bootstrap_wrong_email$;
 
+-- Check the resulting role state as the fixture owner; authenticated users
+-- intentionally do not have direct SELECT access to user_roles.
+reset role;
+
 do $bootstrap_no_escalation$
 begin
   if exists (select 1 from public.user_roles where role = 'super_admin') then
