@@ -1,4 +1,4 @@
--- Read-only audit follow-up: close five verified database security/configuration gaps.
+-- Read-only audit follow-up: close seven verified database security/configuration gaps.
 -- This migration is intentionally additive and is NOT applied to production by this PR.
 
 -- DB-01: authenticated callers may only inspect their own roles.
@@ -167,4 +167,173 @@ $$;
 revoke execute on function public.bootstrap_super_admin()
   from public, anon;
 grant execute on function public.bootstrap_super_admin()
+  to authenticated, service_role;
+
+
+-- DB-06: reject missing authenticated identities before allowing an offer withdrawal.
+create or replace function public.respond_listing_offer(p_offer_id uuid, p_status text)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_offer record;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if p_status is null or p_status not in ('accepted', 'rejected', 'withdrawn') then
+    raise exception 'Invalid offer status';
+  end if;
+
+  select *
+    into v_offer
+    from public.listing_offers
+   where id = p_offer_id
+   for update;
+
+  if not found or v_offer.status <> 'pending' then
+    raise exception 'Offer is not pending';
+  end if;
+
+  if p_status = 'withdrawn' then
+    if v_offer.buyer_id is distinct from auth.uid() then
+      raise exception 'Forbidden';
+    end if;
+  elsif not exists (
+    select 1
+    from public.products p
+    join public.stores s on s.id = p.store_id
+    where p.id = v_offer.product_id
+      and public.is_business_owner(s.business_id)
+  ) then
+    raise exception 'Forbidden';
+  end if;
+
+  update public.listing_offers
+     set status = p_status,
+         updated_at = now()
+   where id = p_offer_id;
+
+  insert into public.notifications(user_id, title, body, kind)
+  values (
+    v_offer.buyer_id,
+    'تحديث عرض السعر',
+    'حالة العرض: ' || p_status,
+    'operation'
+  );
+
+  return p_offer_id;
+end;
+$$;
+
+revoke execute on function public.respond_listing_offer(uuid, text)
+  from public, anon;
+grant execute on function public.respond_listing_offer(uuid, text)
+  to authenticated, service_role;
+
+-- DB-07: SQL NULL must not pass the JSON array validation for a new order.
+create or replace function public.place_order(
+  p_store_id uuid,
+  p_items jsonb,
+  p_delivery_address text default '',
+  p_notes text default ''
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_order_id uuid;
+  v_item jsonb;
+  v_product record;
+  v_quantity integer;
+  v_total numeric(14,2) := 0;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
+
+  if p_items is null or jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Invalid order items';
+  end if;
+
+  if jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 50 then
+    raise exception 'Invalid order items';
+  end if;
+
+  insert into public.orders(store_id, customer_id, delivery_address, notes)
+  values (
+    p_store_id,
+    auth.uid(),
+    left(p_delivery_address, 500),
+    left(p_notes, 1000)
+  )
+  returning id into v_order_id;
+
+  for v_item in
+    select * from jsonb_array_elements(p_items)
+  loop
+    v_quantity := coalesce((v_item->>'quantity')::integer, 0);
+    if v_quantity < 1 or v_quantity > 100 then
+      raise exception 'Invalid quantity';
+    end if;
+
+    select *
+      into v_product
+      from public.products
+     where id = (v_item->>'product_id')::uuid
+       and store_id = p_store_id
+       and is_active = true
+     for update;
+
+    if not found then
+      raise exception 'Product unavailable';
+    end if;
+
+    if v_product.stock < v_quantity then
+      raise exception 'Insufficient stock for %', v_product.name;
+    end if;
+
+    insert into public.order_items(
+      order_id, product_id, product_name, unit_price_mru, quantity
+    )
+    values (
+      v_order_id,
+      v_product.id,
+      v_product.name,
+      v_product.price_mru,
+      v_quantity
+    );
+
+    update public.products
+       set stock = stock - v_quantity,
+           updated_at = now()
+     where id = v_product.id;
+
+    v_total := v_total + v_product.price_mru * v_quantity;
+  end loop;
+
+  update public.orders
+     set total_mru = v_total
+   where id = v_order_id;
+
+  insert into public.operations(
+    operation_type, source_id, customer_id, business_id, amount_mru, status
+  )
+  select
+    'order', v_order_id, auth.uid(), s.business_id, v_total, 'pending'
+  from public.stores s
+  where s.id = p_store_id;
+
+  return v_order_id;
+end;
+$$;
+
+revoke execute on function public.place_order(uuid, jsonb, text, text)
+  from public, anon;
+grant execute on function public.place_order(uuid, jsonb, text, text)
   to authenticated, service_role;
