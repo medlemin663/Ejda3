@@ -28,6 +28,8 @@ import {
 } from "@/components/ui/select";
 import { EmptyState } from "@/components/EmptyState";
 import { StudioOverview } from "@/components/StudioOverview";
+import { MerchantAnalytics } from "@/components/MerchantAnalytics";
+import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
 
 export const Route = createFileRoute("/_authenticated/studio")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -67,6 +69,12 @@ function StudioPage() {
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
+  const { data: merchantAnalytics } = useQuery({
+    queryKey: ["merchant-analytics", business?.id ?? "all"],
+    enabled: businessIds.length > 0,
+    queryFn: () => getMerchantAnalytics({ data: { businessId: business?.id ?? null } }),
+    staleTime: 60_000,
+  });
   const { data: ownerOperations = [] } = useQuery({
     queryKey: ["owner-operations", businessIds],
     enabled: businessIds.length > 0,
@@ -259,6 +267,7 @@ function StudioPage() {
         )}
       </div>
       <StudioOverview businesses={data.businesses} operations={ownerOperations} />
+      {merchantAnalytics && <MerchantAnalytics data={merchantAnalytics} />}
       <div className="mt-7 flex gap-2 overflow-x-auto pb-2">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
