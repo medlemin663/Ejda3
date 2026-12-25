@@ -209,6 +209,48 @@ begin
 end;
 $bootstrap_no_escalation$;
 
+-- DB-06: an RPC with no authenticated subject must not withdraw an offer.
+select set_config('request.jwt.claim.sub', '', true);
+
+do $listing_offer_no_subject$
+begin
+  begin
+    perform public.respond_listing_offer(
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      'withdrawn'
+    );
+    raise exception 'FAIL: offer withdrawal accepted without auth.uid()';
+  exception
+    when others then
+      if sqlerrm <> 'Authentication required' then
+        raise;
+      end if;
+  end;
+end;
+$listing_offer_no_subject$;
+
+-- DB-07: SQL NULL is not a valid order item array.
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+
+do $place_order_null_items$
+begin
+  begin
+    perform public.place_order(
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+      null,
+      '',
+      ''
+    );
+    raise exception 'FAIL: place_order accepted SQL NULL items';
+  exception
+    when others then
+      if sqlerrm <> 'Invalid order items' then
+        raise;
+      end if;
+  end;
+end;
+$place_order_null_items$;
+
 -- DB-01: an authenticated user may inspect their own role, not another user's role.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
