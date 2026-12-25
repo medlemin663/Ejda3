@@ -17,7 +17,9 @@ export const getMerchantAnalytics = createServerFn({ method: "GET" })
 
     const ownedIds = (owned ?? []).map((item) => item.id);
     const businessIds = data.businessId
-      ? ownedIds.includes(data.businessId) ? [data.businessId] : []
+      ? ownedIds.includes(data.businessId)
+        ? [data.businessId]
+        : []
       : ownedIds;
 
     if (businessIds.length === 0) {
@@ -46,7 +48,9 @@ export const getMerchantAnalytics = createServerFn({ method: "GET" })
 
     const rows = operations ?? [];
     const completed = rows.filter((row) => row.status === "completed");
-    const pendingCount = rows.filter((row) => ["pending", "confirmed", "in_progress"].includes(row.status)).length;
+    const pendingCount = rows.filter((row) =>
+      ["pending", "confirmed", "in_progress"].includes(row.status),
+    ).length;
     const totalValueMru = rows.reduce((sum, row) => sum + Number(row.amount_mru ?? 0), 0);
     const completedValueMru = completed.reduce((sum, row) => sum + Number(row.amount_mru ?? 0), 0);
 
