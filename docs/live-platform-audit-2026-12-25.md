@@ -51,6 +51,17 @@
 - توجد 83 ملاحظة فهرس غير مستخدم بمستوى INFO.
 - لم تنفذ أي أوامر DDL أو DML أو migrations.
 
+
+## Bootstrap security finding
+
+- `bootstrap_super_admin()` is executable by authenticated users.
+- Its email check used a nullable `<>` comparison.
+- A NULL email could bypass that eligibility check.
+- Production currently has zero auth users and zero role rows.
+- This is a latent first-user privilege-escalation risk.
+- A source-only fix and negative PostgreSQL tests are in PR #53.
+- No production role or function was changed.
+
 ## TypeScript والبناء
 
 - `typescript-7` يوفر أمر `tsc` بالإصدار 7.1.2.
