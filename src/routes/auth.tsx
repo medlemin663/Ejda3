@@ -31,6 +31,7 @@ export const Route = createFileRoute("/auth")({
   }),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex,nofollow" },
       { title: "الدخول أو إنشاء حساب | TIMINIT" },
       {
         name: "description",
