@@ -1,14 +1,8 @@
 name: Deploy to Cloudflare Workers
 
 on:
-  push:
-    branches: [main]
+  # Production release is an explicit manual action; pushes to main never deploy.
   workflow_dispatch:
-    inputs:
-      direct_deploy:
-        description: "Skip the safe-release gate and deploy directly (manual fallback only)"
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -40,17 +34,7 @@ jobs:
       - name: Verify application
         run: bun run verify
 
-      # Safe release gate: keeps the proven version live until the candidate
-      # passes canary + production smoke checks, and rolls back
-      # automatically on failure. See scripts/safe-release.mjs and
-      # docs/release-management-ar.md. Requires the CLOUDFLARE_API_TOKEN and
-      # CLOUDFLARE_ACCOUNT_ID repository secrets.
+      # The only production path is the canary + smoke-tested safe-release gate.
+      # No direct-deploy bypass is exposed from this workflow.
       - name: Safe release to Cloudflare Workers
-        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.direct_deploy }}
         run: bun run release:safe
-
-      # Manual fallback only (workflow_dispatch with direct_deploy=true):
-      # skips the gate and deploys immediately. Prefer the gate above.
-      - name: Direct deploy (manual fallback)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.direct_deploy }}
-        run: bun run deploy
