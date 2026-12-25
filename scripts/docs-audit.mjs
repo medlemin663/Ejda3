@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import prettier from "prettier";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, "docs", "generated");
@@ -154,7 +155,10 @@ for (const file of [...routes, ...libraries, ...components]) {
   }
 }
 
-const markdownFiles = await walk("docs", (file) => /\.md$/i.test(file));
+const markdownFiles = await walk(
+  "docs",
+  (file) => /\.md$/i.test(file) && !file.startsWith("docs/generated/"),
+);
 const links = [];
 for (const file of markdownFiles) {
   const source = await read(file);
@@ -334,8 +338,11 @@ const lines = [
 
 await mkdir(out, { recursive: true });
 const outputs = [
-  ["repository-inventory.json", JSON.stringify(inventory, null, 2) + "\n"],
-  ["platform-audit.md", lines + "\n"],
+  [
+    "repository-inventory.json",
+    await prettier.format(JSON.stringify(inventory), { parser: "json" }),
+  ],
+  ["platform-audit.md", await prettier.format(lines, { parser: "markdown" })],
 ];
 let stale = false;
 
