@@ -291,6 +291,10 @@ function MarketPage() {
                 const imageUrl = product.image_url?.startsWith("https://")
                   ? product.image_url
                   : (product.media_urls?.[0] ?? null);
+                const whatsappUrl = buildWhatsAppUrl(
+                  product.stores?.phone,
+                  `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`,
+                );
                 return (
                   <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
                     {imageUrl ? (
@@ -332,15 +336,9 @@ function MarketPage() {
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
                       <div className="flex items-center gap-2">
-                        {buildWhatsAppUrl(
-                          product.stores?.phone,
-                          `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`,
-                        ) && (
+                        {whatsappUrl && (
                           <a
-                            href={buildWhatsAppUrl(
-                              product.stores?.phone,
-                              `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`,
-                            ) ?? undefined}
+                            href={whatsappUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`الاستفسار عبر واتساب عن ${product.name}`}
