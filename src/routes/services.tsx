@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarCheck2, Clock3, MapPin, Search, X } from "lucide-react";
+import { CalendarCheck2, Clock3, MapPin, Search, X, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
@@ -202,33 +203,53 @@ function ServicesPage() {
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((item) => (
-              <article key={item.id} className="surface-card flex flex-col rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
-                    <CalendarCheck2 />
-                  </span>
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <Clock3 className="size-4" />
-                    {item.duration_minutes} دقيقة
-                  </span>
-                </div>
-                <h2 className="mt-4 text-lg font-bold">{item.name}</h2>
-                <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
-                  {item.description || "خدمة مقدمة عبر صفحة نشاط مسجلة على TIMINIT."}
-                </p>
-                <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-                  <MapPin className="size-4" />
-                  {item.businesses?.name} · {item.city}
-                </p>
-                <div className="mt-5 flex items-center justify-between">
-                  <strong className="text-primary">{formatMRU(item.price_mru)}</strong>
-                  <Button size="sm" disabled={loading} onClick={() => setSelected(item.id)}>
-                    احجز موعداً
-                  </Button>
-                </div>
-              </article>
-            ))}
+            {services.map((item) => {
+              const whatsappUrl = buildWhatsAppUrl(
+                item.businesses?.phone,
+                `مرحباً، أود الاستفسار عن خدمة: ${item.name}`,
+              );
+              return (
+                <article key={item.id} className="surface-card flex flex-col rounded-2xl p-5">
+                  <div className="flex items-center justify-between">
+                    <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
+                      <CalendarCheck2 />
+                    </span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Clock3 className="size-4" />
+                      {item.duration_minutes} دقيقة
+                    </span>
+                  </div>
+                  <h2 className="mt-4 text-lg font-bold">{item.name}</h2>
+                  <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
+                    {item.description || "خدمة مقدمة عبر صفحة نشاط مسجلة على TIMINIT."}
+                  </p>
+                  <p className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
+                    <MapPin className="size-4" />
+                    {item.businesses?.name} · {item.city}
+                  </p>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-primary">{formatMRU(item.price_mru)}</strong>
+                    <div className="flex items-center gap-2">
+                      {whatsappUrl && (
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`التواصل عبر واتساب بشأن ${item.name}`}
+                          className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                        >
+                          <MessageCircle className="size-4" />
+                          واتساب
+                        </a>
+                      )}
+                      <Button size="sm" disabled={loading} onClick={() => setSelected(item.id)}>
+                        احجز موعداً
+                      </Button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

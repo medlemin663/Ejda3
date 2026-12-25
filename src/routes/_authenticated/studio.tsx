@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Building2,
   BusFront,
   CalendarCheck2,
   ClipboardList,
+  Copy,
   Package,
   Plus,
   Store,
@@ -28,6 +30,9 @@ import {
 } from "@/components/ui/select";
 import { EmptyState } from "@/components/EmptyState";
 import { StudioOverview } from "@/components/StudioOverview";
+import { MerchantAnalytics } from "@/components/MerchantAnalytics";
+import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
+import { createSupportTicket } from "@/lib/support.functions";
 
 export const Route = createFileRoute("/_authenticated/studio")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -64,9 +69,17 @@ function StudioPage() {
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
+  const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
+  const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
+  const { data: merchantAnalytics } = useQuery({
+    queryKey: ["merchant-analytics", business?.id ?? "all"],
+    enabled: businessIds.length > 0,
+    queryFn: () => getMerchantAnalytics({ data: { businessId: business?.id ?? null } }),
+    staleTime: 60_000,
+  });
   const { data: ownerOperations = [] } = useQuery({
     queryKey: ["owner-operations", businessIds],
     enabled: businessIds.length > 0,
@@ -259,6 +272,7 @@ function StudioPage() {
         )}
       </div>
       <StudioOverview businesses={data.businesses} operations={ownerOperations} />
+      {merchantAnalytics && <MerchantAnalytics data={merchantAnalytics} />}
       <div className="mt-7 flex gap-2 overflow-x-auto pb-2">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
@@ -284,14 +298,14 @@ function StudioPage() {
                 const type = field(form, "business_type");
                 await run(
                   () =>
-                    supabase.from("businesses").insert({
-                      name,
-                      slug: `biz-${Date.now().toString(36)}`,
-                      business_type: type as "shop",
-                      owner_id: data.profile.id,
-                      description: field(form, "description"),
-                      city: field(form, "city"),
-                      phone: field(form, "phone"),
+                    supabase.rpc("create_business_with_referral", {
+                      p_name: name,
+                      p_slug: `biz-${Date.now().toString(36)}`,
+                      p_business_type: type,
+                      p_description: field(form, "description"),
+                      p_city: field(form, "city"),
+                      p_phone: field(form, "phone"),
+                      p_referral_code: field(form, "referral_code") || null,
                     }),
                   "تم إنشاء نشاطك",
                   () => form.reset(),
@@ -323,6 +337,13 @@ function StudioPage() {
                 </div>
                 <Field label="المدينة" name="city" required />
                 <Field label="هاتف النشاط" name="phone" required dir="ltr" />
+                <Field
+                  label="رمز دعوة النشاط (اختياري)"
+                  name="referral_code"
+                  maxLength={24}
+                  dir="ltr"
+                  placeholder="PERSONAL CODE / BIZ-XXXXXXXX"
+                />
               </div>
               <div className="mt-4">
                 <Label>وصف النشاط</Label>
@@ -339,23 +360,91 @@ function StudioPage() {
             </form>
             <div className="space-y-4">
               {data.businesses.map((item) => (
-                <button
+                <article
                   key={item.id}
-                  type="button"
-                  aria-pressed={business?.id === item.id}
-                  onClick={() => setBusinessId(item.id)}
-                  className={`w-full rounded-2xl border p-5 text-right ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
+                  className={`w-full rounded-2xl border p-5 ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
                 >
-                  <div className="flex justify-between">
-                    <h3 className="font-extrabold">{item.name}</h3>
-                    <span className="text-xs text-muted-foreground">
-                      مستوى {item.verification_level}
-                    </span>
+                  <button
+                    type="button"
+                    aria-pressed={business?.id === item.id}
+                    onClick={() => setBusinessId(item.id)}
+                    className="w-full text-right"
+                  >
+                    <div className="flex justify-between gap-3">
+                      <h3 className="font-extrabold">{item.name}</h3>
+                      <span className="text-xs text-muted-foreground">
+                        مستوى الحساب {item.verification_level}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
+                    </p>
+                  </button>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                    <div>
+                      <span className="block text-xs text-muted-foreground">رمز دعوة الأنشطة</span>
+                      <span className="font-latin text-sm font-bold tracking-wider" dir="ltr">
+                        {item.referral_code}
+                      </span>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={verificationBusy === item.id}
+                      onClick={async () => {
+                        if (verificationBusy) return;
+                        setVerificationBusy(item.id);
+                        try {
+                          const ticket = await submitSupportTicket({
+                            data: {
+                              category: "support",
+                              subject: `طلب بدء توثيق النشاط: ${item.name}`.slice(0, 180),
+                              message: `أرغب في بدء مراجعة توثيق النشاط التجاري في TIMINIT.\nاسم النشاط: ${item.name}\nمعرف النشاط: ${item.id}\nالمدينة: ${item.city}\n\nيرجى تزويدي بقائمة المتطلبات والقناة الآمنة المعتمدة لتقديم المستندات. لم أرفق أي وثائق هوية في هذه التذكرة.`,
+                            },
+                          });
+                          toast.success(
+                            `تم فتح طلب الدعم ${ticket.reference} لبدء إجراءات التوثيق`,
+                          );
+                        } catch (error) {
+                          toast.error(
+                            error instanceof Error ? error.message : "تعذر فتح طلب التوثيق",
+                          );
+                        } finally {
+                          setVerificationBusy(null);
+                        }
+                      }}
+                    >
+                      {verificationBusy === item.id ? "جارٍ فتح الطلب..." : "طلب بدء التوثيق"}
+                    </Button>
+                    <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+                      هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر تذكرة
+                      الدعم.
+                    </p>
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
-                  </p>
-                </button>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(item.referral_code);
+                          toast.success("تم نسخ رمز دعوة النشاط");
+                        } catch {
+                          toast.error("تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً");
+                        }
+                      }}
+                    >
+                      <Copy className="size-4" />
+                      نسخ الرمز
+                    </Button>
+                    <p className="text-[11px] leading-5 text-muted-foreground">
+                      هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر تذكرة
+                      الدعم.
+                    </p>
+                  </div>
+                </article>
               ))}
             </div>
           </div>

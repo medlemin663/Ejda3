@@ -1,11 +1,21 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ArrowLeft, BusFront, CalendarDays, Users, X, Search, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  BusFront,
+  CalendarDays,
+  Users,
+  X,
+  Search,
+  RotateCcw,
+  MessageCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatDate, formatMRU } from "@/lib/format";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -247,47 +257,70 @@ function TransportPage() {
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
-            {trips.map((item) => (
-              <article key={item.id} className="surface-card rounded-2xl p-5 md:p-6">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                    {item.routes?.transport_companies?.businesses?.name ?? "شركة نقل"}
-                  </span>
-                  <BusFront className="text-primary" />
-                </div>
-                <div className="mt-6 flex items-center justify-between gap-4">
-                  <div>
-                    <span className="text-xs text-muted-foreground">من</span>
-                    <h3 className="mt-1 text-xl font-extrabold">{item.routes?.origin}</h3>
+            {trips.map((item) => {
+              const whatsappUrl = buildWhatsAppUrl(
+                item.routes?.transport_companies?.businesses?.phone,
+                `مرحباً، أود الاستفسار عن رحلة ${item.routes?.origin} إلى ${item.routes?.destination} بتاريخ ${formatDate(item.departure_at)} قبل الحجز.`,
+              );
+              return (
+                <article key={item.id} className="surface-card rounded-2xl p-5 md:p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+                      {item.routes?.transport_companies?.businesses?.name ?? "شركة نقل"}
+                    </span>
+                    <BusFront className="text-primary" />
                   </div>
-                  <div className="flex flex-1 items-center gap-2">
-                    <span className="h-px flex-1 bg-border" />
-                    <ArrowLeft className="size-5 text-primary" />
-                    <span className="h-px flex-1 bg-border" />
+                  <div className="mt-6 flex items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs text-muted-foreground">من</span>
+                      <h3 className="mt-1 text-xl font-extrabold">{item.routes?.origin}</h3>
+                    </div>
+                    <div className="flex flex-1 items-center gap-2">
+                      <span className="h-px flex-1 bg-border" />
+                      <ArrowLeft className="size-5 text-primary" />
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
+                    <div>
+                      <span className="text-xs text-muted-foreground">إلى</span>
+                      <h3 className="mt-1 text-xl font-extrabold">{item.routes?.destination}</h3>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">إلى</span>
-                    <h3 className="mt-1 text-xl font-extrabold">{item.routes?.destination}</h3>
+                  <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl bg-muted p-3 text-xs">
+                    <span className="flex items-center gap-2">
+                      <CalendarDays className="size-4 text-primary" />
+                      {formatDate(item.departure_at)}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Users className="size-4 text-primary" />
+                      {item.seats_available} مقاعد متاحة
+                    </span>
                   </div>
-                </div>
-                <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl bg-muted p-3 text-xs">
-                  <span className="flex items-center gap-2">
-                    <CalendarDays className="size-4 text-primary" />
-                    {formatDate(item.departure_at)}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <Users className="size-4 text-primary" />
-                    {item.seats_available} مقاعد متاحة
-                  </span>
-                </div>
-                <div className="mt-5 flex items-center justify-between">
-                  <strong className="text-lg text-primary">{formatMRU(item.price_mru)}</strong>
-                  <Button disabled={item.seats_available < 1} onClick={() => setSelected(item.id)}>
-                    اختر مقعدك
-                  </Button>
-                </div>
-              </article>
-            ))}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-lg text-primary">{formatMRU(item.price_mru)}</strong>
+                    <div className="flex items-center gap-2">
+                      {whatsappUrl && (
+                        <a
+                          href={whatsappUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                          aria-label="الاستفسار عبر واتساب"
+                        >
+                          <MessageCircle className="size-4" />
+                          واتساب
+                        </a>
+                      )}
+                      <Button
+                        disabled={item.seats_available < 1}
+                        onClick={() => setSelected(item.id)}
+                      >
+                        اختر مقعدك
+                      </Button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

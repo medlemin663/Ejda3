@@ -53,7 +53,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       ? db
           .from("products")
           .select(
-            "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city)",
+            "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
           )
           .eq("is_active", true)
           .ilike("name", `%${search}%`)
@@ -64,7 +64,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       ? db
           .from("services")
           .select(
-            "id,name,description,price_mru,duration_minutes,city,image_url,business_id,businesses(name)",
+            "id,name,description,price_mru,duration_minutes,city,image_url,business_id,businesses(name,phone)",
           )
           .eq("is_active", true)
           .ilike("name", `%${search}%`)
@@ -86,7 +86,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       ? db
           .from("trips")
           .select(
-            "id,departure_at,arrival_at,price_mru,seats_available,status,routes(origin,destination,transport_companies(businesses(name)))",
+            "id,departure_at,arrival_at,price_mru,seats_available,status,routes(origin,destination,transport_companies(businesses(name,phone)))",
           )
           .eq("status", "scheduled")
           .gte("departure_at", new Date().toISOString())

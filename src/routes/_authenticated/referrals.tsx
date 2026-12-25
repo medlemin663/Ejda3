@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Copy, Share2, Users, BadgeCheck, Clock3 } from "lucide-react";
+import { Copy, Share2, Users, BadgeCheck, Clock3, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
 import { formatDate } from "@/lib/format";
@@ -171,9 +171,73 @@ function ReferralsPage() {
           )}
         </div>
       </section>
+      <section className="mt-8">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-extrabold">إحالات الأنشطة التجارية</h2>
+          <span className="text-xs text-muted-foreground">
+            {data.businessReferrals.length} إحالة تجارية
+          </span>
+        </div>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+          هذه الإحالات مستقلة عن دعوات الحسابات الشخصية. يمكن لصاحب النشاط مشاركة رمز نشاطه مع نشاط
+          جديد، وتُسجّل المكافأة باسم صاحب النشاط المُحيل.
+        </p>
+        <div className="mt-4 space-y-3">
+          {data.businessReferrals.length === 0 ? (
+            <div className="surface-card rounded-2xl p-6 text-center">
+              <Building2 className="mx-auto size-8 text-muted-foreground" />
+              <p className="mt-3 font-bold">لا توجد إحالات تجارية بعد</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                أنشئ نشاطاً وشارك رمز BIZ الخاص به لدعوة أنشطة أخرى.
+              </p>
+            </div>
+          ) : (
+            data.businessReferrals.map((item) => (
+              <article
+                key={item.id}
+                className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4"
+              >
+                <div>
+                  <p className="font-bold">{item.businesses?.name ?? "نشاط تجاري"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {formatDate(item.created_at)} · {statusLabels[item.status] ?? "قيد المراجعة"}
+                  </p>
+                  <p className="mt-2 font-latin text-sm font-bold tracking-wider" dir="ltr">
+                    {item.referral_code}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(item.referral_code);
+                      toast.success("تم نسخ رمز الإحالة التجارية");
+                    } catch {
+                      toast.error("تعذر نسخ الرمز؛ يمكنك تحديده ونسخه يدوياً");
+                    }
+                  }}
+                >
+                  <Copy className="size-4" />
+                  نسخ الرمز
+                </Button>
+              </article>
+            ))
+          )}
+        </div>
+      </section>
+
       <div className="mt-8 rounded-2xl bg-accent p-5 text-sm leading-7 text-accent-foreground">
         لا تُمنح مكافأة لمجرد التسجيل. لا تتأهل الإحالة إلا بعد صفقة حقيقية مكتملة ومحصّلة، وفق
         قواعد العمولات المعتمدة في المنصة. لا يظهر هنا رصيد مالي غير مستحق.
+        <ul className="mt-2 list-inside list-disc">
+          <li>لا يمكن إحالة الحساب إلى نفسه، ولكل حساب إحالة واحدة فقط.</li>
+          <li>قد تُعلّق الإحالات المشبوهة للمراجعة، ولا تُعدّ الحالة المسجلة رصيداً مستحقاً.</li>
+          <li>
+            أي عكس لمكافأة عملية ملغاة أو مستردة يجب أن يظهر كقيد عكسي في السجل، لا كتعديل صامت.
+          </li>
+        </ul>
       </div>
     </div>
   );
