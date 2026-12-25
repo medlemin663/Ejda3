@@ -131,3 +131,14 @@ comment on function public.qualify_referrals_after_full_collection() is
   'Qualifies customer and merchant referrals only after a completed operation has confirmed collections covering its full amount. Runs atomically after a recorded commission accrual.';
 comment on function public.reset_referrals_after_operation_refund() is
   'Returns referral records qualified by a refunded operation to registered so a later eligible operation can qualify them.';
+
+-- Rollback guidance (manual, only before relying on multiple referrals per operation):
+--   drop trigger if exists reset_referrals_after_operation_refund on public.operations;
+--   drop function if exists public.reset_referrals_after_operation_refund();
+--   drop trigger if exists qualify_referrals_after_commission_recorded on public.deal_commissions;
+--   drop function if exists public.qualify_referrals_after_full_collection();
+--   drop index if exists public.referrals_qualified_operation_idx;
+--   alter table public.referrals
+--     add constraint referrals_qualified_operation_id_key unique (qualified_operation_id);
+-- The final UNIQUE constraint can be restored only if no operation has qualified
+-- more than one referral record; inspect and resolve duplicates before rollback.
