@@ -51,6 +51,22 @@
 | `submit_brokerage_proposal`         | `p_listing_id, p_pricing_model, p_pricing_value, p_broker_id`   | brokerage_listings, brokerage_agreements, brokerage_events                                | auth.uid + منع تقديم العرض نيابة عن وسيط آخر                                 |
 | `transition_operation`              | `p_operation_id, p_status, p_note`                              | operations, operation_events, orders, trips, appointments, rental_bookings, notifications | auth.uid + is_business_owner                                                 |
 
+### دوال SECURITY DEFINER غير المكشوفة إلى authenticated
+
+الدوال السبع التالية لا تمنح `EXECUTE` إلى `authenticated` أو `anon` أو `PUBLIC`؛ صلاحيتها في ACL محصورة في `postgres` و`service_role`. وهذا يقلل سطح RPC العام:
+
+| الدالة | الوسائط | صلاحيات التنفيذ |
+| --- | --- | --- |
+| `assert_ledger_transaction_balanced` | لا شيء | postgres, service_role |
+| `award_completed_operation` | لا شيء | postgres, service_role |
+| `create_operation_event` | لا شيء | postgres, service_role |
+| `deactivate_brokerage_offers_when_listing_paused` | لا شيء | postgres, service_role |
+| `handle_new_user` | لا شيء | postgres, service_role |
+| `log_brokerage_listing_created` | لا شيء | postgres, service_role |
+| `reverse_deal_commissions` | لا شيء | postgres, service_role |
+
+هذه القائمة جرد ACL وليست إثباتاً أن كل دالة مرتبطة بمشغل بعينه؛ يلزم ربطها بجدول triggers عند تنفيذ مراجعة المشغلات الكاملة.
+
 ### ملاحظات مراجعة RPC
 
 1. `has_role` كانت الدالة الوحيدة التي قبلت UUID مستهدفاً دون ربطه بهوية المستدعي. يعالجها التغيير المقترح مع إبقاء استخدامات `service_role` الخادمية.
