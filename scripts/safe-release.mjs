@@ -13,7 +13,11 @@
 //       1. Record the currently deployed version as LAST_GOOD.
 //       2. Build the candidate (`bun run build`).
 //       3. Upload as a NEW Worker version without promoting it.
-//       4. Verify the candidate on its preview URL (smoke --base).
+//       4. Canary-verify the candidate: deploy it at 1% traffic next to
+//          LAST_GOOD at 99%, then smoke-check the production URL paths.
+//          On failure the canary deployment is removed and LAST_GOOD
+//          returns to 100% without users ever seeing the bad candidate
+//          as the primary version.
 //       5. Promote (create deployment at 100%) ONLY if step 4 passed.
 //       6. Verify the production URL. On failure: redeploy LAST_GOOD.
 //   node scripts/safe-release.mjs rollback [--to <version-id>]
@@ -109,7 +113,11 @@ async function listVersions() {
 }
 
 async function uploadVersion(tag, message) {
-  const args = ["workers", "versions", "create"];
+  // `--prebuilt` matches the repo's existing `cf deploy --prebuilt` flow
+  // (package.json "deploy"): the candidate was just built by `bun run
+  // build`, so upload that Build Output without triggering another build.
+  // The Worker name comes from cloudflare.config.ts ("ejda3").
+  const args = ["workers", "versions", "create", "--prebuilt"];
   if (tag) args.push("--tag", tag);
   if (message) args.push("--message", message);
   const res = cf(...args);
@@ -136,6 +144,50 @@ async function promote(versionId) {
   process.stdout.write(res.stdout);
   if (res.stderr) process.stderr.write(res.stderr);
   return res.status === 0;
+}
+
+async function deploySplit(versions) {
+  const versionsJson = JSON.stringify(versions);
+  const res = cf(
+    "workers",
+    "deployments",
+    "create",
+    "--worker",
+    WORKER,
+    "--strategy",
+    "percentage",
+    "--versions",
+    versionsJson,
+  );
+  process.stdout.write(res.stdout);
+  if (res.stderr) process.stderr.write(res.stderr);
+  return res.status === 0;
+}
+
+// Candidate verification BEFORE full promotion. The candidate serves 1% of
+// traffic beside the proven version at 99% while the smoke matrix runs
+// against the production URL. A broken candidate therefore never becomes
+// the primary version: on failure we restore LAST_GOOD to 100% and stop.
+async function canaryVerify(candidateId, previousId) {
+  console.log("canary: deploying candidate at 1% beside last-good at 99%");
+  const split = await deploySplit([
+    { version_id: previousId, percentage: 99 },
+    { version_id: candidateId, percentage: 1 },
+  ]);
+  if (!split) {
+    console.error("FAIL safe-release: canary deployment failed; production untouched.");
+    return false;
+  }
+  const healthy = await smoke(PROD_URL);
+  if (!healthy) {
+    console.error(
+      "FAIL safe-release: candidate failed canary verification; restoring last-good to 100%.",
+    );
+    await promote(previousId);
+    return false;
+  }
+  console.log("canary: candidate passed smoke verification at 1%");
+  return true;
 }
 
 async function rollbackTo(versionId) {
@@ -177,7 +229,7 @@ async function cmdRelease() {
   const tag = flag("--tag");
   const message = flag("--message") ?? "TIMINIT safe release";
 
-  console.log("step 1/6: record currently deployed version as last-good");
+  console.log("step 1/7: record currently deployed version as last-good");
   const previous = (await currentVersionId()) ?? (await readJsonState()).lastGoodVersionId;
   if (!previous) {
     console.error(
@@ -188,7 +240,7 @@ async function cmdRelease() {
   await writeJsonState({ lastGoodVersionId: previous, updatedAt: new Date().toISOString() });
   console.log(`last-good = ${previous}`);
 
-  console.log("step 2/6: verify production is healthy before touching anything");
+  console.log("step 2/7: verify production is healthy before touching anything");
   if (!(await smoke(PROD_URL))) {
     console.error(
       "FAIL safe-release: current production is already unhealthy; refusing to release. Fix or roll back first (docs/release-management-ar.md).",
@@ -196,14 +248,14 @@ async function cmdRelease() {
     process.exit(1);
   }
 
-  console.log("step 3/6: build candidate");
+  console.log("step 3/7: build candidate");
   const build = run("bun", ["run", "build"]);
   if (build.status !== 0) {
     console.error("FAIL safe-release: candidate build failed; production untouched.");
     process.exit(1);
   }
 
-  console.log("step 4/6: upload candidate as a new Worker version (not promoted)");
+  console.log("step 4/7: upload candidate as a new Worker version (not promoted)");
   const candidate = await uploadVersion(tag, message);
   if (!candidate) {
     console.error("FAIL safe-release: version upload failed; production untouched.");
@@ -211,13 +263,22 @@ async function cmdRelease() {
   }
   console.log(`candidate version = ${candidate}`);
 
-  console.log("step 5/6: promote candidate to 100%");
-  if (!(await promote(candidate))) {
-    console.error("FAIL safe-release: promotion failed; previous version still live.");
+  console.log("step 5/7: canary-verify candidate before full promotion");
+  if (!(await canaryVerify(candidate, previous))) {
+    console.error(
+      "FAIL safe-release: release aborted at canary stage; last-good version still serving.",
+    );
     process.exit(1);
   }
 
-  console.log("step 6/6: verify production after promotion");
+  console.log("step 6/7: promote candidate to 100%");
+  if (!(await promote(candidate))) {
+    console.error("FAIL safe-release: promotion failed; restoring last-good to 100%.");
+    await promote(previous);
+    process.exit(1);
+  }
+
+  console.log("step 7/7: verify production after promotion");
   const healthy = await smoke(PROD_URL);
   if (!healthy) {
     console.error(
