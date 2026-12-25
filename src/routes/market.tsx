@@ -340,7 +340,7 @@ function MarketPage() {
                             href={buildWhatsAppUrl(
                               product.stores?.phone,
                               `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`,
-                            )!}
+                            ) ?? undefined}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`الاستفسار عبر واتساب عن ${product.name}`}
