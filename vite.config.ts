@@ -1,5 +1,6 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import netlify from "@netlify/vite-plugin-tanstack-start";
+import { nitro } from "nitro/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
@@ -7,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 const isNetlifyBuild = process.env["NETLIFY"] === "true";
+const isVercelBuild = process.env["VERCEL"] === "1";
 const mode = process.env["NODE_ENV"] === "production" ? "production" : "development";
 const env = loadEnv(mode, process.cwd(), "");
 const publicSupabaseUrl =
@@ -22,7 +24,6 @@ const publicSupabaseKey =
   env["SUPABASE_PUBLISHABLE_KEY"] ||
   "";
 
-// A publishable key is safe in the browser bundle; a secret key never is.
 if (publicSupabaseKey.startsWith("sb_secret_")) {
   throw new Error(
     "TIMINIT requires a Supabase publishable key; secret keys must stay server-side.",
@@ -35,16 +36,14 @@ const tanstackStartPlugin = tanstackStart({
   },
 });
 
+const sharedPlugins = [react(), tailwindcss(), tsconfigPaths()];
+
 export default defineConfig({
   plugins: isNetlifyBuild
-    ? [tanstackStartPlugin, react(), tailwindcss(), tsconfigPaths(), netlify()]
-    : [
-        cloudflare({ viteEnvironment: { name: "ssr" } }),
-        tanstackStartPlugin,
-        react(),
-        tailwindcss(),
-        tsconfigPaths(),
-      ],
+    ? [tanstackStartPlugin, ...sharedPlugins, netlify()]
+    : isVercelBuild
+      ? [tanstackStartPlugin, nitro(), ...sharedPlugins]
+      : [cloudflare({ viteEnvironment: { name: "ssr" } }), tanstackStartPlugin, ...sharedPlugins],
   define: {
     "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(publicSupabaseUrl),
     "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(publicSupabaseKey),

@@ -18,4 +18,4 @@ Disallow: /settings/
 Disallow: /api/
 Allow: /
 
-Sitemap: https://timinit.ink/sitemap.xml
+Sitemap: https://timinitt.ink/sitemap.xml

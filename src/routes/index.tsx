@@ -24,7 +24,11 @@ import { EmptyState } from "@/components/EmptyState";
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery()),
   head: () => ({
+    links: [{ rel: "canonical", href: "https://timinitt.ink/" }],
     meta: [
+      { property: "og:url", content: "https://timinitt.ink/" },
+      { property: "og:site_name", content: "TIMINIT" },
+      { property: "og:locale", content: "ar_MR" },
       { title: "TIMINIT | كل خدماتك في مكان واحد" },
       {
         name: "description",

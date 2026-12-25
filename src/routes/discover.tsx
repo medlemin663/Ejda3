@@ -35,7 +35,11 @@ export const Route = createFileRoute("/discover")({
   loader: ({ context, deps }) =>
     context.queryClient.ensureQueryData(catalogQuery(deps.q, deps.sector)),
   head: () => ({
+    links: [{ rel: "canonical", href: "https://timinitt.ink/discover" }],
     meta: [
+      { property: "og:url", content: "https://timinitt.ink/discover" },
+      { property: "og:site_name", content: "TIMINIT" },
+      { property: "og:locale", content: "ar_MR" },
       { title: "اكتشف | TIMINIT" },
       {
         name: "description",

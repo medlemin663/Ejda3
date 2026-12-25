@@ -3,7 +3,11 @@ import { FileCheck2, Scale, ShieldCheck } from "lucide-react";
 
 export const Route = createFileRoute("/legal")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://timinitt.ink/legal" }],
     meta: [
+      { property: "og:url", content: "https://timinitt.ink/legal" },
+      { property: "og:site_name", content: "TIMINIT" },
+      { property: "og:locale", content: "ar_MR" },
       { title: "الشروط والسياسات | TIMINIT" },
       {
         name: "description",

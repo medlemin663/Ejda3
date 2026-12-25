@@ -29,7 +29,11 @@ export const Route = createFileRoute("/transport")({
   validateSearch: searchSchema,
   loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery("", "transport")),
   head: () => ({
+    links: [{ rel: "canonical", href: "https://timinitt.ink/transport" }],
     meta: [
+      { property: "og:url", content: "https://timinitt.ink/transport" },
+      { property: "og:site_name", content: "TIMINIT" },
+      { property: "og:locale", content: "ar_MR" },
       { title: "النقل والرحلات | TIMINIT" },
       {
         name: "description",

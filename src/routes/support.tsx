@@ -25,7 +25,11 @@ type SupportCategory = "support" | "complaint" | "report" | "dispute";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://timinitt.ink/support" }],
     meta: [
+      { property: "og:url", content: "https://timinitt.ink/support" },
+      { property: "og:site_name", content: "TIMINIT" },
+      { property: "og:locale", content: "ar_MR" },
       { title: "الدعم واتصل بنا | TIMINIT" },
       {
         name: "description",

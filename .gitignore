@@ -21,6 +21,10 @@ dist-ssr
 .cloudflare/
 .dev.vars
 
+# Vercel / Netlify build output
+.vercel/
+.netlify/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
