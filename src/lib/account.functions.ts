@@ -5,7 +5,7 @@ export const getAccountData = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
-    const [profile, roles, businesses, operations, loyalty, referrals] = await Promise.all([
+    const [profile, roles, businesses, operations, loyalty, referrals, businessReferrals] = await Promise.all([
       supabase
         .from("profiles")
         .select(
@@ -17,7 +17,7 @@ export const getAccountData = createServerFn({ method: "GET" })
       supabase
         .from("businesses")
         .select(
-          "id,name,slug,business_type,description,city,phone,verification_level,is_active,stores(id,name),services(id,name),rental_items(id,name),transport_companies(id)",
+          "id,name,slug,business_type,description,city,phone,referral_code,verification_level,is_active,stores(id,name),services(id,name),rental_items(id,name),transport_companies(id)",
         )
         .eq("owner_id", userId)
         .order("created_at", { ascending: false })
@@ -39,6 +39,12 @@ export const getAccountData = createServerFn({ method: "GET" })
         .eq("referrer_id", userId)
         .order("created_at", { ascending: false })
         .limit(50),
+      supabase
+        .from("business_referrals")
+        .select("id,business_id,referral_code,status,created_at,businesses(name)")
+        .eq("referrer_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50),
     ]);
     const failure = [
       profile.error,
@@ -47,6 +53,7 @@ export const getAccountData = createServerFn({ method: "GET" })
       operations.error,
       loyalty.error,
       referrals.error,
+      businessReferrals.error,
     ].find(Boolean);
     if (failure || !profile.data) throw new Error("تعذر تحميل بيانات حسابك");
     return {
@@ -56,5 +63,6 @@ export const getAccountData = createServerFn({ method: "GET" })
       operations: operations.data ?? [],
       loyalty: loyalty.data,
       referrals: referrals.data ?? [],
+      businessReferrals: businessReferrals.data ?? [],
     };
   });
