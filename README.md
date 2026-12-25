@@ -49,9 +49,9 @@ Project Name: TIMINIT
 
 Arabic Name: تيمينيت
 
-Domain: timinit.ink
+Domain: timinitt.ink (canonical apex; no www)
 
-API Domain: api.timinit.ink
+Worker endpoint: ejda3.medlemin065.workers.dev (technical endpoint, separate from the commercial domain)
 
 Tagline: منصة الخدمات الذكية.
 
@@ -135,7 +135,7 @@ Supabase. Authentication. Edge Functions. Storage. Database schema. RLS policies
 
 Infrastructure:
 
-GitHub repository. Lovable connection. Environment variables. Build configuration. Deployment configuration. Existing domains.
+GitHub repository. Hosting integrations. Environment variables. Build configuration. Deployment configuration. Existing domains.
 
 Quality:
 
@@ -533,7 +533,7 @@ GitHub.
 
 Development:
 
-Lovable. Local Development. Architectural Rules
+GitHub branches and pull requests. Local Development. Architectural Rules
 
 Do not create duplicate backends.
 
@@ -731,9 +731,9 @@ Prepare:
 
 GitHub. Supabase. Domain. API Domain. SSL. Environment Variables. Monitoring. Backups. Recovery Procedures.
 
-Website: timinit.ink
+Website: timinitt.ink
 
-API: api.timinit.ink
+Worker endpoint: ejda3.medlemin065.workers.dev
 
 Do not assume a domain is configured merely because it appears in documentation.
 
@@ -749,35 +749,21 @@ README. Architecture Documentation. Database Documentation. API Documentation. A
 
 Keep the source code in GitHub.
 
-Maintain portability beyond Lovable.
+Maintain portability beyond any single hosting provider or proprietary builder.
 
 Avoid unnecessary proprietary dependencies.
 
 The project must remain maintainable using standard development tools.
 
-35. LOVABLE & GITHUB GOVERNANCE
+35. GITHUB GOVERNANCE
 
-Respect all existing Lovable-managed resources.
+GitHub is the source of truth for application code, review history, and approved changes.
 
-Never manually modify Lovable-owned database migration files.
+Use branches and pull requests for every meaningful change. Preserve published Git history. Never force-push, rewrite published commits, or delete existing branches without explicit authorization.
 
-Never manually edit generated files.
+Do not use Lovable or another visual builder as a required development dependency. Do not create parallel sources of truth for code, migrations, or configuration.
 
-Use Lovable-supported workflows for managed resources.
-
-Preserve published Git history.
-
-Never force-push or rewrite published commits.
-
-Inspect existing code before modification.
-
-Do not replace working components without a verified reason.
-
-Keep all committed changes in a working state.
-
-Do not commit secrets.
-
-Do not claim an external operation succeeded without verification.
+Never manually edit generated files unless the generator or owning workflow is understood and the change is intentionally maintained. Do not commit secrets. Do not claim an external operation succeeded without verification.
 
 36. CHANGE MANAGEMENT
 
