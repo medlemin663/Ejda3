@@ -9,7 +9,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node ./node_modules/typescript-7/bin/tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "lint:strict": "eslint . --max-warnings 0",
@@ -19,7 +19,7 @@
     "test:watch": "vitest",
     "test:ci": "vitest run",
     "smoke": "node scripts/smoke-check.mjs",
-    "check": "npm run typecheck && npm run lint:strict && npm run format:check && npm run test:ci",
+    "check": "npm run typecheck && npm run typecheck:compat && npm run lint:strict && npm run format:check && npm run test:ci",
     "verify": "npm run check && npm run build",
     "deploy": "bun run build && cf deploy --prebuilt",
     "release:status": "node scripts/safe-release.mjs status",
@@ -27,7 +27,8 @@
     "rollback": "node scripts/safe-release.mjs rollback",
     "docs:audit": "node scripts/docs-audit.mjs",
     "docs:audit:check": "node scripts/docs-audit.mjs --check",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "typecheck:compat": "tsc --noEmit"
   },
   "engines": {
     "node": "24.x",
