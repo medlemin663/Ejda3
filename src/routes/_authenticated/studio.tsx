@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Building2,
   BusFront,
@@ -30,6 +31,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { StudioOverview } from "@/components/StudioOverview";
 import { MerchantAnalytics } from "@/components/MerchantAnalytics";
 import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
+import { createSupportTicket } from "@/lib/support.functions";
 
 export const Route = createFileRoute("/_authenticated/studio")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -66,6 +68,8 @@ function StudioPage() {
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
+  const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
+  const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
@@ -348,23 +352,59 @@ function StudioPage() {
             </form>
             <div className="space-y-4">
               {data.businesses.map((item) => (
-                <button
+                <article
                   key={item.id}
-                  type="button"
-                  aria-pressed={business?.id === item.id}
-                  onClick={() => setBusinessId(item.id)}
-                  className={`w-full rounded-2xl border p-5 text-right ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
+                  className={`w-full rounded-2xl border p-5 ${business?.id === item.id ? "border-primary bg-secondary" : "bg-card"}`}
                 >
-                  <div className="flex justify-between">
-                    <h3 className="font-extrabold">{item.name}</h3>
-                    <span className="text-xs text-muted-foreground">
-                      مستوى {item.verification_level}
-                    </span>
+                  <button
+                    type="button"
+                    aria-pressed={business?.id === item.id}
+                    onClick={() => setBusinessId(item.id)}
+                    className="w-full text-right"
+                  >
+                    <div className="flex justify-between gap-3">
+                      <h3 className="font-extrabold">{item.name}</h3>
+                      <span className="text-xs text-muted-foreground">
+                        مستوى الحساب {item.verification_level}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
+                    </p>
+                  </button>
+                  <div className="mt-3 border-t pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={verificationBusy === item.id}
+                      onClick={async () => {
+                        if (verificationBusy) return;
+                        setVerificationBusy(item.id);
+                        try {
+                          const ticket = await submitSupportTicket({
+                            data: {
+                              category: "support",
+                              subject: `طلب بدء توثيق النشاط: ${item.name}`.slice(0, 180),
+                              message:
+                                `أرغب في بدء مراجعة توثيق النشاط التجاري في TIMINIT.\nاسم النشاط: ${item.name}\nمعرف النشاط: ${item.id}\nالمدينة: ${item.city}\n\nيرجى تزويدي بقائمة المتطلبات والقناة الآمنة المعتمدة لتقديم المستندات. لم أرفق أي وثائق هوية في هذه التذكرة.`,
+                            },
+                          });
+                          toast.success(`تم فتح طلب الدعم ${ticket.reference} لبدء إجراءات التوثيق`);
+                        } catch (error) {
+                          toast.error(error instanceof Error ? error.message : "تعذر فتح طلب التوثيق");
+                        } finally {
+                          setVerificationBusy(null);
+                        }
+                      }}
+                    >
+                      {verificationBusy === item.id ? "جارٍ فتح الطلب..." : "طلب بدء التوثيق"}
+                    </Button>
+                    <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+                      هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر تذكرة الدعم.
+                    </p>
                   </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {item.city} · {item.stores.length} متاجر · {item.services.length} خدمات
-                  </p>
-                </button>
+                </article>
               ))}
             </div>
           </div>
