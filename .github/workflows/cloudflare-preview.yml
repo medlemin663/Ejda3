@@ -1,0 +1,59 @@
+name: Cloudflare Worker Preview
+
+on:
+  pull_request:
+    branches: [fix/vercel-tanstack-start-nitro]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preview-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Build and deploy isolated Worker preview
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout pull request
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify application
+        run: bun run check
+
+      - name: Deploy Cloudflare Worker Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          npx cf previews deploy --preview-name "pr-${{ github.event.pull_request.number }}" | tee preview-output.json
+          node --input-type=module <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          import fs from "node:fs";
+          const result = JSON.parse(fs.readFileSync("preview-output.json", "utf8"));
+          const urls = result.preview_urls ?? [];
+          console.log("## Cloudflare Worker Preview");
+          if (urls.length) {
+            for (const url of urls) console.log(`- [Open preview](${url})`);
+          } else {
+            console.log("Preview deployed. See the workflow log for the returned preview details.");
+          }
+          NODE

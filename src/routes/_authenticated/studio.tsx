@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   Building2,
   BusFront,
@@ -29,6 +30,9 @@ import {
 } from "@/components/ui/select";
 import { EmptyState } from "@/components/EmptyState";
 import { StudioOverview } from "@/components/StudioOverview";
+import { MerchantAnalytics } from "@/components/MerchantAnalytics";
+import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
+import { createSupportTicket } from "@/lib/support.functions";
 
 export const Route = createFileRoute("/_authenticated/studio")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -65,9 +69,17 @@ function StudioPage() {
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
+  const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
+  const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
+  const { data: merchantAnalytics } = useQuery({
+    queryKey: ["merchant-analytics", business?.id ?? "all"],
+    enabled: businessIds.length > 0,
+    queryFn: () => getMerchantAnalytics({ data: { businessId: business?.id ?? null } }),
+    staleTime: 60_000,
+  });
   const { data: ownerOperations = [] } = useQuery({
     queryKey: ["owner-operations", businessIds],
     enabled: businessIds.length > 0,
@@ -260,6 +272,7 @@ function StudioPage() {
         )}
       </div>
       <StudioOverview businesses={data.businesses} operations={ownerOperations} />
+      {merchantAnalytics && <MerchantAnalytics data={merchantAnalytics} />}
       <div className="mt-7 flex gap-2 overflow-x-auto pb-2">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
@@ -357,10 +370,10 @@ function StudioPage() {
                     onClick={() => setBusinessId(item.id)}
                     className="w-full text-right"
                   >
-                    <div className="flex justify-between">
+                    <div className="flex justify-between gap-3">
                       <h3 className="font-extrabold">{item.name}</h3>
                       <span className="text-xs text-muted-foreground">
-                        مستوى {item.verification_level}
+                        مستوى الحساب {item.verification_level}
                       </span>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
@@ -378,6 +391,42 @@ function StudioPage() {
                       type="button"
                       size="sm"
                       variant="outline"
+                      disabled={verificationBusy === item.id}
+                      onClick={async () => {
+                        if (verificationBusy) return;
+                        setVerificationBusy(item.id);
+                        try {
+                          const ticket = await submitSupportTicket({
+                            data: {
+                              category: "support",
+                              subject: `طلب بدء توثيق النشاط: ${item.name}`.slice(0, 180),
+                              message: `أرغب في بدء مراجعة توثيق النشاط التجاري في TIMINIT.\nاسم النشاط: ${item.name}\nمعرف النشاط: ${item.id}\nالمدينة: ${item.city}\n\nيرجى تزويدي بقائمة المتطلبات والقناة الآمنة المعتمدة لتقديم المستندات. لم أرفق أي وثائق هوية في هذه التذكرة.`,
+                            },
+                          });
+                          toast.success(
+                            `تم فتح طلب الدعم ${ticket.reference} لبدء إجراءات التوثيق`,
+                          );
+                        } catch (error) {
+                          toast.error(
+                            error instanceof Error ? error.message : "تعذر فتح طلب التوثيق",
+                          );
+                        } finally {
+                          setVerificationBusy(null);
+                        }
+                      }}
+                    >
+                      {verificationBusy === item.id ? "جارٍ فتح الطلب..." : "طلب بدء التوثيق"}
+                    </Button>
+                    <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+                      هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر تذكرة
+                      الدعم.
+                    </p>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(item.referral_code);
@@ -390,6 +439,10 @@ function StudioPage() {
                       <Copy className="size-4" />
                       نسخ الرمز
                     </Button>
+                    <p className="text-[11px] leading-5 text-muted-foreground">
+                      هذا طلب لبدء المراجعة فقط، وليس شارة توثيق. لا ترسل وثائق الهوية عبر تذكرة
+                      الدعم.
+                    </p>
                   </div>
                 </article>
               ))}
