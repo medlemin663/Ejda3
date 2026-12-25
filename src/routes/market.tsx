@@ -9,6 +9,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   Store,
+  MessageCircle,
   Trash2,
   X,
 } from "lucide-react";
@@ -16,6 +17,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -327,12 +329,32 @@ function MarketPage() {
                       <MapPin className="size-3.5" />
                       {product.stores?.city}
                     </div>
-                    <div className="mt-5 flex items-center justify-between gap-2">
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
-                      <Button size="sm" disabled={product.stock < 1} onClick={() => add(product)}>
-                        <Plus />
-                        أضف
-                      </Button>
+                      <div className="flex items-center gap-2">
+                        {buildWhatsAppUrl(
+                          product.stores?.phone,
+                          `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`,
+                        ) && (
+                          <a
+                            href={buildWhatsAppUrl(
+                              product.stores?.phone,
+                              `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`,
+                            )!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`الاستفسار عبر واتساب عن ${product.name}`}
+                            className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
+                          >
+                            <MessageCircle className="size-4" />
+                            واتساب
+                          </a>
+                        )}
+                        <Button size="sm" disabled={product.stock < 1} onClick={() => add(product)}>
+                          <Plus />
+                          أضف
+                        </Button>
+                      </div>
                     </div>
                   </article>
                 );
