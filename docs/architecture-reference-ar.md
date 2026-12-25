@@ -38,10 +38,12 @@
 ## 4. البيانات والمigrations
 
 توجد شجرتان في المستودع:
+
 - `supabase/migrations/`: ملفات SQL ذات timestamp وأسماء مجال.
 - `drizzle/migrations/`: سلسلة Drizzle ذات أرقام متكررة في بعض أسماء الملفات.
 
 لا تفترض تطابق المجلدين أو ترتيب أرقام الملفات وحده. استخدم timestamp وmigration journal وحالة migrations الفعلية في مشروع Supabase المستهدف. قبل أي تغيير:
+
 1. اقرأ migration السابقة واللاحقة والدوال/الجداول المرتبطة.
 2. افحص سجل migrations المطبق في البيئة.
 3. افحص schema وRLS وgrants وtriggers وRPC.
@@ -63,6 +65,7 @@
 ## 6. واجهات الخادم
 
 راجع الملفات الحالية بحسب المجال:
+
 - `account.functions.ts`
 - `admin.functions.ts`
 - `catalog.functions.ts`
@@ -77,6 +80,7 @@
 ## 7. الاستضافة والنطاقات
 
 البنية المقصودة تحتفظ بعناوين مستقلة:
+
 - النطاق التجاري `timinitt.ink` على Netlify.
 - Worker التقني `ejda3.medlemin065.workers.dev`.
 - نسخة Vercel `ejda3.vercel.app`.
@@ -86,6 +90,7 @@
 ## 8. CI والنشر
 
 راجع ملفات `.github/workflows/` و`package.json` قبل وصف pipeline. الفحوص الممكنة تشمل typecheck/lint/format/tests/build وsmoke. افصل بين:
+
 - نجاح CI على commit.
 - نجاح نشر preview.
 - نجاح smoke على preview.

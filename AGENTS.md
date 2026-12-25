@@ -80,6 +80,7 @@ A successful frontend build does not prove SQL correctness, RLS correctness, pay
 ## Pull request evidence
 
 Every significant PR must include:
+
 - Goal and scope.
 - Changed files and domain impact.
 - DB migration/RLS/grant impact.

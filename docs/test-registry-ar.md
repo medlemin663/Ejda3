@@ -4,26 +4,26 @@
 
 ## 1. أوامر الاختبار المعتمدة في package.json
 
-| الأمر | ما يفحصه | ما لا يثبته |
-|---|---|---|
-| `bun run typecheck` | TypeScript static checking | سلوك runtime أو SQL |
-| `bun run lint:strict` | ESLint دون تحذيرات | صحة المتطلبات التجارية |
-| `bun run format:check` | تنسيق Prettier | صحة المنطق |
-| `bun run test:ci` | Vitest suite | تكامل قاعدة البيانات الحية ما لم تُكتب اختبارات لذلك |
-| `bun run verify` | check ثم build وفق scripts | سلامة DNS/production أو migrations |
-| `bun run smoke` | فحص HTTP وأصول حسب `scripts/smoke-check.mjs` | جميع مسارات الاستخدام والصلاحيات |
+| الأمر                  | ما يفحصه                                     | ما لا يثبته                                          |
+| ---------------------- | -------------------------------------------- | ---------------------------------------------------- |
+| `bun run typecheck`    | TypeScript static checking                   | سلوك runtime أو SQL                                  |
+| `bun run lint:strict`  | ESLint دون تحذيرات                           | صحة المتطلبات التجارية                               |
+| `bun run format:check` | تنسيق Prettier                               | صحة المنطق                                           |
+| `bun run test:ci`      | Vitest suite                                 | تكامل قاعدة البيانات الحية ما لم تُكتب اختبارات لذلك |
+| `bun run verify`       | check ثم build وفق scripts                   | سلامة DNS/production أو migrations                   |
+| `bun run smoke`        | فحص HTTP وأصول حسب `scripts/smoke-check.mjs` | جميع مسارات الاستخدام والصلاحيات                     |
 
 ## 2. الاختبارات الموجودة في شجرة main التي فُحصت
 
-| الملف | النطاق الظاهر من الاسم | المطلوب من المهندس |
-|---|---|---|
-| `src/test/app-routing.test.tsx` | توجيه التطبيق | مراجعة assertions والمسارات المحمية |
-| `src/test/commission.test.ts` | منطق عمولة | إضافة حالات حدية/عكس/تكرار |
-| `src/test/deploy-config.test.ts` | عقد إعداد النشر | الحفاظ على مصفوفة الاستضافات |
-| `src/test/format.test.ts` | تنسيق/عرض القيم | تغطية العملات والأرقام المحلية |
-| `src/test/pwa-assets.test.ts` | ملفات PWA | اختبار المحتوى والروابط |
-| `src/test/routing-coverage.test.tsx` | تغطية المسارات | تأكيد الحماية والحالات |
-| `src/test/setup.ts` | إعداد Vitest | لا يعد اختباراً بحد ذاته |
+| الملف                                | النطاق الظاهر من الاسم | المطلوب من المهندس                  |
+| ------------------------------------ | ---------------------- | ----------------------------------- |
+| `src/test/app-routing.test.tsx`      | توجيه التطبيق          | مراجعة assertions والمسارات المحمية |
+| `src/test/commission.test.ts`        | منطق عمولة             | إضافة حالات حدية/عكس/تكرار          |
+| `src/test/deploy-config.test.ts`     | عقد إعداد النشر        | الحفاظ على مصفوفة الاستضافات        |
+| `src/test/format.test.ts`            | تنسيق/عرض القيم        | تغطية العملات والأرقام المحلية      |
+| `src/test/pwa-assets.test.ts`        | ملفات PWA              | اختبار المحتوى والروابط             |
+| `src/test/routing-coverage.test.tsx` | تغطية المسارات         | تأكيد الحماية والحالات              |
+| `src/test/setup.ts`                  | إعداد Vitest           | لا يعد اختباراً بحد ذاته            |
 
 هذه قائمة جرد للملفات، وليست إثباتاً أن كل مجال تجاري لديه تغطية كافية. اقرأ test cases نفسها قبل تحديد التغطية.
 
@@ -31,26 +31,26 @@
 
 أضف صفاً جديداً لكل تشغيل مهم؛ لا تستبدل السجلات السابقة.
 
-| التاريخ UTC | Commit SHA | البيئة | الأمر/Workflow | النتيجة | الدليل/الرابط | ملاحظات |
-|---|---|---|---|---|---|---|
-| 2026-12-25 | `main` عند إنشاء فرع الوثائق: `3af4a55f8393d6268abea78c4ccf7c08a5910be0` | GitHub source inspection | جرد الملفات فقط | ليس اختباراً | شجرة GitHub | لا يثبت نجاح test suite |
+| التاريخ UTC | Commit SHA                                                               | البيئة                   | الأمر/Workflow  | النتيجة      | الدليل/الرابط | ملاحظات                 |
+| ----------- | ------------------------------------------------------------------------ | ------------------------ | --------------- | ------------ | ------------- | ----------------------- |
+| 2026-12-25  | `main` عند إنشاء فرع الوثائق: `3af4a55f8393d6268abea78c4ccf7c08a5910be0` | GitHub source inspection | جرد الملفات فقط | ليس اختباراً | شجرة GitHub   | لا يثبت نجاح test suite |
 
 ## 4. مصفوفة الاختبارات المطلوبة حسب المجال
 
-| المجال | Unit | DB integration | RLS/authorization | E2E / manual |
-|---|---|---|---|---|
-| Auth/session | parsing/validation | session lifecycle | مستخدم مجهول/مستخدم آخر | تسجيل/استعادة |
-| Organizations | role mapping | membership constraints | عزل نشاط A عن B | إنشاء نشاط ودعوة موظف |
-| Market/orders | totals/stock | order transaction | ملكية متجر/طلب | طلب كامل وإلغاء |
-| Services/booking | availability rules | منع التداخل بالتزامن | عميل/مزود | حجز وتغيير موعد |
-| Rental | date overlap | قفل فترة أصل | مالك/مستأجر | تسليم وإرجاع |
-| Transport | capacity/pricing | مقعد واحد لعمليتين متزامنتين | شركة/راكب | حجز/إلغاء/صعود |
-| Operations | state transition | event persistence | actor authorization | دورة حياة كاملة |
-| Ledger/commission | arithmetic | double-entry atomicity | منع تعديل القيود | تحصيل/إقفال/استرداد |
-| Points/referrals | eligibility | dedupe/reversal | منع التلاعب | عملية مؤهلة واحدة |
-| Notifications | template/retry | outbox/dedupe | خصوصية المستلم | تأكيد مزود |
-| Storage | type/size validation | signed URL | مالك الملف | رفع/قراءة/انتهاء الرابط |
-| Admin/support | decision rules | audit log | MFA/role checks | معالجة تذكرة |
+| المجال            | Unit                 | DB integration               | RLS/authorization       | E2E / manual            |
+| ----------------- | -------------------- | ---------------------------- | ----------------------- | ----------------------- |
+| Auth/session      | parsing/validation   | session lifecycle            | مستخدم مجهول/مستخدم آخر | تسجيل/استعادة           |
+| Organizations     | role mapping         | membership constraints       | عزل نشاط A عن B         | إنشاء نشاط ودعوة موظف   |
+| Market/orders     | totals/stock         | order transaction            | ملكية متجر/طلب          | طلب كامل وإلغاء         |
+| Services/booking  | availability rules   | منع التداخل بالتزامن         | عميل/مزود               | حجز وتغيير موعد         |
+| Rental            | date overlap         | قفل فترة أصل                 | مالك/مستأجر             | تسليم وإرجاع            |
+| Transport         | capacity/pricing     | مقعد واحد لعمليتين متزامنتين | شركة/راكب               | حجز/إلغاء/صعود          |
+| Operations        | state transition     | event persistence            | actor authorization     | دورة حياة كاملة         |
+| Ledger/commission | arithmetic           | double-entry atomicity       | منع تعديل القيود        | تحصيل/إقفال/استرداد     |
+| Points/referrals  | eligibility          | dedupe/reversal              | منع التلاعب             | عملية مؤهلة واحدة       |
+| Notifications     | template/retry       | outbox/dedupe                | خصوصية المستلم          | تأكيد مزود              |
+| Storage           | type/size validation | signed URL                   | مالك الملف              | رفع/قراءة/انتهاء الرابط |
+| Admin/support     | decision rules       | audit log                    | MFA/role checks         | معالجة تذكرة            |
 
 ## 5. حالات مالية حرجة يجب تغطيتها
 
@@ -72,6 +72,7 @@
 
 ```markdown
 ### TEST-ID: <المجال-السيناريو>
+
 - التاريخ UTC:
 - Commit:
 - البيئة:
@@ -94,7 +95,6 @@
 - [ ] Smoke على preview عند توفره.
 - [ ] توثيق الفحوص التي تعذرت.
 - [ ] لا نشر إنتاجي ولا migration إنتاجية دون موافقة.
-
 
 ## 9. التدقيق الذاتي المولد
 
