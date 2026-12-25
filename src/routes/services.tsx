@@ -233,7 +233,7 @@ function ServicesPage() {
                         href={buildWhatsAppUrl(
                           item.businesses?.phone,
                           `مرحباً، أود الاستفسار عن خدمة: ${item.name}`,
-                        )!}
+                        ) ?? undefined}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`التواصل عبر واتساب بشأن ${item.name}`}
