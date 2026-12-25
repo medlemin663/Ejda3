@@ -23,7 +23,8 @@
     "deploy": "bun run build && cf deploy --prebuilt",
     "release:status": "node scripts/safe-release.mjs status",
     "release:safe": "node scripts/safe-release.mjs release",
-    "rollback": "node scripts/safe-release.mjs rollback"
+    "rollback": "node scripts/safe-release.mjs rollback",
+    "test:coverage": "vitest run --coverage"
   },
   "engines": {
     "node": "24.x",
@@ -102,6 +103,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.2.0",
+    "@vitest/coverage-istanbul": "4.1.12",
     "cf": "^1.4.0",
     "drizzle-kit": "0.x",
     "eslint": "^9.32.0",

@@ -5,6 +5,11 @@ on:
     workflows: [Deploy to Cloudflare Workers]
     types: [completed]
   workflow_dispatch:
+  schedule:
+    # Periodic production guard every 6 hours. A failure here goes red in
+    # Actions so a dead link on any existing host is noticed without anyone
+    # having to remember to run the smoke script by hand.
+    - cron: "17 */6 * * *"
 
 permissions:
   contents: read
@@ -12,7 +17,7 @@ permissions:
 jobs:
   smoke:
     name: Check production endpoints
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

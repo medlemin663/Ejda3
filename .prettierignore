@@ -9,3 +9,6 @@ bun.lock
 routeTree.gen.ts
 src/integrations/supabase/types.ts
 src/integrations/supabase/auth-middleware.ts
+
+# Generated coverage reports
+coverage
