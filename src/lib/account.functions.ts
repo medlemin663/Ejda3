@@ -24,7 +24,7 @@ export const getAccountData = createServerFn({ method: "GET" })
         .limit(30),
       supabase
         .from("operations")
-        .select("id,reference,operation_type,amount_mru,status,created_at,businesses!business_referrals_business_id_fkey(name)")
+        .select("id,reference,operation_type,amount_mru,status,created_at,businesses(name)")
         .eq("customer_id", userId)
         .order("created_at", { ascending: false })
         .limit(50),
@@ -41,7 +41,7 @@ export const getAccountData = createServerFn({ method: "GET" })
         .limit(50),
       supabase
         .from("business_referrals")
-        .select("id,business_id,referral_code,status,created_at,businesses(name)")
+        .select("id,business_id,referral_code,status,created_at,businesses!business_referrals_business_id_fkey(name)")
         .eq("referrer_id", userId)
         .order("created_at", { ascending: false })
         .limit(50),
