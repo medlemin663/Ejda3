@@ -77,6 +77,22 @@ create trigger record_business_referral_after_insert
 after insert on public.businesses
 for each row execute function public.record_business_referral();
 
+create or replace function public.protect_business_referral()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if new.referred_by is distinct from old.referred_by
+     or new.referred_by_business_id is distinct from old.referred_by_business_id
+     or new.referral_code is distinct from old.referral_code then
+    raise exception 'Business referral fields are immutable';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$;
+
 -- Business creation validates a referral code on the server and creates the
 -- business + referral record in one transaction. Existing direct creation is
 -- kept for non-referral registrations but cannot set referred_by.
@@ -87,6 +103,7 @@ create policy "Users create businesses"
     owner_id = (select auth.uid())
     and verification_level = 1
     and referred_by is null
+    and referred_by_business_id is null
   );
 
 create or replace function public.create_business_with_referral(
