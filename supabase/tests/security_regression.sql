@@ -255,7 +255,7 @@ $place_order_null_items$;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
 
-do $
+do $role_lookup_own_and_other$
 begin
   if not public.has_role('22222222-2222-4222-8222-222222222222', 'customer') then
     raise exception 'FAIL: user cannot inspect their own role';
@@ -264,7 +264,7 @@ begin
     raise exception 'FAIL: authenticated user can enumerate another user role';
   end if;
 end;
-$;
+$role_lookup_own_and_other$;
 
 -- An authenticated database session without a subject must not probe another account's role.
 select set_config('request.jwt.claim.sub', '', true);
