@@ -3,7 +3,9 @@
 
 alter table public.businesses
   add column if not exists referral_code text
-  not null default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+  not null default ('BIZ-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8))),
+  add column if not exists referred_by_business_id uuid
+  references public.businesses(id) on delete restrict;
 
 create unique index if not exists businesses_referral_code_key
   on public.businesses (referral_code);
@@ -12,13 +14,15 @@ create table if not exists public.business_referrals (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null unique references public.businesses(id) on delete cascade,
   referrer_id uuid not null references public.profiles(id) on delete restrict,
+  referrer_business_id uuid references public.businesses(id) on delete restrict,
+  referral_code text not null,
   status text not null default 'registered'
     check (status in ('registered','qualified','rejected','suspended')),
   qualified_operation_id uuid references public.operations(id) on delete restrict,
   qualified_at timestamptz,
   created_at timestamptz not null default now(),
-  constraint business_referrals_no_self_referral
-    check (referrer_id is not null)
+  constraint business_referrals_source_check
+    check (referrer_business_id is null or referrer_business_id <> business_id)
 );
 
 create unique index if not exists business_referrals_qualified_operation_key
@@ -53,8 +57,16 @@ begin
     if new.referred_by = new.owner_id then
       raise exception 'A business cannot refer itself';
     end if;
-    insert into public.business_referrals (business_id, referrer_id)
-    values (new.id, new.referred_by);
+    if new.referred_by_business_id = new.id then
+      raise exception 'A business cannot refer itself';
+    end if;
+    insert into public.business_referrals (business_id, referrer_id, referrer_business_id, referral_code)
+    values (new.id, new.referred_by, new.referred_by_business_id,
+      case when new.referred_by_business_id is not null then
+        (select referral_code from public.businesses where id = new.referred_by_business_id)
+      else
+        (select referral_code from public.profiles where id = new.referred_by)
+      end);
   end if;
   return new;
 end;
@@ -94,6 +106,7 @@ as $$
 declare
   v_owner uuid := auth.uid();
   v_referrer uuid;
+  v_referrer_business uuid;
   v_business_id uuid;
 begin
   if v_owner is null then
@@ -107,20 +120,27 @@ begin
   end if;
 
   if nullif(upper(trim(coalesce(p_referral_code, ''))), '') is not null then
-    select p.id into v_referrer
-      from public.profiles p
-     where p.referral_code = upper(trim(p_referral_code))
-       and p.id <> v_owner;
+    if upper(trim(p_referral_code)) like 'BIZ-%' then
+      select b.id, b.owner_id into v_referrer_business, v_referrer
+        from public.businesses b
+       where b.referral_code = upper(trim(p_referral_code))
+         and b.owner_id <> v_owner;
+    else
+      select p.id into v_referrer
+        from public.profiles p
+       where p.referral_code = upper(trim(p_referral_code))
+         and p.id <> v_owner;
+    end if;
     if v_referrer is null then
       raise exception 'Business referral code is invalid or belongs to this account';
     end if;
   end if;
 
   insert into public.businesses (
-    owner_id, name, slug, business_type, description, city, phone, referred_by
+    owner_id, name, slug, business_type, description, city, phone, referred_by, referred_by_business_id
   ) values (
     v_owner, trim(p_name), p_slug, p_business_type, coalesce(p_description, ''),
-    coalesce(p_city, ''), coalesce(p_phone, ''), v_referrer
+    coalesce(p_city, ''), coalesce(p_phone, ''), v_referrer, v_referrer_business
   )
   returning id into v_business_id;
 
