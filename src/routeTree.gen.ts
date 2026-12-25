@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as DownloadRouteImport } from './routes/download'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as MarketRouteImport } from './routes/market'
 import { Route as RentalRouteImport } from './routes/rental'
@@ -47,6 +48,11 @@ const AuthRoute = AuthRouteImport.update({
 const DiscoverRoute = DiscoverRouteImport.update({
   id: '/discover',
   path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DownloadRoute = DownloadRouteImport.update({
+  id: '/download',
+  path: '/download',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalRoute = LegalRouteImport.update({
@@ -136,6 +142,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
   '/rental': typeof RentalRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
   '/rental': typeof RentalRoute
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
   '/rental': typeof RentalRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/discover'
+    | '/download'
     | '/legal'
     | '/market'
     | '/rental'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/discover'
+    | '/download'
     | '/legal'
     | '/market'
     | '/rental'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/discover'
+    | '/download'
     | '/legal'
     | '/market'
     | '/rental'
@@ -269,6 +281,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   DiscoverRoute: typeof DiscoverRoute
+  DownloadRoute: typeof DownloadRoute
   LegalRoute: typeof LegalRoute
   MarketRoute: typeof MarketRoute
   RentalRoute: typeof RentalRoute
@@ -306,6 +319,13 @@ declare module '@tanstack/react-router' {
       path: '/discover'
       fullPath: '/discover'
       preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/download': {
+      id: '/download'
+      path: '/download'
+      fullPath: '/download'
+      preLoaderRoute: typeof DownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal': {
@@ -455,6 +475,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   DiscoverRoute: DiscoverRoute,
+  DownloadRoute: DownloadRoute,
   LegalRoute: LegalRoute,
   MarketRoute: MarketRoute,
   RentalRoute: RentalRoute,
