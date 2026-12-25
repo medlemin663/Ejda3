@@ -93,6 +93,7 @@ using (owner_id = (select auth.uid()))
 with check (owner_id = (select auth.uid()));
 
 -- DB-04: keep listing media private and enforce conservative upload limits.
+-- The 10 MiB cap is per object; clients should resize large camera images before upload.
 -- SVG is intentionally excluded; the bucket is for raster listing imagery.
 insert into storage.buckets (
   id,
