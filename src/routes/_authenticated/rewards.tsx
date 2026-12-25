@@ -277,8 +277,8 @@ function RewardsPage() {
               {redeemMutation.isPending ? "جارٍ إنشاء الطلب..." : "إرسال طلب الاستبدال"}
             </Button>
             <p className="text-xs leading-6 text-muted-foreground">
-              تُحجز النقاط للمراجعة ولا تُخصم نهائياً قبل التسوية. الصرف يدوي موثق حتى اعتماد
-              Bankily رسمياً، وتُعاد النقاط عند الرفض أو الفشل.
+              تُحجز النقاط للمراجعة ولا تُخصم نهائياً قبل التسوية. الصرف يدوي موثق حتى اعتماد Bankily
+              رسمياً، وتُعاد النقاط عند الرفض أو الفشل.
             </p>
           </form>
         </section>
@@ -430,8 +430,8 @@ function RewardsPage() {
       <div className="mt-8 flex gap-3 rounded-2xl bg-accent p-5 text-xs leading-6 text-accent-foreground">
         <Info className="size-5 shrink-0" />
         <p>
-          النقاط ليست إيداعاً نقدياً. لا يظهر أي مبلغ على أنه مدفوع قبل تسجيل مرجع التسوية اليدوية
-          أو تحقق مزود الدفع الرسمي.
+          النقاط ليست إيداعاً نقدياً. لا يظهر أي مبلغ على أنه مدفوع قبل تسجيل مرجع التسوية اليدوية أو
+          تحقق مزود الدفع الرسمي.
         </p>
       </div>
     </div>
