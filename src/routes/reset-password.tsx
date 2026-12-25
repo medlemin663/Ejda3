@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex,nofollow" },
       { title: "تعيين كلمة مرور جديدة | TIMINIT" },
       { name: "description", content: "عيّن كلمة مرور جديدة وآمنة لحساب TIMINIT." },
       { property: "og:title", content: "استعادة حساب TIMINIT" },
