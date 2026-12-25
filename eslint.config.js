@@ -23,6 +23,7 @@ export default tseslint.config(
       ".oj-cache/**",
       "playwright-report/**",
       "test-results/**",
+      "drafts/**",
       "src/integrations/supabase/types.ts",
     ],
   },

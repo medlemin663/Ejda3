@@ -11,5 +11,8 @@ src/integrations/supabase/types.ts
 src/integrations/supabase/auth-middleware.ts
 AGENTS.md
 
+# Isolated reference drafts — never part of the published platform build
+drafts
+
 # Generated coverage reports
 coverage
