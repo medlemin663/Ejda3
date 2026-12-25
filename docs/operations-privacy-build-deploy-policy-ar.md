@@ -6,7 +6,7 @@
 
 ## أولًا: سياسة التشغيل
 
-تستخدم المنصة الموارد الحالية فقط: GitHub، وSupabase للمشروع `jlnkknirtzpegoeoefva`، وCloudflare Worker باسم `ejda3`، وNetlify على `ejda3.netlify.app`. لا يتم إنشاء Containers أو Workers Paid أو Staging مدفوع أو خوادم مخصصة أو نطاقات مدفوعة.
+تستخدم المنصة الموارد الحالية فقط: GitHub، وSupabase للمشروع `jlnkknirtzpegoeoefva`، وCloudflare Worker باسم `ejda3`، وموقع Netlify `ejda3`، ومشروع Vercel المستقل `ejda3`. النطاق التجاري المقصود هو `timinitt.ink` على Netlify، لكن مشروع Vercel ما زال يحتفظ بربط للنطاقين apex وwww؛ لا تُغيّر DNS أو ربط النطاق قبل حسم هذا التعارض. لا يتم إنشاء Containers أو Workers Paid أو Staging مدفوع أو خوادم مخصصة أو نطاقات مدفوعة.
 
 يجب أن تكون الوظائف قصيرة ومحدودة الاستهلاك، وتستخدم Pagination، وتمنع polling المتكرر غير الضروري. أي معالجة طويلة أو Queue أو Container محتمل تُسجل كوظيفة مؤجلة، ولا تُنفذ ببديل غير موثق.
 
@@ -67,11 +67,18 @@ bun run verify
 النشر المقصود هو:
 
 ```text
-push إلى main
+المسار المقصود في GitHub Actions:
+  push إلى main
   → CI
   → Verify application
-  → Deploy to Cloudflare Workers
-  → Smoke check عند نجاح النشر
+  → release:safe (يتطلب سرّي Cloudflare)
+  → Smoke check عند نجاح هذا المسار
+
+مسار Cloudflare Workers Builds المنفصل:
+  push إلى main
+  → bun run build
+  → npx cf deploy --prebuilt
+  → نشر مباشر بنسبة 100% (مفعّل حاليًا ويتجاوز release:safe)
 ```
 
 يستخدم Workflow صلاحية `contents: read`، ولا يطبع الأسرار. يحتاج نشر Cloudflare إلى:
@@ -113,3 +120,10 @@ bun run smoke
 فحص `bun run smoke` الموسع يغطي الصفحات والأصول وملفات PWA والاكتشاف على كل الاستضافات الحالية، ويتحقق من محتوى الاستجابات لا من رمز HTTP وحده. أي استضافة تظهر فيها `FAIL` (مثل `timinitt.ink/download` حاليًا بسبب قدم نشر Netlify وانتهاء رصيد حسابه) تُعد رصدًا لحالة معروفة موثقة، ولا تُستخدم ذريعة لإنشاء موقع أو نطاق أو DNS جديد.
 
 تبقى الأسرار خارج المتصفح وGit والسجلات كما في السياسة الأصلية. ملف `.env.example` في جذر المستودع يوثق أسماء المتغيرات فقط دون قيم.
+
+
+## نتيجة تدقيق المنصات — 2026-12-25
+
+آخر Cloudflare Workers Build على `main` نجح ونشر الإصدار `65e59a8c-20cf-466f-a765-88fb07dfd78e` بنسبة 100%. في المقابل فشل GitHub Actions safe-release قبل النشر بسبب غياب `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`. لا يجوز اعتبار هذين المسارين متكافئين: إعداد Workers Builds الحالي ينشر مباشرة دون canary أو بوابة `release:safe`.
+
+نشر Netlify الحالي ما زال على commit قديم `91d85c4`، ونشر Vercel الإنتاجي الحالي قديم/فاشل حسب سجلات النشر. لا تُنشأ مواقع بديلة ولا تُغيّر DNS لتجاوز حدود الرصيد أو النشر.
