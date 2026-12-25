@@ -18,7 +18,7 @@
 | جداول public مع RLS                                    | 50 من 50                                 |
 | سياسات RLS في public                                   | 99                                       |
 | SECURITY DEFINER في public                             | 37                                       |
-| دوال SECURITY DEFINER قابلة للاستدعاء من authenticated | 30 تحذيراً لدى Supabase Advisor          |
+| دوال SECURITY DEFINER قابلة للاستدعاء من authenticated | 30 تحذيراً لدى Supabase Advisor           |
 | دوال SECURITY DEFINER ممنوحة لـ PUBLIC                 | صفر وفق ACL الفعلي                       |
 | دوال SECURITY DEFINER بلا search_path مضبوط            | صفر                                      |
 | Triggers غير داخلية في public                          | 10                                       |
@@ -26,7 +26,7 @@
 | سياسات Storage على objects                             | 4                                        |
 | Buckets                                                | listing-media، خاص (private)             |
 | تحذيرات Advisor الأمنية                                | 30 من نوع authenticated SECURITY DEFINER |
-| تنبيهات Advisor للأداء                                 | 83 فهرساً غير مستخدم (INFO)              |
+| تنبيهات Advisor للأداء                                 | 83 فهرساً غير مستخدم (INFO)               |
 | تنبيهات Advisor للصحة                                  | لا توجد                                  |
 
 جميع الجداول الخمسين في public مفعّل عليها RLS. لم يُفعّل FORCE ROW LEVEL SECURITY على أي منها؛ وهذا ليس عيباً تلقائياً، لأن أدوار الخدمة والمالك تتجاوز RLS بطبيعتها، ويجب تقييم ذلك وفق مسارات التشغيل الفعلية.

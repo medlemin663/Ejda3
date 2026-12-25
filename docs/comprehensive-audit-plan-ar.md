@@ -10,7 +10,7 @@
 | غير مفحوص    | لم يبدأ التدقيق                    | لا يوجد                                     |
 | جرد آلي      | تم اكتشاف عناصر من المستودع        | generated inventory                         |
 | مراجعة ثابتة | تمت قراءة الكود/SQL                | commit + الملفات + المراجع                  |
-| اختبار آلي   | شُغل اختبار محدد                   | CI run + commit + output                    |
+| اختبار آلي   | شُغل اختبار محدد                    | CI run + commit + output                    |
 | تكامل معزول  | اختبر مع PostgreSQL أو خدمة اختبار | إعداد البيئة + logs + test run              |
 | معاينة       | تحقق في preview                    | URL + deployment ID + commit + خطوات        |
 | إنتاج        | تحقق حي مصرح به                    | وقت UTC + النطاق + deployment/migration IDs |
