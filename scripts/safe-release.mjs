@@ -120,17 +120,23 @@ async function currentVersionId() {
       signal: AbortSignal.timeout(15_000),
     });
     if (!response.ok) {
-      console.error(`FAIL safe-release: Cloudflare deployment read returned HTTP ${response.status}.`);
+      console.error(
+        `FAIL safe-release: Cloudflare deployment read returned HTTP ${response.status}.`,
+      );
       return undefined;
     }
     const payload = await response.json();
     if (payload.success !== true) {
-      console.error("FAIL safe-release: Cloudflare API did not return a successful deployment read.");
+      console.error(
+        "FAIL safe-release: Cloudflare API did not return a successful deployment read.",
+      );
       return undefined;
     }
     const versionId = selectActiveVersion(payload.result?.deployments);
     if (!versionId) {
-      console.error("FAIL safe-release: latest Cloudflare deployment contains no readable version ID.");
+      console.error(
+        "FAIL safe-release: latest Cloudflare deployment contains no readable version ID.",
+      );
     }
     return versionId;
   } catch (error) {
@@ -222,7 +228,9 @@ async function canaryVerify(candidateId, previousId) {
     { version_id: candidateId, percentage: 0.01 },
   ]);
   if (!lowExposure) {
-    console.error("FAIL safe-release: low-exposure candidate deployment failed; restoring last-good.");
+    console.error(
+      "FAIL safe-release: low-exposure candidate deployment failed; restoring last-good.",
+    );
     await restoreLastGood(previousId);
     return false;
   }
@@ -248,7 +256,9 @@ async function canaryVerify(candidateId, previousId) {
   const pinnedHealthy = await smoke(PROD_URL, candidateId);
   const normalHealthy = await smoke(PROD_URL);
   if (!pinnedHealthy || !normalHealthy) {
-    console.error("FAIL safe-release: candidate or normal canary smoke failed; restoring last-good to 100%.");
+    console.error(
+      "FAIL safe-release: candidate or normal canary smoke failed; restoring last-good to 100%.",
+    );
     await restoreLastGood(previousId);
     return false;
   }
@@ -288,8 +298,7 @@ async function cmdStatus() {
   const state = await readJsonState();
   if (state.lastGoodVersionId)
     console.log(`Recorded last-good version: ${state.lastGoodVersionId}`);
-  if (state.previousVersionId)
-    console.log(`Recorded previous version: ${state.previousVersionId}`);
+  if (state.previousVersionId) console.log(`Recorded previous version: ${state.previousVersionId}`);
 }
 
 async function cmdRelease() {

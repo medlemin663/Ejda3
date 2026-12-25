@@ -35,9 +35,7 @@ describe("Cloudflare safe-release helpers", () => {
   });
 
   it("formats a valid Cloudflare version override header value", () => {
-    expect(makeVersionOverride("ejda3", candidateVersion)).toBe(
-      `ejda3="${candidateVersion}"`,
-    );
+    expect(makeVersionOverride("ejda3", candidateVersion)).toBe(`ejda3="${candidateVersion}"`);
   });
 
   it("rejects invalid worker names and version IDs", () => {
@@ -52,7 +50,9 @@ describe("Cloudflare safe-release helpers", () => {
         previousVersionId: previousVersion,
       }),
     ).toBe(previousVersion);
-    expect(selectRollbackTarget(undefined, { lastGoodVersionId: candidateVersion })).toBeUndefined();
+    expect(
+      selectRollbackTarget(undefined, { lastGoodVersionId: candidateVersion }),
+    ).toBeUndefined();
     expect(selectRollbackTarget(candidateVersion, { previousVersionId: previousVersion })).toBe(
       candidateVersion,
     );
