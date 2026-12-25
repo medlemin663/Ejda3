@@ -1,21 +1,5 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
-Disallow: /admin/
-Disallow: /dashboard/
-Disallow: /account/
-Disallow: /settings/
-Disallow: /api/
 Allow: /
+Disallow: /api/
 
-Sitemap: https://timinit.ink/sitemap.xml
+Sitemap: https://www.timinitt.ink/sitemap.xml
