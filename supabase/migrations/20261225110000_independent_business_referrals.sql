@@ -106,6 +106,12 @@ create policy "Users create businesses"
     and referred_by_business_id is null
   );
 
+-- Prevent clients from supplying or changing referral attribution and codes
+-- through direct table inserts; the SECURITY DEFINER RPC owns that decision.
+revoke insert on public.businesses from anon, authenticated;
+grant insert (owner_id, name, slug, business_type, description, city, phone)
+  on public.businesses to authenticated;
+
 create or replace function public.create_business_with_referral(
   p_name text,
   p_slug text,
