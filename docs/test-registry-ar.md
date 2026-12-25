@@ -94,3 +94,10 @@
 - [ ] Smoke على preview عند توفره.
 - [ ] توثيق الفحوص التي تعذرت.
 - [ ] لا نشر إنتاجي ولا migration إنتاجية دون موافقة.
+
+
+## 9. التدقيق الذاتي المولد
+
+يشغّل الأمر `bun run docs:audit` جرداً ثابتاً للمستودع، ويولد `docs/generated/repository-inventory.json` و`docs/generated/platform-audit.md`. ويقارن `bun run docs:audit:check` الناتج بالنسخة المحفوظة. تقرير CI يرفع كـartifact، كما أن التشغيل اليومي/اليدوي يقترح تحديثاً عبر PR منفصل. راجع [شرح التوثيق الذاتي](self-updating-audit-ar.md).
+
+هذا الجرد لا يعوض اختبارات السلوك أو RLS أو SQL أو التحقق الحي. لا تقرأ مؤشرات المطابقة الاسمية على أنها code coverage.
