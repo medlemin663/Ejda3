@@ -166,8 +166,8 @@ function SupportPage() {
           <div className="mt-6 flex gap-3 rounded-2xl bg-accent p-5 text-sm leading-7 text-accent-foreground">
             <ShieldCheck className="size-6 shrink-0" />
             <p>
-              الدعم لن يطلب كلمة مرورك أو رمز OTP كاملاً. الإبلاغ عن أي تواصل مشبوه يساعدنا على
-              حماية المجتمع.
+              الدعم لن يطلب كلمة مرورك أو رمز OTP كاملاً. الإبلاغ عن أي تواصل مشبوه يساعدنا على حماية
+              المجتمع.
             </p>
           </div>
         </section>

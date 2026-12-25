@@ -132,9 +132,7 @@ function AccountPage() {
           </span>
           <div>
             <p className="text-xs font-bold text-primary">حساب TIMINIT الموحد</p>
-            <h1 className="mt-1 text-2xl font-extrabold">
-              {data.profile.full_name || "مرحباً بك"}
-            </h1>
+            <h1 className="mt-1 text-2xl font-extrabold">{data.profile.full_name || "مرحباً بك"}</h1>
             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
               <MapPin className="size-3.5" />
               {data.profile.city || "أضف مدينتك"}

@@ -659,8 +659,7 @@ function BrokeragePage() {
           ))}
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          هذه مؤشرات لطلبات الترويج والميزانيات المقترحة فقط؛ ليست إنفاقاً محصّلاً أو مشاهدات أو
-          نقرات.
+          هذه مؤشرات لطلبات الترويج والميزانيات المقترحة فقط؛ ليست إنفاقاً محصّلاً أو مشاهدات أو نقرات.
         </p>
         <div className="surface-card mt-4 rounded-3xl p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
