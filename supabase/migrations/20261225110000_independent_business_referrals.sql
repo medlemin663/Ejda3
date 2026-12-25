@@ -81,7 +81,7 @@ create or replace function public.protect_business_referral()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $protect_business_referral$
 begin
   if new.referred_by is distinct from old.referred_by
      or new.referred_by_business_id is distinct from old.referred_by_business_id
@@ -91,7 +91,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$;
+$protect_business_referral$;
 
 -- Business creation validates a referral code on the server and creates the
 -- business + referral record in one transaction. Existing direct creation is
