@@ -18,7 +18,7 @@ as $$
 $$;
 
 grant usage on schema auth to authenticated;
-grant execute on function auth.uid() to authenticated;
+grant execute on function auth.uid() to authenticated, service_role;
 
 create schema storage;
 create table storage.buckets (
@@ -212,6 +212,28 @@ select set_config('request.jwt.claim.sub', '44444444-4444-4444-8444-444444444444
 update public.businesses
 set verification_level = 2
 where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+reset role;
+
+do $
+begin
+  if has_function_privilege('anon', 'public.has_role(uuid, public.app_role)', 'EXECUTE') then
+    raise exception 'FAIL: anon can execute the role lookup RPC';
+  end if;
+end;
+$;
+
+-- Server-side service_role calls without an end-user JWT retain cross-user inspection.
+set local role service_role;
+select set_config('request.jwt.claim.sub', '', true);
+
+do $
+begin
+  if not public.has_role('44444444-4444-4444-8444-444444444444', 'platform_admin') then
+    raise exception 'FAIL: service_role lost its server-side role lookup capability';
+  end if;
+end;
+$;
 
 reset role;
 
