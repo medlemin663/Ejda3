@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   CalendarCheck2,
   Compass,
+  Download,
   House,
   Store,
   UserRound,
@@ -141,6 +142,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span>السياسات والشروط</span>
               <ArrowLeft className="size-4 opacity-50" />
             </Link>
+            <Link
+              to="/download"
+              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+            >
+              <span className="flex items-center gap-2">
+                <Download className="size-4 text-primary" />
+                تحميل التطبيق مجانًا
+              </span>
+              <ArrowLeft className="size-4 opacity-50" />
+            </Link>
           </nav>
         )}
       </header>
@@ -191,6 +202,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
               <Link to="/legal" className="hover:text-background">
                 الشروط والخصوصية
+              </Link>
+              <Link to="/download" className="hover:text-background">
+                تحميل التطبيق مجانًا
               </Link>
               <span className="text-background/50">موريتانيا · MRU</span>
             </div>
