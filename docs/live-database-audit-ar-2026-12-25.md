@@ -187,10 +187,10 @@ a.listing_id = a.id
 
 - أظهر تشغيل PR أن workflow تنسيق الوثائق كان يقرأ فرع `docs/engineering-knowledge-base` حتى عند مراجعة PR إلى `main`؛ لذلك لم ينسّق ملف PR نفسه، وهو سبب فشل `format:check` في المحاولة الأولى. أصلح هذا الفرع checkout ليستخدم head branch الصحيح، ويحدد فرع auto-commit صراحة، ويتجنب الكتابة إلى فروع PR الخارجية، ويعزل concurrency لكل PR.
 
-
 ### بوابة نشر Cloudflare — عيوب إضافية عولجت في هذا الفرع
 
 أظهر فحص `scripts/safe-release.mjs` و`scripts/smoke-check.mjs` ثلاث مشكلات تشغيلية مؤثرة:
+
 - smoke check الخاص بمرحلة 1% لم يكن يثبت نسخة المرشح؛ كان يمكن أن تمر جميع الطلبات على النسخة القديمة ذات 99% ثم تُرقّى نسخة غير مختبرة.
 - قراءة النسخة الحالية كانت تستخرج أول UUID من نص قائمة deployments، بينما Cloudflare API يعيد `deployment.id` منفصلاً عن `versions[].version_id`. كما أن rollback الافتراضي كان يستخدم `lastGoodVersionId`، أي النسخة الحالية بعد الإصدار الناجح، بدلاً من `previousVersionId`.
 - فحص Supabase Auth كان ينشئ `apikey` في كائن إعدادات لكنه لا يمرره إلى `fetch`.
