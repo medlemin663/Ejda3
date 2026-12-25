@@ -1,0 +1,929 @@
+✅ تسليم ثلاثة أجزاء كاملة — مجموعة 2
+
+سأسلّم الآن ثلاثة أجزاء كاملة وفق نظام التسليم:
+
+· PART 40 — Seed Data & Initial Data
+· PART 41 — Rate Limiting & Security Middleware
+· PART 42 — Logging & Correlation ID
+
+---
+
+📦 PART 40 — SEED DATA & INITIAL DATA
+
+الملفات
+
+# الملف المسار
+395 seed.ts /apps/api/prisma/seed.ts
+396 seed.config.ts /apps/api/prisma/seed.config.ts
+397 seed.module.ts /apps/api/prisma/seed.module.ts
+398 package.json (api) /apps/api/package.json
+399 README.md /apps/api/prisma/README.md
+
+---
+
+📄 FILE 395
+
+المسار: /apps/api/prisma/seed.ts
+
+```typescript
+import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+
+const prisma = new PrismaClient();
+
+async function seed() {
+  console.log('🌱 Starting seed...');
+
+  // 1. Create default tenant
+  const tenant = await prisma.tenant.upsert({
+    where: { id: 'tenant-default' },
+    update: {},
+    create: {
+      id: 'tenant-default',
+      name: 'Timinit Default Tenant',
+      status: 'ACTIVE',
+    },
+  });
+
+  console.log('✅ Tenant created:', tenant.id);
+
+  // 2. Create default admin user
+  const passwordHash = await bcrypt.hash('Admin@123456', 10);
+
+  const admin = await prisma.user.upsert({
+    where: {
+      tenantId_email: {
+        tenantId: tenant.id,
+        email: 'admin@timinit.mr',
+      },
+    },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      email: 'admin@timinit.mr',
+      passwordHash,
+      role: 'SUPER_ADMIN',
+    },
+  });
+
+  console.log('✅ Admin user created:', admin.email);
+
+  // 3. Create default company
+  const company = await prisma.company.upsert({
+    where: { id: 'company-default' },
+    update: {},
+    create: {
+      id: 'company-default',
+      tenantId: tenant.id,
+      name: 'Timinit Transport Company',
+      status: 'VERIFIED',
+    },
+  });
+
+  console.log('✅ Company created:', company.name);
+
+  // 4. Create default vehicle
+  const vehicle = await prisma.vehicle.upsert({
+    where: { id: 'vehicle-default' },
+    update: {},
+    create: {
+      id: 'vehicle-default',
+      tenantId: tenant.id,
+      companyId: company.id,
+      plateNumber: 'TMT-001',
+      capacity: 50,
+    },
+  });
+
+  console.log('✅ Vehicle created:', vehicle.plateNumber);
+
+  // 5. Create default driver
+  const driver = await prisma.driver.upsert({
+    where: { id: 'driver-default' },
+    update: {},
+    create: {
+      id: 'driver-default',
+      tenantId: tenant.id,
+      companyId: company.id,
+      name: 'Default Driver',
+      phone: '+22200000000',
+    },
+  });
+
+  console.log('✅ Driver created:', driver.name);
+
+  // 6. Create default trip
+  const trip = await prisma.trip.upsert({
+    where: { id: 'trip-default' },
+    update: {},
+    create: {
+      id: 'trip-default',
+      tenantId: tenant.id,
+      companyId: company.id,
+      vehicleId: vehicle.id,
+      driverId: driver.id,
+      reference: 'TRIP-NKC-ATR-001',
+      origin: 'Nouakchott',
+      destination: 'Atar',
+      departureTime: new Date('2026-08-20T08:00:00Z'),
+      arrivalTime: new Date('2026-08-20T14:00:00Z'),
+      status: 'SCHEDULED',
+    },
+  });
+
+  console.log('✅ Trip created:', trip.reference);
+
+  // 7. Create default seat policy
+  const seatPolicy = await prisma.tripSeatPolicy.upsert({
+    where: { tripId: trip.id },
+    update: {},
+    create: {
+      tripId: trip.id,
+      autoAssignmentEnabled: true,
+      manualSelectionEnabled: false,
+      requireGender: true,
+      requireMahramConfirmation: true,
+      femalePriorityEnabled: true,
+      malePriorityEnabled: true,
+      femalePriorityZones: ['LEFT_FRONT', 'LEFT_MIDDLE'],
+      malePriorityZones: ['RIGHT_FRONT', 'RIGHT_MIDDLE'],
+      maxAdjacentOppositeGender: 0,
+    },
+  });
+
+  console.log('✅ Seat policy created:', seatPolicy.id);
+
+  // 8. Create default seats
+  const seatCount = 20;
+  const seatsData = Array.from({ length: seatCount }, (_, index) => {
+    const rowNumber = Math.floor(index / 4) + 1;
+    const column = (index % 4) + 1;
+    const priority = column <= 2 ? 'FEMALE' : 'MALE';
+
+    return {
+      tripId: trip.id,
+      seatNumber: `${rowNumber}${String.fromCharCode(64 + column)}`,
+      rowNumber,
+      column,
+      status: 'AVAILABLE',
+      priority,
+      isWindow: column === 1 || column === 4,
+      isAisle: column === 2 || column === 3,
+      isFront: rowNumber <= 2,
+      isBack: rowNumber >= 5,
+    };
+  });
+
+  await prisma.tripSeat.createMany({
+    data: seatsData,
+    skipDuplicates: true,
+  });
+
+  console.log(`✅ ${seatCount} seats created for trip ${trip.reference}`);
+
+  // 9. Create default categories
+  const categories = [
+    { name: 'سيارات', parentId: null },
+    { name: 'عقارات', parentId: null },
+    { name: 'إلكترونيات', parentId: null },
+    { name: 'خدمات', parentId: null },
+    { name: 'مواد غذائية', parentId: null },
+    { name: 'مواد بناء', parentId: null },
+    { name: 'معدات ثقيلة', parentId: null },
+  ];
+
+  for (const category of categories) {
+    await prisma.category.upsert({
+      where: {
+        tenantId_name: {
+          tenantId: tenant.id,
+          name: category.name,
+        },
+      },
+      update: {},
+      create: {
+        tenantId: tenant.id,
+        name: category.name,
+        parentId: category.parentId,
+      },
+    });
+  }
+
+  console.log(`✅ ${categories.length} categories created`);
+
+  console.log('🌱 Seed completed successfully.');
+}
+
+seed()
+  .catch((error) => {
+    console.error('❌ Seed failed:', error);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+```
+
+---
+
+📄 FILE 396
+
+المسار: /apps/api/prisma/seed.config.ts
+
+```typescript
+export const SEED_CONFIG = {
+  tenant: {
+    id: 'tenant-default',
+    name: 'Timinit Default Tenant',
+    status: 'ACTIVE',
+  },
+  adminUser: {
+    email: 'admin@timinit.mr',
+    password: 'Admin@123456',
+    role: 'SUPER_ADMIN',
+  },
+  company: {
+    id: 'company-default',
+    name: 'Timinit Transport Company',
+    status: 'VERIFIED',
+  },
+  vehicle: {
+    id: 'vehicle-default',
+    plateNumber: 'TMT-001',
+    capacity: 50,
+  },
+  driver: {
+    id: 'driver-default',
+    name: 'Default Driver',
+    phone: '+22200000000',
+  },
+  trip: {
+    id: 'trip-default',
+    reference: 'TRIP-NKC-ATR-001',
+    origin: 'Nouakchott',
+    destination: 'Atar',
+    departureTime: '2026-08-20T08:00:00Z',
+    arrivalTime: '2026-08-20T14:00:00Z',
+  },
+  seats: {
+    count: 20,
+    columns: 4,
+    leftPriority: 'FEMALE',
+    rightPriority: 'MALE',
+  },
+  categories: [
+    'سيارات',
+    'عقارات',
+    'إلكترونيات',
+    'خدمات',
+    'مواد غذائية',
+    'مواد بناء',
+    'معدات ثقيلة',
+  ],
+} as const;
+```
+
+---
+
+📄 FILE 397
+
+المسار: /apps/api/prisma/seed.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { PrismaModule } from '../src/prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  providers: [],
+  exports: [],
+})
+export class SeedModule {}
+```
+
+---
+
+📄 FILE 398
+
+المسار: /apps/api/package.json
+
+```json
+{
+  "name": "@timinit/api",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main",
+    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "type-check": "tsc --noEmit",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
+    "clean": "rm -rf dist",
+    "prisma:seed": "ts-node prisma/seed.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^10.0.0",
+    "@nestjs/core": "^10.0.0",
+    "@nestjs/platform-express": "^10.0.0",
+    "@nestjs/config": "^3.0.0",
+    "@nestjs/jwt": "^10.0.0",
+    "@nestjs/passport": "^10.0.0",
+    "@nestjs/throttler": "^5.0.0",
+    "@nestjs/schedule": "^3.0.0",
+    "@nestjs/websockets": "^10.0.0",
+    "@nestjs/platform-socket.io": "^10.0.0",
+    "socket.io": "^4.7.0",
+    "@prisma/client": "^5.10.2",
+    "bcrypt": "^5.1.0",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.0",
+    "dotenv": "^16.0.0",
+    "helmet": "^7.0.0",
+    "compression": "^1.7.4",
+    "ioredis": "^5.3.0",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.0",
+    "uuid": "^9.0.0",
+    "zod": "^3.22.0",
+    "reflect-metadata": "^0.1.13",
+    "rxjs": "^7.8.0",
+    "@timinit/config": "workspace:*",
+    "@timinit/core": "workspace:*",
+    "@timinit/database": "workspace:*"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.0.0",
+    "@nestjs/schematics": "^10.0.0",
+    "@nestjs/testing": "^10.0.0",
+    "@types/bcrypt": "^5.0.0",
+    "@types/express": "^4.17.17",
+    "@types/jest": "^29.5.0",
+    "@types/node": "^20.0.0",
+    "@types/passport-jwt": "^4.0.0",
+    "@types/socket.io": "^3.0.2",
+    "@types/supertest": "^2.0.12",
+    "@types/uuid": "^9.0.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "jest": "^29.5.0",
+    "source-map-support": "^0.5.21",
+    "supertest": "^6.3.0",
+    "ts-jest": "^29.1.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.0.0"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  }
+}
+```
+
+---
+
+📄 FILE 399
+
+المسار: /apps/api/prisma/README.md
+
+```markdown
+# Prisma Seed
+
+## Usage
+
+```bash
+pnpm prisma:seed
+```
+
+Default Credentials
+
+· Tenant ID: tenant-default
+· Admin Email: admin@timinit.mr
+· Admin Password: Admin@123456
+
+⚠️ Change these credentials in production.
+
+```
+
+---
+
+## ✅ CHECKPOINT PART 40
+
+```
+
+Part: 40 — SEED DATA & INITIAL DATA
+Files delivered: 5
+Status: COMPLETE
+
+```
+
+---
+
+# 📦 PART 41 — RATE LIMITING & SECURITY MIDDLEWARE
+
+## الملفات
+
+| # | الملف | المسار |
+|---|-------|--------|
+| 400 | throttler.service.ts | `/apps/api/src/common/services/throttler.service.ts` |
+| 401 | throttler.guard.ts | `/apps/api/src/common/guards/throttler.guard.ts` |
+| 402 | cors.middleware.ts | `/apps/api/src/common/middleware/cors.middleware.ts` |
+| 403 | security-headers.middleware.ts | `/apps/api/src/common/middleware/security-headers.middleware.ts` |
+| 404 | main.ts (updated) | `/apps/api/src/main.ts` |
+
+---
+
+# 📄 FILE 400
+
+## المسار: `/apps/api/src/common/services/throttler.service.ts`
+
+```typescript
+import { Injectable, Logger } from '@nestjs/common';
+import { RedisService } from '../../redis/redis.service';
+
+@Injectable()
+export class ThrottlerService {
+  private readonly logger = new Logger(ThrottlerService.name);
+
+  constructor(private readonly redis: RedisService) {}
+
+  async isAllowed(
+    key: string,
+    limit: number,
+    windowSeconds: number,
+  ): Promise<boolean> {
+    try {
+      const current = await this.redis.get(key);
+      const count = current ? parseInt(current, 10) : 0;
+
+      if (count >= limit) {
+        return false;
+      }
+
+      const next = count + 1;
+      await this.redis.set(key, String(next), windowSeconds);
+
+      return true;
+    } catch (error) {
+      this.logger.warn(
+        `Rate limit check failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      );
+      return true;
+    }
+  }
+
+  async getRemaining(
+    key: string,
+    limit: number,
+  ): Promise<number> {
+    try {
+      const current = await this.redis.get(key);
+      const count = current ? parseInt(current, 10) : 0;
+      return Math.max(limit - count, 0);
+    } catch {
+      return limit;
+    }
+  }
+}
+```
+
+---
+
+📄 FILE 401
+
+المسار: /apps/api/src/common/guards/throttler.guard.ts
+
+```typescript
+import {
+  CanActivate,
+  ExecutionContext,
+  HttpException,
+  HttpStatus,
+  Injectable,
+} from '@nestjs/common';
+import { ThrottlerService } from '../services/throttler.service';
+
+@Injectable()
+export class ThrottlerGuard implements CanActivate {
+  constructor(private readonly throttler: ThrottlerService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest();
+    const userId = request.user?.id ?? 'anonymous';
+    const route = request.route?.path ?? request.path;
+    const method = request.method;
+
+    const key = `rate:${userId}:${method}:${route}`;
+
+    const limit = 100;
+    const windowSeconds = 60;
+
+    const allowed = await this.throttler.isAllowed(key, limit, windowSeconds);
+
+    if (!allowed) {
+      throw new HttpException(
+        {
+          success: false,
+          error: {
+            code: 'RATE_LIMITED',
+            message: 'Too many requests, please try again later',
+            timestamp: new Date().toISOString(),
+          },
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    return true;
+  }
+}
+```
+
+---
+
+📄 FILE 402
+
+المسار: /apps/api/src/common/middleware/cors.middleware.ts
+
+```typescript
+import { Injectable, NestMiddleware } from '@nestjs/common';
+import { NextFunction, Request, Response } from 'express';
+
+@Injectable()
+export class CorsMiddleware implements NestMiddleware {
+  use(req: Request, res: Response, next: NextFunction) {
+    const allowedOrigins = process.env.CORS_ORIGINS
+      ? process.env.CORS_ORIGINS.split(',')
+      : ['http://localhost:3000'];
+
+    const origin = req.headers.origin;
+
+    if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+    }
+
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader(
+      'Access-Control-Allow-Methods',
+      'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    );
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type, Authorization, Accept, X-Request-ID',
+    );
+
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+
+    next();
+  }
+}
+```
+
+---
+
+📄 FILE 403
+
+المسار: /apps/api/src/common/middleware/security-headers.middleware.ts
+
+```typescript
+import { Injectable, NestMiddleware } from '@nestjs/common';
+import { NextFunction, Request, Response } from 'express';
+
+@Injectable()
+export class SecurityHeadersMiddleware implements NestMiddleware {
+  use(req: Request, res: Response, next: NextFunction) {
+    res.setHeader('X-XSS-Protection', '1; mode=block');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader(
+      'Strict-Transport-Security',
+      'max-age=31536000; includeSubDomains',
+    );
+    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=()');
+
+    next();
+  }
+}
+```
+
+---
+
+📄 FILE 404
+
+المسار: /apps/api/src/main.ts
+
+```typescript
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import helmet from 'helmet';
+import compression from 'compression';
+import * as express from 'express';
+
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  app.use(helmet());
+  app.use(compression());
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+  app.enableCors({
+    origin: process.env.CORS_ORIGINS
+      ? process.env.CORS_ORIGINS.split(',')
+      : true,
+    credentials: true,
+  });
+
+  app.setGlobalPrefix('api');
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  const port = process.env.PORT ? Number(process.env.PORT) : 4000;
+
+  await app.listen(port);
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`🚀 Timinit OS API running on http://localhost:${port}/api`);
+}
+
+bootstrap();
+```
+
+---
+
+✅ CHECKPOINT PART 41
+
+```
+Part: 41 — RATE LIMITING & SECURITY MIDDLEWARE
+Files delivered: 5
+Status: COMPLETE
+```
+
+---
+
+📦 PART 42 — LOGGING & CORRELATION ID
+
+الملفات
+
+# الملف المسار
+405 request-id.middleware.ts /apps/api/src/common/middleware/request-id.middleware.ts
+406 structured-logger.service.ts /apps/api/src/common/logger/structured-logger.service.ts
+407 logging.module.ts /apps/api/src/common/logger/logging.module.ts
+408 metrics.interceptor.ts /apps/api/src/common/interceptors/metrics.interceptor.ts
+409 main.ts (updated final) /apps/api/src/main.ts
+
+---
+
+📄 FILE 405
+
+المسار: /apps/api/src/common/middleware/request-id.middleware.ts
+
+```typescript
+import { Injectable, NestMiddleware } from '@nestjs/common';
+import { NextFunction, Request, Response } from 'express';
+import { randomUUID } from 'crypto';
+
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace Express {
+    interface Request {
+      requestId?: string;
+    }
+  }
+}
+
+@Injectable()
+export class RequestIdMiddleware implements NestMiddleware {
+  use(req: Request, res: Response, next: NextFunction) {
+    const requestId =
+      (req.headers['x-request-id'] as string) ?? randomUUID();
+
+    req.requestId = requestId;
+    res.setHeader('X-Request-ID', requestId);
+
+    next();
+  }
+}
+```
+
+---
+
+📄 FILE 406
+
+المسار: /apps/api/src/common/logger/structured-logger.service.ts
+
+```typescript
+import { Injectable, LoggerService, Logger } from '@nestjs/common';
+import { Request } from 'express';
+
+@Injectable()
+export class StructuredLogger implements LoggerService {
+  private readonly logger = new Logger('StructuredLogger');
+
+  log(message: string, request?: Request) {
+    this.logger.log(this.format('info', message, request));
+  }
+
+  error(message: string, trace: string, request?: Request) {
+    this.logger.error(this.format('error', message, request, trace));
+  }
+
+  warn(message: string, request?: Request) {
+    this.logger.warn(this.format('warn', message, request));
+  }
+
+  debug(message: string, request?: Request) {
+    this.logger.debug(this.format('debug', message, request));
+  }
+
+  verbose(message: string, request?: Request) {
+    this.logger.verbose(this.format('verbose', message, request));
+  }
+
+  private format(
+    level: string,
+    message: string,
+    request?: Request,
+    trace?: string,
+  ): string {
+    return JSON.stringify({
+      level,
+      message,
+      requestId: request?.requestId,
+      userId: request?.user?.id,
+      tenantId: request?.user?.tenantId,
+      method: request?.method,
+      path: request?.path,
+      trace,
+      timestamp: new Date().toISOString(),
+    });
+  }
+}
+```
+
+---
+
+📄 FILE 407
+
+المسار: /apps/api/src/common/logger/logging.module.ts
+
+```typescript
+import { Global, Module } from '@nestjs/common';
+import { StructuredLogger } from './structured-logger.service';
+
+@Global()
+@Module({
+  providers: [StructuredLogger],
+  exports: [StructuredLogger],
+})
+export class LoggingModule {}
+```
+
+---
+
+📄 FILE 408
+
+المسار: /apps/api/src/common/interceptors/metrics.interceptor.ts
+
+```typescript
+import {
+  Injectable,
+  NestInterceptor,
+  ExecutionContext,
+  CallHandler,
+} from '@nestjs/common';
+import { Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
+
+@Injectable()
+export class MetricsInterceptor implements NestInterceptor {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const start = Date.now();
+    const request = context.switchToHttp().getRequest();
+    const route = request.route?.path ?? request.path;
+    const method = request.method;
+
+    return next.handle().pipe(
+      tap({
+        next: () => {
+          this.record(route, method, Date.now() - start, 'success');
+        },
+        error: () => {
+          this.record(route, method, Date.now() - start, 'error');
+        },
+      }),
+    );
+  }
+
+  private record(
+    route: string,
+    method: string,
+    duration: number,
+    status: string,
+  ) {
+    console.log(
+      JSON.stringify({
+        type: 'api_metric',
+        route,
+        method,
+        duration_ms: duration,
+        status,
+        timestamp: new Date().toISOString(),
+      }),
+    );
+  }
+}
+```
+
+---
+
+📄 FILE 409
+
+المسار: /apps/api/src/main.ts
+
+```typescript
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import helmet from 'helmet';
+import compression from 'compression';
+import * as express from 'express';
+
+import { AppModule } from './app.module';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { CorsMiddleware } from './common/middleware/cors.middleware';
+import { SecurityHeadersMiddleware } from './common/middleware/security-headers.middleware';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  app.use(helmet());
+  app.use(compression());
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+  app.use(new RequestIdMiddleware().use);
+  app.use(new SecurityHeadersMiddleware().use);
+  app.use(new CorsMiddleware().use);
+
+  app.setGlobalPrefix('api');
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  const port = process.env.PORT ? Number(process.env.PORT) : 4000;
+
+  await app.listen(port);
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`🚀 Timinit OS API running on http://localhost:${port}/api`);
+}
+
+bootstrap();
+```
+
+---
+
+✅ CHECKPOINT PART 42
+
+```
+Part: 42 — LOGGING & CORRELATION ID
+Files delivered: 5
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — مجموعة 2 (ثلاثة أجزاء)
+
+```
+Parts delivered: 40, 41, 42
+Total files delivered: 15
+Status: COMPLETE
+Next: مجموعة 3 (PART 43–45) — RBAC Enhancements, Notification Channels, Files Upload
+```
+
+---
+
+تم تسليم ثلاثة أجزاء كاملة.
+هل تريد الاستمرار إلى المجموعة الثالثة؟

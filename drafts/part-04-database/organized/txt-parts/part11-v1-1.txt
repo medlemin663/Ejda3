@@ -1,0 +1,471 @@
+📦 الجزء 11 – من ملف الجزء10و11و12 v1.txt
+
+---
+
+📁 الملفات المشمولة في هذا الجزء
+
+# الملف
+1 apps/api/src/modules/payments/dto/index.ts
+2 apps/api/src/modules/payments/payments.service.ts
+3 apps/api/src/modules/payments/payments.controller.ts
+4 apps/api/src/modules/payments/payments.module.ts
+
+---
+
+📄 1. apps/api/src/modules/payments/dto/index.ts
+
+```typescript
+import { z } from 'zod';
+import { PaymentStatus } from '@prisma/client';
+
+export interface PaymentQueryDto {
+  page?: number;
+  limit?: number;
+  status?: PaymentStatus;
+  bookingId?: string;
+}
+
+export const createPaymentSchema = z.object({
+  bookingId: z.string().cuid(),
+  providerRef: z.string().max(255).optional(),
+  providerData: z.record(z.any()).optional(),
+});
+
+export const updatePaymentSchema = z.object({
+  status: z.nativeEnum(PaymentStatus),
+  providerRef: z.string().max(255).optional(),
+  providerData: z.record(z.any()).optional(),
+  version: z.number().min(1).optional(),
+});
+
+export const refundSchema = z.object({
+  amount: z.coerce.number().positive().optional(),
+  reason: z.string().max(500).optional(),
+});
+
+export const paymentQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.nativeEnum(PaymentStatus).optional(),
+  bookingId: z.string().cuid().optional(),
+});
+
+export type CreatePaymentDto = z.infer<typeof createPaymentSchema>;
+export type UpdatePaymentDto = z.infer<typeof updatePaymentSchema>;
+export type RefundDto = z.infer<typeof refundSchema>;
+export type PaymentQueryDto = z.infer<typeof paymentQuerySchema>;
+```
+
+---
+
+📄 2. apps/api/src/modules/payments/payments.service.ts
+
+```typescript
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { RedisService } from '../../redis/redis.service';
+import { AppError } from '@timinit/core';
+import { Decimal } from '@prisma/client/runtime/library';
+import {
+  CreatePaymentDto,
+  UpdatePaymentDto,
+  RefundDto,
+  PaymentQueryDto,
+} from './dto';
+
+const PAYMENT_SELECT = {
+  id: true,
+  amount: true,
+  currency: true,
+  method: true,
+  provider: true,
+  providerReference: true,
+  status: true,
+  metadata: true,
+  paidAt: true,
+  refundedAt: true,
+  refundedAmount: true,
+  version: true,
+  createdAt: true,
+  updatedAt: true,
+  booking: {
+    select: {
+      id: true,
+      reference: true,
+      status: true,
+      trip: {
+        select: {
+          id: true,
+          reference: true,
+          departureTime: true,
+          fromStation: { select: { name: true, city: true } },
+          toStation: { select: { name: true, city: true } },
+        },
+      },
+      seat: { select: { seatNumber: true } },
+    },
+  },
+} as const;
+
+@Injectable()
+export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
+  private readonly IDEMPOTENCY_TTL = 86400; // 24 hours
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
+
+  async create(dto: CreatePaymentDto, tenantId: string, idempotencyKey?: string) {
+    if (idempotencyKey) {
+      const cached = await this.redis.get(`idempotency:payment:${idempotencyKey}`);
+      if (cached) return JSON.parse(cached);
+    }
+
+    const result = await this.prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findFirst({
+        where: { id: dto.bookingId, tenantId, deletedAt: null },
+        select: { id: true, status: true, price: true, currency: true },
+      });
+      if (!booking) throw AppError.notFound('BKG_601');
+
+      const existing = await tx.payment.findFirst({
+        where: { bookingId: dto.bookingId, status: { not: 'FAILED' } },
+        select: { id: true },
+      });
+      if (existing) {
+        throw AppError.conflict('PAY_701', 'Payment already exists for this booking');
+      }
+
+      const payment = await tx.payment.create({
+        data: {
+          tenantId,
+          bookingId: dto.bookingId,
+          amount: booking.price,
+          currency: booking.currency,
+          method: 'CARD',
+          provider: 'stripe',
+          status: 'PENDING',
+          providerReference: dto.providerRef,
+          metadata: dto.providerData || {},
+          version: 1,
+        },
+        select: PAYMENT_SELECT,
+      });
+
+      this.logger.log(`✅ Payment created: ${payment.id} for booking ${dto.bookingId}`);
+      return payment;
+    });
+
+    if (idempotencyKey) {
+      await this.redis.setex(
+        `idempotency:payment:${idempotencyKey}`,
+        this.IDEMPOTENCY_TTL,
+        JSON.stringify(result),
+      );
+    }
+
+    return result;
+  }
+
+  async update(id: string, dto: UpdatePaymentDto, tenantId: string) {
+    const existing = await this.prisma.payment.findFirst({
+      where: { id, tenantId },
+      select: { id: true, version: true, status: true, amount: true, bookingId: true },
+    });
+    if (!existing) throw AppError.notFound('PAY_701');
+
+    if (dto.version && dto.version !== existing.version) {
+      throw AppError.conflict('VAL_501', 'Payment was updated by another user');
+    }
+
+    const validTransitions: Record<string, string[]> = {
+      PENDING: ['PROCESSING', 'FAILED', 'COMPLETED'],
+      PROCESSING: ['COMPLETED', 'FAILED'],
+      COMPLETED: ['REFUNDED', 'PARTIALLY_REFUNDED'],
+      FAILED: ['PENDING'],
+      REFUNDED: [],
+      PARTIALLY_REFUNDED: [],
+    };
+    if (!validTransitions[existing.status]?.includes(dto.status)) {
+      throw AppError.badRequest(
+        'PAY_702',
+        `Cannot transition from ${existing.status} to ${dto.status}`,
+      );
+    }
+
+    return await this.prisma.$transaction(async (tx) => {
+      const data: any = {
+        status: dto.status,
+        version: { increment: 1 },
+      };
+
+      if (dto.providerRef) data.providerReference = dto.providerRef;
+      if (dto.providerData) data.metadata = dto.providerData;
+      if (dto.status === 'COMPLETED') data.paidAt = new Date();
+
+      const payment = await tx.payment.update({
+        where: { id, version: existing.version },
+        data,
+        select: PAYMENT_SELECT,
+      });
+
+      if (dto.status === 'COMPLETED') {
+        await tx.booking.update({
+          where: { id: existing.bookingId },
+          data: { paymentStatus: 'COMPLETED', status: 'CONFIRMED' },
+        });
+        this.logger.log(`✅ Booking ${existing.bookingId} confirmed after payment`);
+      }
+
+      this.logger.log(`✅ Payment ${id} updated to ${dto.status}`);
+      return payment;
+    });
+  }
+
+  async refund(id: string, dto: RefundDto, tenantId: string) {
+    const payment = await this.prisma.payment.findFirst({
+      where: { id, tenantId },
+      select: { id: true, version: true, status: true, amount: true, bookingId: true },
+    });
+    if (!payment) throw AppError.notFound('PAY_701');
+
+    if (payment.status !== 'COMPLETED') {
+      throw AppError.badRequest('PAY_702', 'Only completed payments can be refunded');
+    }
+
+    const refundAmount = dto.amount ? new Decimal(dto.amount) : payment.amount;
+    if (refundAmount.gt(payment.amount)) {
+      throw AppError.badRequest('PAY_702', 'Refund amount exceeds payment amount');
+    }
+
+    const newStatus = refundAmount.lt(payment.amount) ? 'PARTIALLY_REFUNDED' : 'REFUNDED';
+
+    return await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.payment.update({
+        where: { id, version: payment.version },
+        data: {
+          status: newStatus,
+          refundedAmount: refundAmount,
+          refundedAt: new Date(),
+          version: { increment: 1 },
+        },
+        select: PAYMENT_SELECT,
+      });
+
+      if (newStatus === 'REFUNDED') {
+        await tx.booking.update({
+          where: { id: payment.bookingId },
+          data: { paymentStatus: 'REFUNDED', status: 'CANCELLED', cancelledAt: new Date() },
+        });
+        this.logger.log(`✅ Booking ${payment.bookingId} cancelled after full refund`);
+      }
+
+      this.logger.log(`✅ Payment ${id} refunded: ${refundAmount.toString()}`);
+      return updated;
+    });
+  }
+
+  async findAll(tenantId: string, query: PaymentQueryDto) {
+    const { page = 1, limit = 20, status, bookingId } = query;
+    const safeLimit = Math.min(limit, 100);
+
+    const where: any = { tenantId };
+    if (status) where.status = status;
+    if (bookingId) where.bookingId = bookingId;
+
+    const [data, total] = await Promise.all([
+      this.prisma.payment.findMany({
+        where,
+        select: PAYMENT_SELECT,
+        skip: (page - 1) * safeLimit,
+        take: safeLimit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.payment.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit),
+        hasNext: page * safeLimit < total,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  async findOne(id: string, tenantId: string) {
+    const payment = await this.prisma.payment.findFirst({
+      where: { id, tenantId },
+      select: PAYMENT_SELECT,
+    });
+    if (!payment) throw AppError.notFound('PAY_701');
+    return payment;
+  }
+
+  async findByBooking(bookingId: string, tenantId: string) {
+    const payment = await this.prisma.payment.findFirst({
+      where: { bookingId, tenantId },
+      select: PAYMENT_SELECT,
+    });
+    if (!payment) throw AppError.notFound('PAY_701');
+    return payment;
+  }
+}
+```
+
+---
+
+📄 3. apps/api/src/modules/payments/payments.controller.ts
+
+```typescript
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Body,
+  Param,
+  Query,
+  Headers,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { PaymentsService } from './payments.service';
+import {
+  CreatePaymentDto,
+  UpdatePaymentDto,
+  RefundDto,
+  PaymentQueryDto,
+  paymentQuerySchema,
+} from './dto';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { ZodValidationPipe, CurrentUser, AuthUser, Roles } from '@timinit/core';
+import { ParseUUIDPipe } from '../../common/pipes/parse-uuid.pipe';
+
+@ApiTags('payments')
+@Controller('payments')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@ApiBearerAuth('JWT-auth')
+export class PaymentsController {
+  constructor(private readonly paymentsService: PaymentsService) {}
+
+  @Post()
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN', 'BUYER', 'PASSENGER')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new payment intent' })
+  @ApiResponse({ status: 201, description: 'Payment created successfully' })
+  @ApiResponse({ status: 409, description: 'Payment already exists for this booking' })
+  async create(
+    @Body(new ZodValidationPipe(createPaymentSchema)) dto: CreatePaymentDto,
+    @Headers('idempotency-key') idempotencyKey: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.paymentsService.create(dto, user.tenantId!, idempotencyKey);
+  }
+
+  @Get()
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN')
+  @ApiOperation({ summary: 'Get all payments with pagination' })
+  @ApiResponse({ status: 200, description: 'List of payments' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiQuery({ name: 'status', required: false, enum: ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED'] })
+  @ApiQuery({ name: 'bookingId', required: false, type: String })
+  async findAll(
+    @Query(new ZodValidationPipe(paymentQuerySchema)) query: PaymentQueryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.paymentsService.findAll(user.tenantId!, query);
+  }
+
+  @Get(':id')
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN', 'BUYER', 'PASSENGER')
+  @ApiOperation({ summary: 'Get payment by ID' })
+  @ApiResponse({ status: 200, description: 'Payment details' })
+  @ApiResponse({ status: 404, description: 'Payment not found' })
+  async findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.paymentsService.findOne(id, user.tenantId!);
+  }
+
+  @Get('booking/:bookingId')
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN', 'BUYER', 'PASSENGER')
+  @ApiOperation({ summary: 'Get payment by booking ID' })
+  @ApiResponse({ status: 200, description: 'Payment details' })
+  @ApiResponse({ status: 404, description: 'Payment not found' })
+  async findByBooking(
+    @Param('bookingId', ParseUUIDPipe) bookingId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.paymentsService.findByBooking(bookingId, user.tenantId!);
+  }
+
+  @Patch(':id')
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN')
+  @ApiOperation({ summary: 'Update payment status' })
+  @ApiResponse({ status: 200, description: 'Payment updated successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid status transition' })
+  @ApiResponse({ status: 409, description: 'Version conflict' })
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updatePaymentSchema)) dto: UpdatePaymentDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.paymentsService.update(id, dto, user.tenantId!);
+  }
+
+  @Post(':id/refund')
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Refund a payment' })
+  @ApiResponse({ status: 200, description: 'Refund processed successfully' })
+  @ApiResponse({ status: 400, description: 'Payment not eligible for refund' })
+  async refund(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(refundSchema)) dto: RefundDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.paymentsService.refund(id, dto, user.tenantId!);
+  }
+}
+```
+
+---
+
+📄 4. apps/api/src/modules/payments/payments.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { PaymentsService } from './payments.service';
+import { PaymentsController } from './payments.controller';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
+
+@Module({
+  controllers: [PaymentsController],
+  providers: [PaymentsService, PrismaService, RedisService],
+  exports: [PaymentsService],
+})
+export class PaymentsModule {}
+```
+
+---
+
+✅ تم الانتهاء من الجزء 11 من ملف الجزء10و11و12 v1.txt.
