@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import {
   MapPin,
   Minus,
@@ -21,6 +21,7 @@ import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -67,6 +68,35 @@ function MarketPage() {
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setUserId(session?.user?.id ?? null);
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+  const { data: favoriteIds = [] } = useQuery({
+    queryKey: ["favorites", userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      if (!userId) return [];
+      const { data: rows, error } = await supabase
+        .from("favorites")
+        .select("product_id")
+        .eq("user_id", userId)
+        .limit(200);
+      if (error) throw error;
+      return (rows ?? []).map((row) => row.product_id);
+    },
+    staleTime: 30_000,
+  });
+  const favoriteSet = new Set(favoriteIds);
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const storeName =
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
@@ -352,6 +382,11 @@ function MarketPage() {
                           <Plus />
                           أضف
                         </Button>
+                        <FavoriteButton
+                          productId={product.id}
+                          productName={product.name}
+                          initialFavorite={favoriteSet.has(product.id)}
+                        />
                       </div>
                     </div>
                   </article>

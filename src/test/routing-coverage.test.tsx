@@ -33,6 +33,8 @@ const AUTHENTICATED_PATHS = [
   "/referrals",
   "/rewards",
   "/studio",
+  "/security-center",
+  "/queues",
 ];
 
 function makeRouter() {

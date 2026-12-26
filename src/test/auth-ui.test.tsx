@@ -95,6 +95,20 @@ describe("auth page surface", () => {
     expect(headersFile).toContain("X-Frame-Options");
     expect(headersFile).toContain("Cache-Control");
   });
+
+  it("rejects protocol-relative and backslash redirect targets", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/auth.tsx", "utf8");
+    expect(source).toContain(".regex(/");
+    expect(source).toContain('startsWith("/\\\\")');
+  });
+
+  it("surfaces an already-registered email during signup", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/auth.tsx", "utf8");
+    expect(source).toContain("data.user?.identities?.length === 0");
+    expect(source).toContain("هذا البريد مسجّل مسبقاً");
+  });
 });
 
 describe("protected route resolution", () => {

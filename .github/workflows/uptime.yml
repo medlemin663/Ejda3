@@ -1,0 +1,21 @@
+name: Uptime check
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the site responds
+        run: |
+          for path in / /auth /market; do
+            curl --fail --silent --show-error --max-time 30 --retry 2 \
+              --output /dev/null "https://ejda3.medlemin065.workers.dev$path"
+            echo "OK $path"
+          done

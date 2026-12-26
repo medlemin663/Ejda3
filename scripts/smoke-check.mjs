@@ -61,7 +61,7 @@ const ORIGINS = singleBase
       },
       {
         name: "Netlify alias",
-        origin: process.env.SMOKE_NETLIFY_URL ?? "https://ejda3.netlify.app",
+        origin: process.env.SMOKE_NETLIFY_URL ?? "https://ejda30.netlify.app",
       },
     ];
 

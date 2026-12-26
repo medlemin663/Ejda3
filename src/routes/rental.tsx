@@ -9,6 +9,7 @@ import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
+import { MediaImage } from "@/components/MediaImage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -208,6 +209,11 @@ function RentalPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {rentals.map((rental) => (
               <article key={rental.id} className="surface-card rounded-2xl p-5">
+                <MediaImage
+                  urls={rental.media_urls ?? []}
+                  alt={rental.name}
+                  className="mb-4 aspect-[16/9] w-full"
+                />
                 <div className="flex items-center justify-between">
                   <span className="grid size-12 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
                     <Wrench />
