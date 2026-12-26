@@ -25,12 +25,18 @@ describe("auth page surface", () => {
     expect(source).toContain("resetPasswordForEmail");
     expect(source).toContain("signInWithOtp");
     expect(source).toContain("signInWithOAuth");
+    expect(source).toContain("shouldCreateUser: false");
+    expect(source).toContain('minLength={mode === "signup" ? 8 : undefined}');
+    expect(source).toContain("email.trim().toLowerCase()");
   });
 
   it("keeps password fields in the reset-password route", async () => {
     const fs = await import("node:fs");
     const source = fs.readFileSync("src/routes/reset-password.tsx", "utf8");
     expect(source).toContain('type="password"');
+    expect(source).toContain('event === "PASSWORD_RECOVERY"');
+    expect(source).not.toContain("getSession()");
+    expect(source).toContain("disabled={!ready || loading}");
   });
 });
 
@@ -43,6 +49,24 @@ describe("protected route resolution", () => {
       expect(ids.some((id) => id.includes("_authenticated"))).toBe(true);
     },
   );
+});
+
+describe("account session lifecycle", () => {
+  it("clears client-side cached account data after a successful logout", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/_authenticated/account.tsx", "utf8");
+    expect(source).toContain("supabase.auth.signOut()");
+    expect(source).toContain("queryClient.clear()");
+    expect(source).toContain('navigate({ to: "/" })');
+  });
+
+  it("checks the current Supabase user before entering protected routes", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/_authenticated/route.tsx", "utf8");
+    expect(source).toContain("supabase.auth.getUser()");
+    expect(source).toContain("!data.user");
+    expect(source).toContain('to: "/auth"');
+  });
 });
 
 describe("error surface safety", () => {
