@@ -26,7 +26,11 @@ import {
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
-    redirect: z.string().startsWith("/").optional().catch("/account"),
+    redirect: z
+      .string()
+      .regex(/^\/(?![/\\])/)
+      .optional()
+      .catch("/account"),
     ref: z.string().max(20).optional(),
   }),
   head: () => ({
@@ -47,6 +51,14 @@ export const Route = createFileRoute("/auth")({
 });
 
 type Mode = "login" | "signup" | "phone" | "forgot";
+
+const authErrors: Record<string, string> = {
+  invalid_credentials: "البريد أو كلمة المرور غير صحيحة",
+  email_not_confirmed: "أكّد بريدك الإلكتروني أولاً من الرسالة التي وصلتك",
+  user_already_exists: "هذا البريد مسجّل مسبقاً",
+  weak_password: "كلمة المرور ضعيفة، اختر كلمة أقوى",
+  over_email_send_rate_limit: "طلبت رسائل كثيرة. انتظر قليلاً ثم أعد المحاولة",
+};
 
 function AuthPage() {
   const search = Route.useSearch();
@@ -79,7 +91,12 @@ function AuthPage() {
       });
       if (error) throw error;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر تسجيل الدخول عبر Google");
+      const message = error instanceof Error ? error.message : "تعذر تسجيل الدخول عبر Google";
+      toast.error(
+        message.toLowerCase().includes("provider is not enabled")
+          ? "تسجيل الدخول عبر Google غير مفعّل حالياً. يجب تفعيل Google OAuth في إعدادات Supabase."
+          : message,
+      );
       setLoading(false);
     }
   }
@@ -87,6 +104,7 @@ function AuthPage() {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setLoading(true);
+    const email = form.email.trim().toLowerCase();
     const enteredPhone = form.phone.replace(/[\s()-]/g, "");
     const phone = enteredPhone.startsWith("+")
       ? enteredPhone
@@ -99,7 +117,7 @@ function AuthPage() {
         if (!/^\+222[2-4]\d{7}$/.test(phone))
           throw new Error("أدخل رقماً موريتانياً صحيحاً مكوّناً من 8 أرقام بعد +222");
         const { data, error } = await supabase.auth.signUp({
-          email: form.email,
+          email,
           password: form.password,
           options: {
             emailRedirectTo: window.location.origin,
@@ -113,6 +131,11 @@ function AuthPage() {
           },
         });
         if (error) throw error;
+        // Supabase returns a user with no identities when the email is already registered.
+        if (data.user?.identities?.length === 0) {
+          setMode("login");
+          throw new Error("هذا البريد مسجّل مسبقاً. سجّل الدخول أو استخدم «نسيت كلمة المرور».");
+        }
         if (!data.session) {
           toast.success("تم إنشاء حسابك. راجع بريدك لتأكيد الحساب ثم سجّل الدخول.");
           setMode("login");
@@ -120,12 +143,12 @@ function AuthPage() {
         }
       } else if (mode === "login") {
         const { error } = await supabase.auth.signInWithPassword({
-          email: form.email,
+          email,
           password: form.password,
         });
         if (error) throw error;
       } else if (mode === "forgot") {
-        const { error } = await supabase.auth.resetPasswordForEmail(form.email, {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (error) throw error;
@@ -140,6 +163,7 @@ function AuthPage() {
             phone,
             options: {
               channel: phoneChannel,
+              shouldCreateUser: false,
               data: { full_name: form.fullName, city: form.city, terms_accepted: form.terms },
             },
           });
@@ -164,8 +188,11 @@ function AuthPage() {
       toast.error(
         errorCode === "phone_provider_disabled" ||
           message.toLowerCase().includes("unsupported phone provider")
-          ? `إرسال ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"} غير مفعّل بعد في إعدادات المصادقة. تحقّق من إعداد مزوّد الهاتف والقناة في Supabase.`
-          : message,
+          ? `إرسال ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"} غير مفعّل. يلزم تفعيل مزوّد الهاتف وإعداد القناة في Supabase.`
+          : errorCode === "provider_disabled" ||
+              message.toLowerCase().includes("provider is not enabled")
+            ? "تسجيل الدخول عبر Google غير مفعّل في Supabase. فعّل مزوّد Google وأضف بيانات OAuth."
+            : (authErrors[errorCode] ?? message),
       );
     } finally {
       setLoading(false);
@@ -406,7 +433,7 @@ function AuthPage() {
                   dir="ltr"
                   type={showPassword ? "text" : "password"}
                   required
-                  minLength={8}
+                  minLength={mode === "signup" ? 8 : undefined}
                   value={form.password}
                   onChange={(e) => update("password", e.target.value)}
                   className="h-11 pl-11 text-left"
