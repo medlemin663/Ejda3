@@ -32,7 +32,13 @@ import {
 
 export const Route = createFileRoute("/auth")({
   validateSearch: z.object({
-    redirect: z.string().startsWith("/").optional().catch("/account"),
+    // Reject protocol-relative ("//host") and backslash ("/\host") targets so
+    // a crafted link can never bounce a freshly signed-in user off-site.
+    redirect: z
+      .string()
+      .regex(/^\/(?![/\\])/)
+      .optional()
+      .catch("/account"),
     ref: z.string().max(20).optional(),
   }),
   head: () => ({
@@ -76,7 +82,9 @@ function AuthPage() {
   // the account page so a crafted link can never bounce users off-site.
   const rawDestination = search.redirect || "/account";
   const destination =
-    rawDestination.startsWith("/") && !rawDestination.startsWith("//")
+    rawDestination.startsWith("/") &&
+    !rawDestination.startsWith("//") &&
+    !rawDestination.startsWith("/\\")
       ? rawDestination
       : "/account";
   const update = (key: string, value: string | boolean) =>
@@ -130,6 +138,13 @@ function AuthPage() {
           },
         });
         if (error) throw error;
+        // Supabase returns a user with no identities when the email is
+        // already registered (obfuscated duplicate), so surface that clearly
+        // instead of a misleading "check your email" success message.
+        if (data.user?.identities?.length === 0) {
+          switchMode("login");
+          throw new Error("هذا البريد مسجّل مسبقاً. سجّل الدخول أو استخدم «نسيت كلمة المرور».");
+        }
         if (!data.session) {
           toast.success("تم إنشاء حسابك. راجع بريدك لتأكيد الحساب ثم سجّل الدخول.");
           switchMode("login");
