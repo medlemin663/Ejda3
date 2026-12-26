@@ -91,7 +91,12 @@ function AuthPage() {
       });
       if (error) throw error;
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "تعذر تسجيل الدخول عبر Google");
+      const message = error instanceof Error ? error.message : "تعذر تسجيل الدخول عبر Google";
+      toast.error(
+        message.toLowerCase().includes("provider is not enabled")
+          ? "تسجيل الدخول عبر Google غير مفعّل حالياً. يجب تفعيل Google OAuth في إعدادات Supabase."
+          : message,
+      );
       setLoading(false);
     }
   }
