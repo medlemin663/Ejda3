@@ -187,9 +187,10 @@ function AuthPage() {
         typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
       toast.error(
         errorCode === "phone_provider_disabled" ||
-        message.toLowerCase().includes("unsupported phone provider")
+          message.toLowerCase().includes("unsupported phone provider")
           ? `إرسال ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"} غير مفعّل. يلزم تفعيل مزوّد الهاتف وإعداد القناة في Supabase.`
-          : errorCode === "provider_disabled" || message.toLowerCase().includes("provider is not enabled")
+          : errorCode === "provider_disabled" ||
+              message.toLowerCase().includes("provider is not enabled")
             ? "تسجيل الدخول عبر Google غير مفعّل في Supabase. فعّل مزوّد Google وأضف بيانات OAuth."
             : (authErrors[errorCode] ?? message),
       );
