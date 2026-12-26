@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { canTransitionTripStatus, tripStatusLabels, type TripStatus } from "@/lib/transport-operations";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -151,7 +152,7 @@ function StudioPage() {
         .maybeSingle();
       if (error) throw error;
       if (!company) return { company: null, vehicles: [], routes: [], trips: [] };
-      const [vehicles, routes] = await Promise.all([
+      const [vehicles, routes, drivers] = await Promise.all([
         supabase
           .from("vehicles")
           .select("id,registration_number,vehicle_type,capacity")
@@ -162,23 +163,40 @@ function StudioPage() {
           .select("id,origin,destination")
           .eq("company_id", company.id)
           .order("created_at"),
+        supabase
+          .from("drivers")
+          .select("id,full_name,license_number,is_verified,is_active")
+          .eq("company_id", company.id)
+          .order("created_at"),
       ]);
-      if (vehicles.error || routes.error) throw vehicles.error || routes.error;
+      if (vehicles.error || routes.error || drivers.error) {
+        throw vehicles.error || routes.error || drivers.error;
+      }
       const routeIds = (routes.data ?? []).map((route) => route.id);
       const trips = routeIds.length
         ? await supabase
             .from("trips")
-            .select("id,departure_at,price_mru,seats_available,status,route_id")
+            .select("id,departure_at,price_mru,seats_available,status,route_id,vehicle_id,driver_id")
             .in("route_id", routeIds)
             .order("departure_at", { ascending: false })
             .limit(30)
         : { data: [], error: null };
       if (trips.error) throw trips.error;
+      const tripIds = (trips.data ?? []).map((trip) => trip.id);
+      const bookings = tripIds.length
+        ? await supabase
+            .from("trip_bookings")
+            .select("id,trip_id,seat_number,status,checked_in_at")
+            .in("trip_id", tripIds)
+        : { data: [], error: null };
+      if (bookings.error) throw bookings.error;
       return {
         company,
         vehicles: vehicles.data ?? [],
         routes: routes.data ?? [],
+        drivers: drivers.data ?? [],
         trips: trips.data ?? [],
+        bookings: bookings.data ?? [],
       };
     },
   });
@@ -791,6 +809,39 @@ function StudioPage() {
               </FormCard>
             ) : (
               <>
+                <FormCard
+                  title="إضافة سائق"
+                  icon={Users}
+                  onSubmit={async (form) => {
+                    const companyId = transport?.company?.id;
+                    if (!companyId) {
+                      toast.error("تعذر العثور على شركة النقل");
+                      return;
+                    }
+                    const fullName = field(form, "driver_name");
+                    const licenseNumber = field(form, "driver_license");
+                    if (fullName.length < 3 || licenseNumber.length < 3) {
+                      toast.error("أدخل اسم السائق ورقم رخصة صالحين");
+                      return;
+                    }
+                    await run(
+                      () =>
+                        supabase.from("drivers").insert({
+                          company_id: companyId,
+                          full_name: fullName,
+                          license_number: licenseNumber,
+                        }),
+                      "تمت إضافة السائق",
+                      () => form.reset(),
+                    );
+                  }}
+                >
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="اسم السائق" name="driver_name" minLength={3} required />
+                    <Field label="رقم رخصة القيادة" name="driver_license" minLength={3} required />
+                  </div>
+                  <Submit loading={loading} label="إضافة السائق" />
+                </FormCard>
                 <div className="grid gap-6 lg:grid-cols-2">
                   <FormCard
                     title="إضافة مركبة"
@@ -971,26 +1022,91 @@ function StudioPage() {
                     <div className="space-y-3">
                       {transport.trips.map((trip) => {
                         const route = transport.routes.find((item) => item.id === trip.route_id);
+                        const vehicle = transport.vehicles.find((item) => item.id === trip.vehicle_id);
+                        const driver = transport.drivers.find((item) => item.id === trip.driver_id);
+                        const bookings = transport.bookings.filter((item) => item.trip_id === trip.id);
+                        const allowedStatuses = (["scheduled", "boarding", "departed", "completed", "cancelled"] as TripStatus[])
+                          .filter((status) => canTransitionTripStatus(trip.status as TripStatus, status));
                         return (
                           <article
                             key={trip.id}
-                            className="flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"
+                            className="rounded-xl border p-4"
                           >
-                            <div>
-                              <h3 className="font-bold">
-                                {route ? `${route.origin} ← ${route.destination}` : "مسار الرحلة"}
-                              </h3>
-                              <p className="mt-1 text-xs text-muted-foreground">
-                                {formatDate(trip.departure_at)} · {trip.seats_available} مقاعد متاحة
-                              </p>
+                            <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                              <div>
+                                <h3 className="font-bold">
+                                  {route ? `${route.origin} ← ${route.destination}` : "مسار الرحلة"}
+                                </h3>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {formatDate(trip.departure_at)} · {vehicle?.registration_number ?? "مركبة غير محددة"} · {trip.seats_available} مقاعد متاحة
+                                </p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                  {bookings.length} حجوزات مسجلة · {bookings.filter((item) => item.checked_in_at).length} تم تسجيل حضورهم
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
+                                  {tripStatusLabels[trip.status as TripStatus] ?? trip.status}
+                                </span>
+                                <strong className="text-sm text-primary">
+                                  {formatMRU(trip.price_mru)}
+                                </strong>
+                              </div>
                             </div>
-                            <div className="flex items-center gap-3">
-                              <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
-                                {statusLabels[trip.status] ?? trip.status}
-                              </span>
-                              <strong className="text-sm text-primary">
-                                {formatMRU(trip.price_mru)}
-                              </strong>
+                            <div className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2">
+                              <div>
+                                <Label htmlFor={`driver-${trip.id}`}>السائق المسؤول</Label>
+                                <Select
+                                  value={trip.driver_id ?? "unassigned"}
+                                  onValueChange={(value) => {
+                                    void run(
+                                      () => supabase.from("trips").update({ driver_id: value === "unassigned" ? null : value }).eq("id", trip.id),
+                                      "تم تحديث سائق الرحلة",
+                                    );
+                                  }}
+                                  disabled={loading || ["completed", "cancelled"].includes(trip.status)}
+                                >
+                                  <SelectTrigger id={`driver-${trip.id}`} className="mt-2">
+                                    <SelectValue placeholder="اختر السائق" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="unassigned">بدون سائق</SelectItem>
+                                    {transport.drivers.filter((item) => item.is_active).map((item) => (
+                                      <SelectItem key={item.id} value={item.id}>
+                                        {item.full_name}{item.is_verified ? " · موثق" : " · غير موثق"}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                {driver && <p className="mt-1 text-xs text-muted-foreground">الرخصة: {driver.license_number}</p>}
+                              </div>
+                              <div>
+                                <Label htmlFor={`trip-status-${trip.id}`}>حالة الرحلة</Label>
+                                <Select
+                                  value={trip.status}
+                                  onValueChange={(value) => {
+                                    if (!canTransitionTripStatus(trip.status as TripStatus, value as TripStatus)) {
+                                      toast.error("انتقال حالة الرحلة غير مسموح");
+                                      return;
+                                    }
+                                    void run(
+                                      () => supabase.from("trips").update({ status: value }).eq("id", trip.id),
+                                      "تم تحديث حالة الرحلة",
+                                    );
+                                  }}
+                                  disabled={loading || allowedStatuses.length === 0}
+                                >
+                                  <SelectTrigger id={`trip-status-${trip.id}`} className="mt-2">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value={trip.status}>{tripStatusLabels[trip.status as TripStatus] ?? trip.status}</SelectItem>
+                                    {allowedStatuses.map((status) => (
+                                      <SelectItem key={status} value={status}>{tripStatusLabels[status]}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
                             </div>
                           </article>
                         );
