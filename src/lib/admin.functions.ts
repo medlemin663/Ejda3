@@ -100,6 +100,7 @@ export const getSecurityCenterLiveStatus = createServerFn({ method: "GET" })
       allowed: true as const,
       source: "github",
       available: true as const,
+      reason: null,
       branch: "main",
       sha,
       checkedAt: new Date().toISOString(),
