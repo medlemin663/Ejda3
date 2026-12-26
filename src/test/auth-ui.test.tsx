@@ -63,6 +63,38 @@ describe("auth page surface", () => {
     expect(source).toContain("updateUser({ password:");
     expect(source).toContain("كلمة المرور الحالية");
   });
+
+  it("keeps a TOTP enrollment card in the account route", async () => {
+    const fs = await import("node:fs");
+    const account = fs.readFileSync("src/routes/_authenticated/account.tsx", "utf8");
+    const card = fs.readFileSync("src/components/SecurityCard.tsx", "utf8");
+    expect(account).toContain("SecurityCard");
+    expect(card).toContain('factorType: "totp"');
+    expect(card).toContain("mfa.enroll");
+    expect(card).toContain("mfa.challenge");
+    expect(card).toContain("mfa.verify");
+    expect(card).toContain("mfa.unenroll");
+    expect(card).toContain("challengeAndVerify");
+  });
+
+  it("keeps an AAL2 challenge route and gate in the protected layout", async () => {
+    const fs = await import("node:fs");
+    const challenge = fs.readFileSync("src/routes/mfa-challenge.tsx", "utf8");
+    const layout = fs.readFileSync("src/routes/_authenticated/route.tsx", "utf8");
+    expect(challenge).toContain("getAuthenticatorAssuranceLevel");
+    expect(challenge).toContain("challengeAndVerify");
+    expect(layout).toContain('redirect({ to: "/mfa-challenge" })');
+    expect(layout).toContain("hasVerifiedFactor");
+  });
+
+  it("keeps security headers wired into the server entry", async () => {
+    const fs = await import("node:fs");
+    const server = fs.readFileSync("src/server.ts", "utf8");
+    const headersFile = fs.readFileSync("public/_headers", "utf8");
+    expect(server).toContain("withSecurityHeaders");
+    expect(headersFile).toContain("X-Frame-Options");
+    expect(headersFile).toContain("Cache-Control");
+  });
 });
 
 describe("protected route resolution", () => {

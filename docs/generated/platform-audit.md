@@ -1,21 +1,21 @@
 # Generated code audit — TIMINIT
 
-- Generated UTC: 2026-12-26T03:36:39.071Z
-- Commit: 375e259bc18a2a5ce936cb68b7e83881806736fc
+- Generated UTC: 2026-12-26T13:00:55.878Z
+- Commit: 56ca392ba73eb3164cdf41fb94bd2da42c888d1b
 - Scope: static repository scan only; no external connections.
 
 ## Summary
 
 | Metric           | Count |
 | ---------------- | ----: |
-| routes           |    22 |
-| libraries        |    22 |
-| components       |    53 |
-| tests            |    12 |
+| routes           |    23 |
+| libraries        |    26 |
+| components       |    54 |
+| tests            |    14 |
 | migrations       |    42 |
 | scripts          |     4 |
 | workflows        |     9 |
-| exportedSymbols  |    78 |
+| exportedSymbols  |    88 |
 | markdownFiles    |    29 |
 | localLinks       |    21 |
 | brokenLocalLinks |     0 |
@@ -41,6 +41,7 @@
 | /                   | src/routes/index.tsx                             |    yes |               — |  yes |
 | /legal              | src/routes/legal.tsx                             |      — |               — |    — |
 | /market             | src/routes/market.tsx                            |    yes |               — |  yes |
+| /mfa-challenge      | src/routes/mfa-challenge.tsx                     |      — |               — |  yes |
 | /rental             | src/routes/rental.tsx                            |    yes |               — |  yes |
 | /reset-password     | src/routes/reset-password.tsx                    |      — |               — |  yes |
 | /services           | src/routes/services.tsx                          |    yes |               — |  yes |
@@ -61,12 +62,16 @@
 | src/lib/error-page.ts                   | No likely filename/content match; manual review required                              |
 | src/lib/format.ts                       | src/lib/safe-release-utils.test.ts, src/lib/whatsapp.test.ts, src/test/format.test.ts |
 | src/lib/merchant-analytics.functions.ts | No likely filename/content match; manual review required                              |
+| src/lib/mfa.test.ts                     | src/lib/mfa.test.ts                                                                   |
+| src/lib/mfa.ts                          | src/lib/mfa.test.ts, src/test/auth-ui.test.tsx                                        |
 | src/lib/module-contracts.ts             | src/test/module-contracts.test.ts                                                     |
 | src/lib/notifications.functions.ts      | No likely filename/content match; manual review required                              |
 | src/lib/points.functions.ts             | No likely filename/content match; manual review required                              |
 | src/lib/points.server.ts                | No likely filename/content match; manual review required                              |
 | src/lib/queries.ts                      | No likely filename/content match; manual review required                              |
 | src/lib/safe-release-utils.test.ts      | src/lib/safe-release-utils.test.ts                                                    |
+| src/lib/security-headers.test.ts        | src/lib/security-headers.test.ts                                                      |
+| src/lib/security-headers.ts             | src/lib/security-headers.test.ts                                                      |
 | src/lib/support.functions.ts            | No likely filename/content match; manual review required                              |
 | src/lib/utils.ts                        | src/lib/safe-release-utils.test.ts                                                    |
 | src/lib/whatsapp.test.ts                | src/lib/whatsapp.test.ts                                                              |

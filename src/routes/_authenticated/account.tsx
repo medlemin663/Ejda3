@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/EmptyState";
+import { SecurityCard } from "@/components/SecurityCard";
 
 export const Route = createFileRoute("/_authenticated/account")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -339,6 +340,9 @@ function AccountPage() {
           </p>
         </form>
       )}
+      <div className="mt-6">
+        <SecurityCard />
+      </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         <Link to="/rewards" className="rounded-2xl bg-primary p-5 text-primary-foreground">
           <div className="flex items-center justify-between">
