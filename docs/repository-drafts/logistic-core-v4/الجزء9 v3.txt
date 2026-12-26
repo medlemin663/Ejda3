@@ -1,0 +1,434 @@
+📦 الجزء 9 – من ملف الجزء 7و8و9 v3.txt
+
+---
+
+📁 الملفات المشمولة في هذا الجزء
+
+# الملف
+1 apps/api/src/modules/categories/dto/index.ts
+2 apps/api/src/modules/categories/categories.service.ts
+3 apps/api/src/modules/categories/categories.controller.ts
+4 apps/api/src/modules/categories/categories.module.ts
+
+---
+
+📄 1. apps/api/src/modules/categories/dto/index.ts
+
+```typescript
+import { z } from 'zod';
+
+export interface CategoryQueryDto {
+  page?: number;
+  limit?: number;
+  parentId?: string;
+  includeInactive?: boolean;
+  search?: string;
+}
+
+export const createCategorySchema = z.object({
+  name: z.string().min(2).max(100),
+  description: z.string().max(500).optional(),
+  parentId: z.string().cuid().optional(),
+  icon: z.string().max(255).optional(),
+  color: z.string().max(7).optional(),
+  sortOrder: z.coerce.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+});
+
+export const updateCategorySchema = createCategorySchema.partial().extend({
+  version: z.number().min(1).optional(),
+});
+
+export const categoryQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  parentId: z.string().cuid().optional(),
+  includeInactive: z.coerce.boolean().default(false),
+  search: z.string().max(100).optional(),
+});
+
+export type CreateCategoryDto = z.infer<typeof createCategorySchema>;
+export type UpdateCategoryDto = z.infer<typeof updateCategorySchema>;
+export type CategoryQueryDto = z.infer<typeof categoryQuerySchema>;
+```
+
+---
+
+📄 2. apps/api/src/modules/categories/categories.service.ts
+
+```typescript
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { RedisService } from '../../redis/redis.service';
+import { AppError } from '@timinit/core';
+import { CreateCategoryDto, UpdateCategoryDto, CategoryQueryDto } from './dto';
+
+const CATEGORY_SELECT = {
+  id: true,
+  name: true,
+  slug: true,
+  description: true,
+  icon: true,
+  color: true,
+  sortOrder: true,
+  isActive: true,
+  parentId: true,
+  version: true,
+  createdAt: true,
+  updatedAt: true,
+  _count: { select: { children: true, listings: true } },
+} as const;
+
+const CATEGORY_DETAIL_SELECT = {
+  id: true,
+  name: true,
+  slug: true,
+  description: true,
+  icon: true,
+  color: true,
+  sortOrder: true,
+  isActive: true,
+  parentId: true,
+  version: true,
+  createdAt: true,
+  updatedAt: true,
+  parent: { select: { id: true, name: true, slug: true } },
+  children: { select: { id: true, name: true, slug: true, sortOrder: true, isActive: true } },
+  _count: { select: { listings: true } },
+} as const;
+
+@Injectable()
+export class CategoriesService {
+  private readonly logger = new Logger(CategoriesService.name);
+  private readonly CACHE_TTL = 3600;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
+
+  private getCacheKey(tenantId: string, suffix: string): string {
+    return `categories:${tenantId}:${suffix}`;
+  }
+
+  private async invalidateCache(tenantId: string) {
+    await this.redis.scanDel(this.getCacheKey(tenantId, '*'));
+  }
+
+  async create(dto: CreateCategoryDto, tenantId: string, userId: string) {
+    const slug = this.slugify(dto.name);
+
+    const existing = await this.prisma.category.findFirst({
+      where: { slug, tenantId, deletedAt: null },
+      select: { id: true },
+    });
+    if (existing) {
+      throw AppError.conflict('MKT_406', 'Category with this name already exists');
+    }
+
+    if (dto.parentId) {
+      const parent = await this.prisma.category.findFirst({
+        where: { id: dto.parentId, tenantId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!parent) throw AppError.notFound('MKT_406', 'Parent category not found');
+    }
+
+    const category = await this.prisma.category.create({
+      data: {
+        tenantId,
+        name: dto.name,
+        slug,
+        description: dto.description,
+        icon: dto.icon,
+        color: dto.color,
+        parentId: dto.parentId,
+        sortOrder: dto.sortOrder,
+        isActive: dto.isActive,
+        version: 1,
+      },
+      select: CATEGORY_DETAIL_SELECT,
+    });
+
+    await this.invalidateCache(tenantId);
+    this.logger.log(`✅ Category created: ${category.id}`);
+    return category;
+  }
+
+  async findAll(tenantId: string, query: CategoryQueryDto) {
+    const { page = 1, limit = 50, parentId, includeInactive = false, search } = query;
+    const safeLimit = Math.min(limit, 100);
+    const cacheKey = this.getCacheKey(
+      tenantId,
+      `list:${parentId || 'root'}:${page}:${safeLimit}:${includeInactive}:${search || ''}`,
+    );
+
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const where: any = { tenantId, deletedAt: null };
+    if (parentId) where.parentId = parentId;
+    else where.parentId = null;
+    if (!includeInactive) where.isActive = true;
+    if (search) {
+      where.name = { contains: search, mode: 'insensitive' };
+    }
+
+    const [data, total] = await Promise.all([
+      this.prisma.category.findMany({
+        where,
+        select: CATEGORY_SELECT,
+        skip: (page - 1) * safeLimit,
+        take: safeLimit,
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      }),
+      this.prisma.category.count({ where }),
+    ]);
+
+    const result = {
+      data,
+      meta: {
+        total,
+        page,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit),
+        hasNext: page * safeLimit < total,
+        hasPrev: page > 1,
+      },
+    };
+
+    await this.redis.set(cacheKey, JSON.stringify(result), this.CACHE_TTL);
+    return result;
+  }
+
+  async findOne(id: string, tenantId: string) {
+    const cacheKey = this.getCacheKey(tenantId, `detail:${id}`);
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const category = await this.prisma.category.findFirst({
+      where: { id, tenantId, deletedAt: null },
+      select: CATEGORY_DETAIL_SELECT,
+    });
+    if (!category) throw AppError.notFound('MKT_406');
+
+    await this.redis.set(cacheKey, JSON.stringify(category), this.CACHE_TTL);
+    return category;
+  }
+
+  async update(id: string, dto: UpdateCategoryDto, tenantId: string, userId: string) {
+    const existing = await this.prisma.category.findFirst({
+      where: { id, tenantId, deletedAt: null },
+      select: { id: true, version: true, parentId: true },
+    });
+    if (!existing) throw AppError.notFound('MKT_406');
+
+    if (dto.version && dto.version !== existing.version) {
+      throw AppError.conflict('VAL_501', 'Category was updated by another user');
+    }
+
+    if (dto.parentId && dto.parentId === id) {
+      throw AppError.badRequest('VAL_502', 'Category cannot be its own parent');
+    }
+
+    if (dto.parentId) {
+      const parent = await this.prisma.category.findFirst({
+        where: { id: dto.parentId, tenantId, deletedAt: null },
+        select: { id: true },
+      });
+      if (!parent) throw AppError.notFound('MKT_406', 'Parent category not found');
+    }
+
+    const updateData: any = { version: { increment: 1 } };
+
+    if (dto.name !== undefined) {
+      updateData.name = dto.name;
+      updateData.slug = this.slugify(dto.name);
+    }
+    if (dto.description !== undefined) updateData.description = dto.description;
+    if (dto.icon !== undefined) updateData.icon = dto.icon;
+    if (dto.color !== undefined) updateData.color = dto.color;
+    if (dto.parentId !== undefined) updateData.parentId = dto.parentId;
+    if (dto.sortOrder !== undefined) updateData.sortOrder = dto.sortOrder;
+    if (dto.isActive !== undefined) updateData.isActive = dto.isActive;
+
+    const category = await this.prisma.category.update({
+      where: { id, version: existing.version },
+      data: updateData,
+      select: CATEGORY_DETAIL_SELECT,
+    });
+
+    await this.invalidateCache(tenantId);
+    this.logger.log(`✅ Category updated: ${id}`);
+    return category;
+  }
+
+  async remove(id: string, tenantId: string, userId: string) {
+    const existing = await this.prisma.category.findFirst({
+      where: { id, tenantId, deletedAt: null },
+      select: {
+        id: true,
+        _count: { select: { children: { where: { deletedAt: null } }, listings: true } },
+      },
+    });
+    if (!existing) throw AppError.notFound('MKT_406');
+
+    if (existing._count.children > 0) {
+      throw AppError.badRequest('MKT_407', 'Category has sub-categories');
+    }
+
+    if (existing._count.listings > 0) {
+      throw AppError.badRequest('MKT_408', 'Category has listings');
+    }
+
+    await this.prisma.category.update({
+      where: { id },
+      data: { deletedAt: new Date(), deletedBy: userId, isActive: false },
+    });
+
+    await this.invalidateCache(tenantId);
+    this.logger.log(`✅ Category deleted: ${id}`);
+    return { success: true, message: 'Category deleted successfully' };
+  }
+
+  private slugify(text: string): string {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .substring(0, 100);
+  }
+}
+```
+
+---
+
+📄 3. apps/api/src/modules/categories/categories.controller.ts
+
+```typescript
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { CategoriesService } from './categories.service';
+import { CreateCategoryDto, UpdateCategoryDto, CategoryQueryDto, categoryQuerySchema } from './dto';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { ZodValidationPipe, Public, CurrentUser, AuthUser, Roles } from '@timinit/core';
+import { ParseUUIDPipe } from '../../common/pipes/parse-uuid.pipe';
+
+@ApiTags('categories')
+@Controller('categories')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@ApiBearerAuth('JWT-auth')
+export class CategoriesController {
+  constructor(private readonly categoriesService: CategoriesService) {}
+
+  @Post()
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new category' })
+  @ApiResponse({ status: 201, description: 'Category created successfully' })
+  @ApiResponse({ status: 409, description: 'Category with this name already exists' })
+  async create(
+    @Body(new ZodValidationPipe(createCategorySchema)) dto: CreateCategoryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.categoriesService.create(dto, user.tenantId!, user.id);
+  }
+
+  @Get()
+  @Public()
+  @ApiOperation({ summary: 'Get all categories with pagination' })
+  @ApiResponse({ status: 200, description: 'List of categories' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 50 })
+  @ApiQuery({ name: 'parentId', required: false, type: String })
+  @ApiQuery({ name: 'includeInactive', required: false, type: Boolean, example: false })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  async findAll(
+    @Query(new ZodValidationPipe(categoryQuerySchema)) query: CategoryQueryDto,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.categoriesService.findAll(user?.tenantId || 'default', query);
+  }
+
+  @Get(':id')
+  @Public()
+  @ApiOperation({ summary: 'Get category by ID' })
+  @ApiResponse({ status: 200, description: 'Category details' })
+  @ApiResponse({ status: 404, description: 'Category not found' })
+  async findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    return this.categoriesService.findOne(id, user?.tenantId || 'default');
+  }
+
+  @Patch(':id')
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN')
+  @ApiOperation({ summary: 'Update category' })
+  @ApiResponse({ status: 200, description: 'Category updated successfully' })
+  @ApiResponse({ status: 404, description: 'Category not found' })
+  @ApiResponse({ status: 409, description: 'Version conflict' })
+  async update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(updateCategorySchema)) dto: UpdateCategoryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.categoriesService.update(id, dto, user.tenantId!, user.id);
+  }
+
+  @Delete(':id')
+  @Roles('SUPER_ADMIN', 'COMPANY_ADMIN')
+  @ApiOperation({ summary: 'Soft delete category' })
+  @ApiResponse({ status: 200, description: 'Category deleted successfully' })
+  @ApiResponse({ status: 400, description: 'Category has sub-categories or listings' })
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.categoriesService.remove(id, user.tenantId!, user.id);
+  }
+}
+```
+
+---
+
+📄 4. apps/api/src/modules/categories/categories.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { CategoriesService } from './categories.service';
+import { CategoriesController } from './categories.controller';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
+
+@Module({
+  controllers: [CategoriesController],
+  providers: [CategoriesService, PrismaService, RedisService],
+  exports: [CategoriesService],
+})
+export class CategoriesModule {}
+```
+
+---
+
+✅ تم الانتهاء من الجزء 9 من ملف الجزء 7و8و9 v3.txt.

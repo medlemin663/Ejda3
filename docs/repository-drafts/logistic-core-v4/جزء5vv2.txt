@@ -1,0 +1,1228 @@
+✅ تسليم ثلاثة أجزاء كاملة — مجموعة 5
+
+سأسلّم الآن ثلاثة أجزاء كاملة وفق نظام التسليم:
+
+· PART 49 — Analytics Module
+· PART 50 — Reports Export
+· PART 51 — Advanced Search
+
+---
+
+📦 PART 49 — ANALYTICS MODULE
+
+الملفات
+
+# الملف المسار
+444 analytics.module.ts /apps/api/src/modules/analytics/analytics.module.ts
+445 analytics.service.ts /apps/api/src/modules/analytics/analytics.service.ts
+446 analytics.controller.ts /apps/api/src/modules/analytics/analytics.controller.ts
+447 analytics.types.ts /apps/api/src/modules/analytics/analytics.types.ts
+448 analytics.dto.ts /apps/api/src/modules/analytics/dto/analytics.dto.ts
+449 analytics/page.tsx /apps/web/src/app/analytics/page.tsx
+
+---
+
+📄 FILE 444
+
+المسار: /apps/api/src/modules/analytics/analytics.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { AnalyticsController } from './analytics.controller';
+import { AnalyticsService } from './analytics.service';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [AnalyticsController],
+  providers: [AnalyticsService],
+  exports: [AnalyticsService],
+})
+export class AnalyticsModule {}
+```
+
+---
+
+📄 FILE 445
+
+المسار: /apps/api/src/modules/analytics/analytics.service.ts
+
+```typescript
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { AnalyticsQueryDto, AnalyticsSummaryDto } from './dto/analytics.dto';
+import { AnalyticsSummary, RevenuePoint, BookingPoint } from './analytics.types';
+
+@Injectable()
+export class AnalyticsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getSummary(
+    tenantId: string,
+    query: AnalyticsSummaryDto,
+  ): Promise<AnalyticsSummary> {
+    const { days = 7 } = query;
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    const [totalBookings, totalRevenue, totalUsers, activeTrips] =
+      await Promise.all([
+        this.prisma.booking.count({
+          where: {
+            tenantId,
+            createdAt: { gte: startDate },
+          },
+        }),
+        this.prisma.payment.aggregate({
+          where: {
+            tenantId,
+            status: 'COMPLETED',
+            createdAt: { gte: startDate },
+          },
+          _sum: { amount: true },
+        }),
+        this.prisma.user.count({
+          where: {
+            tenantId,
+            createdAt: { gte: startDate },
+          },
+        }),
+        this.prisma.trip.count({
+          where: {
+            tenantId,
+            status: { in: ['SCHEDULED', 'BOARDING'] },
+          },
+        }),
+      ]);
+
+    return {
+      totalBookings,
+      totalRevenue: totalRevenue._sum.amount ?? 0,
+      totalUsers,
+      activeTrips,
+      days,
+    };
+  }
+
+  async getRevenueTrend(
+    tenantId: string,
+    query: AnalyticsQueryDto,
+  ): Promise<RevenuePoint[]> {
+    const { startDate, endDate } = query;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    end.setDate(end.getDate() + 1);
+
+    const payments = await this.prisma.payment.findMany({
+      where: {
+        tenantId,
+        status: 'COMPLETED',
+        createdAt: { gte: start, lt: end },
+      },
+      select: {
+        amount: true,
+        currency: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const grouped = new Map<string, number>();
+    for (const payment of payments) {
+      const day = payment.createdAt.toISOString().split('T')[0];
+      const amount = Number(payment.amount);
+      grouped.set(day, (grouped.get(day) ?? 0) + amount);
+    }
+
+    const result: RevenuePoint[] = [];
+    grouped.forEach((revenue, date) => {
+      result.push({ date, revenue });
+    });
+
+    return result.sort((a, b) => a.date.localeCompare(b.date));
+  }
+
+  async getBookingTrend(
+    tenantId: string,
+    query: AnalyticsQueryDto,
+  ): Promise<BookingPoint[]> {
+    const { startDate, endDate } = query;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    end.setDate(end.getDate() + 1);
+
+    const bookings = await this.prisma.booking.findMany({
+      where: {
+        tenantId,
+        createdAt: { gte: start, lt: end },
+      },
+      select: {
+        id: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const grouped = new Map<string, number>();
+    for (const booking of bookings) {
+      const day = booking.createdAt.toISOString().split('T')[0];
+      grouped.set(day, (grouped.get(day) ?? 0) + 1);
+    }
+
+    const result: BookingPoint[] = [];
+    grouped.forEach((count, date) => {
+      result.push({ date, count });
+    });
+
+    return result.sort((a, b) => a.date.localeCompare(b.date));
+  }
+}
+```
+
+---
+
+📄 FILE 446
+
+المسار: /apps/api/src/modules/analytics/analytics.controller.ts
+
+```typescript
+import {
+  Controller,
+  Get,
+  Query,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AnalyticsService } from './analytics.service';
+import { AnalyticsQueryDto, AnalyticsSummaryDto } from './dto/analytics.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    tenantId: string;
+  };
+}
+
+@Controller('analytics')
+@UseGuards(JwtAuthGuard)
+export class AnalyticsController {
+  constructor(private readonly analyticsService: AnalyticsService) {}
+
+  @Get('summary')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async getSummary(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: AnalyticsSummaryDto,
+  ) {
+    return this.analyticsService.getSummary(request.user.tenantId, query);
+  }
+
+  @Get('revenue')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async getRevenue(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: AnalyticsQueryDto,
+  ) {
+    return this.analyticsService.getRevenueTrend(request.user.tenantId, query);
+  }
+
+  @Get('bookings')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async getBookings(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: AnalyticsQueryDto,
+  ) {
+    return this.analyticsService.getBookingTrend(request.user.tenantId, query);
+  }
+}
+```
+
+---
+
+📄 FILE 447
+
+المسار: /apps/api/src/modules/analytics/analytics.types.ts
+
+```typescript
+export interface AnalyticsSummary {
+  totalBookings: number;
+  totalRevenue: number;
+  totalUsers: number;
+  activeTrips: number;
+  days: number;
+}
+
+export interface RevenuePoint {
+  date: string;
+  revenue: number;
+}
+
+export interface BookingPoint {
+  date: string;
+  count: number;
+}
+```
+
+---
+
+📄 FILE 448
+
+المسار: /apps/api/src/modules/analytics/dto/analytics.dto.ts
+
+```typescript
+import { IsDateString, IsInt, IsOptional, Max, Min } from 'class-validator';
+
+export class AnalyticsSummaryDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  days?: number;
+}
+
+export class AnalyticsQueryDto {
+  @IsDateString()
+  startDate!: string;
+
+  @IsDateString()
+  endDate!: string;
+}
+```
+
+---
+
+📄 FILE 449
+
+المسار: /apps/web/src/app/analytics/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api-client';
+import { formatCurrency } from '@/lib/utils';
+
+interface AnalyticsSummary {
+  totalBookings: number;
+  totalRevenue: number;
+  totalUsers: number;
+  activeTrips: number;
+  days: number;
+}
+
+interface RevenuePoint {
+  date: string;
+  revenue: number;
+}
+
+export default function AnalyticsPage() {
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [revenueTrend, setRevenueTrend] = useState<RevenuePoint[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadAnalytics() {
+      try {
+        const [summaryRes, revenueRes] = await Promise.all([
+          apiClient.get('/analytics/summary', { params: { days: 30 } }),
+          apiClient.get('/analytics/revenue', {
+            params: {
+              startDate: new Date(Date.now() - 30 * 86400000)
+                .toISOString()
+                .split('T')[0],
+              endDate: new Date().toISOString().split('T')[0],
+            },
+          }),
+        ]);
+        setSummary(summaryRes.data);
+        setRevenueTrend(revenueRes.data);
+      } catch {
+        toast.error('فشل تحميل التحليلات');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadAnalytics();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          {[...Array(4)].map((_, i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  if (!summary) {
+    return (
+      <div className="p-4 text-center text-muted-foreground">
+        لا توجد بيانات
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <h1 className="text-2xl font-bold">التحليلات</h1>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">الحجوزات ({summary.days} يوم)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">{summary.totalBookings}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">الإيرادات</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">
+              {formatCurrency(summary.totalRevenue)}
+            </p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">المستخدمون الجدد</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">{summary.totalUsers}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">الرحلات النشطة</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-2xl font-bold">{summary.activeTrips}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>الإيرادات اليومية</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {revenueTrend.length === 0 ? (
+            <p className="text-muted-foreground">لا توجد بيانات</p>
+          ) : (
+            <div className="space-y-2">
+              {revenueTrend.map((point) => (
+                <div key={point.date} className="flex justify-between">
+                  <span>{point.date}</span>
+                  <span className="font-medium">
+                    {formatCurrency(point.revenue)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 49
+
+```
+Part: 49 — ANALYTICS MODULE
+Files delivered: 6
+Status: COMPLETE
+```
+
+---
+
+📦 PART 50 — REPORTS EXPORT
+
+الملفات
+
+# الملف المسار
+450 reports.module.ts /apps/api/src/modules/reports/reports.module.ts
+451 reports.service.ts /apps/api/src/modules/reports/reports.service.ts
+452 reports.controller.ts /apps/api/src/modules/reports/reports.controller.ts
+453 reports.types.ts /apps/api/src/modules/reports/reports.types.ts
+454 reports.dto.ts /apps/api/src/modules/reports/dto/reports.dto.ts
+455 csv.exporter.ts /apps/api/src/modules/reports/exporters/csv.exporter.ts
+
+---
+
+📄 FILE 450
+
+المسار: /apps/api/src/modules/reports/reports.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { ReportsController } from './reports.controller';
+import { ReportsService } from './reports.service';
+import { CsvExporter } from './exporters/csv.exporter';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [ReportsController],
+  providers: [ReportsService, CsvExporter],
+  exports: [ReportsService],
+})
+export class ReportsModule {}
+```
+
+---
+
+📄 FILE 451
+
+المسار: /apps/api/src/modules/reports/reports.service.ts
+
+```typescript
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { ReportQueryDto } from './dto/reports.dto';
+import { BookingReport, PaymentReport } from './reports.types';
+import { CsvExporter } from './exporters/csv.exporter';
+
+@Injectable()
+export class ReportsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly csvExporter: CsvExporter,
+  ) {}
+
+  async generateBookingsReport(
+    tenantId: string,
+    query: ReportQueryDto,
+  ): Promise<string> {
+    const { startDate, endDate } = query;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    end.setDate(end.getDate() + 1);
+
+    const bookings = await this.prisma.booking.findMany({
+      where: {
+        tenantId,
+        createdAt: { gte: start, lt: end },
+      },
+      select: {
+        id: true,
+        tripId: true,
+        userId: true,
+        status: true,
+        passengerGender: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const rows: BookingReport[] = bookings.map((booking) => ({
+      id: booking.id,
+      tripId: booking.tripId,
+      userId: booking.userId,
+      status: booking.status,
+      passengerGender: booking.passengerGender,
+      createdAt: booking.createdAt.toISOString(),
+    }));
+
+    return this.csvExporter.export<BookingReport>(rows, [
+      'id',
+      'tripId',
+      'userId',
+      'status',
+      'passengerGender',
+      'createdAt',
+    ]);
+  }
+
+  async generatePaymentsReport(
+    tenantId: string,
+    query: ReportQueryDto,
+  ): Promise<string> {
+    const { startDate, endDate } = query;
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    end.setDate(end.getDate() + 1);
+
+    const payments = await this.prisma.payment.findMany({
+      where: {
+        tenantId,
+        createdAt: { gte: start, lt: end },
+      },
+      select: {
+        id: true,
+        bookingId: true,
+        amount: true,
+        currency: true,
+        status: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const rows: PaymentReport[] = payments.map((payment) => ({
+      id: payment.id,
+      bookingId: payment.bookingId,
+      amount: Number(payment.amount),
+      currency: payment.currency,
+      status: payment.status,
+      createdAt: payment.createdAt.toISOString(),
+    }));
+
+    return this.csvExporter.export<PaymentReport>(rows, [
+      'id',
+      'bookingId',
+      'amount',
+      'currency',
+      'status',
+      'createdAt',
+    ]);
+  }
+}
+```
+
+---
+
+📄 FILE 452
+
+المسار: /apps/api/src/modules/reports/reports.controller.ts
+
+```typescript
+import {
+  Controller,
+  Get,
+  Query,
+  Req,
+  Res,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ReportsService } from './reports.service';
+import { ReportQueryDto } from './dto/reports.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    tenantId: string;
+  };
+}
+
+@Controller('reports')
+@UseGuards(JwtAuthGuard)
+export class ReportsController {
+  constructor(private readonly reportsService: ReportsService) {}
+
+  @Get('bookings')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async exportBookings(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: ReportQueryDto,
+    @Res() res: Response,
+  ) {
+    const csv = await this.reportsService.generateBookingsReport(
+      request.user.tenantId,
+      query,
+    );
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=bookings_${query.startDate}_${query.endDate}.csv`,
+    );
+    res.send(csv);
+  }
+
+  @Get('payments')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async exportPayments(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: ReportQueryDto,
+    @Res() res: Response,
+  ) {
+    const csv = await this.reportsService.generatePaymentsReport(
+      request.user.tenantId,
+      query,
+    );
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename=payments_${query.startDate}_${query.endDate}.csv`,
+    );
+    res.send(csv);
+  }
+}
+```
+
+---
+
+📄 FILE 453
+
+المسار: /apps/api/src/modules/reports/reports.types.ts
+
+```typescript
+export interface BookingReport {
+  id: string;
+  tripId: string;
+  userId: string;
+  status: string;
+  passengerGender: string;
+  createdAt: string;
+}
+
+export interface PaymentReport {
+  id: string;
+  bookingId: string;
+  amount: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+}
+```
+
+---
+
+📄 FILE 454
+
+المسار: /apps/api/src/modules/reports/dto/reports.dto.ts
+
+```typescript
+import { IsDateString } from 'class-validator';
+
+export class ReportQueryDto {
+  @IsDateString()
+  startDate!: string;
+
+  @IsDateString()
+  endDate!: string;
+}
+```
+
+---
+
+📄 FILE 455
+
+المسار: /apps/api/src/modules/reports/exporters/csv.exporter.ts
+
+```typescript
+import { Injectable } from '@nestjs/common';
+
+@Injectable()
+export class CsvExporter {
+  export<T extends Record<string, unknown>>(
+    rows: T[],
+    columns: string[],
+  ): string {
+    const escape = (value: unknown): string => {
+      if (value === null || value === undefined) return '';
+      const text = String(value);
+      if (text.includes(',') || text.includes('"') || text.includes('\n')) {
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      return text;
+    };
+
+    const header = columns.join(',');
+    const lines = rows.map((row) =>
+      columns.map((col) => escape(row[col])).join(','),
+    );
+
+    return '\uFEFF' + [header, ...lines].join('\n');
+  }
+}
+```
+
+---
+
+✅ CHECKPOINT PART 50
+
+```
+Part: 50 — REPORTS EXPORT
+Files delivered: 6
+Status: COMPLETE
+```
+
+---
+
+📦 PART 51 — ADVANCED SEARCH
+
+الملفات
+
+# الملف المسار
+456 advanced-search.module.ts /apps/api/src/modules/advanced-search/advanced-search.module.ts
+457 advanced-search.service.ts /apps/api/src/modules/advanced-search/advanced-search.service.ts
+458 advanced-search.controller.ts /apps/api/src/modules/advanced-search/advanced-search.controller.ts
+459 advanced-search.types.ts /apps/api/src/modules/advanced-search/advanced-search.types.ts
+460 advanced-search.dto.ts /apps/api/src/modules/advanced-search/dto/advanced-search.dto.ts
+461 advanced-search/page.tsx /apps/web/src/app/advanced-search/page.tsx
+
+---
+
+📄 FILE 456
+
+المسار: /apps/api/src/modules/advanced-search/advanced-search.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { AdvancedSearchController } from './advanced-search.controller';
+import { AdvancedSearchService } from './advanced-search.service';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [AdvancedSearchController],
+  providers: [AdvancedSearchService],
+  exports: [AdvancedSearchService],
+})
+export class AdvancedSearchModule {}
+```
+
+---
+
+📄 FILE 457
+
+المسار: /apps/api/src/modules/advanced-search/advanced-search.service.ts
+
+```typescript
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { AdvancedSearchQueryDto } from './dto/advanced-search.dto';
+import { AdvancedSearchResponse, SearchEntity } from './advanced-search.types';
+
+@Injectable()
+export class AdvancedSearchService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async search(
+    tenantId: string,
+    query: AdvancedSearchQueryDto,
+  ): Promise<AdvancedSearchResponse> {
+    const { entityType, term, limit = 20, offset = 0 } = query;
+    const safeLimit = Math.min(limit, 100);
+    const safeOffset = Math.max(offset, 0);
+
+    let results: SearchEntity[] = [];
+
+    if (!entityType || entityType === 'TRIP') {
+      const trips = await this.prisma.trip.findMany({
+        where: {
+          tenantId,
+          status: { in: ['SCHEDULED', 'BOARDING'] },
+          OR: [
+            { reference: { contains: term, mode: 'insensitive' } },
+            { origin: { contains: term, mode: 'insensitive' } },
+            { destination: { contains: term, mode: 'insensitive' } },
+          ],
+        },
+        select: {
+          id: true,
+          reference: true,
+          origin: true,
+          destination: true,
+          departureTime: true,
+          status: true,
+        },
+        take: safeLimit,
+        skip: safeOffset,
+      });
+      results.push(
+        ...trips.map((trip) => ({
+          id: trip.id,
+          type: 'TRIP' as const,
+          title: trip.reference,
+          description: `${trip.origin} → ${trip.destination}`,
+          createdAt: trip.departureTime.toISOString(),
+        })),
+      );
+    }
+
+    if (!entityType || entityType === 'LISTING') {
+      const listings = await this.prisma.listing.findMany({
+        where: {
+          tenantId,
+          status: 'ACTIVE',
+          deletedAt: null,
+          OR: [
+            { title: { contains: term, mode: 'insensitive' } },
+            { description: { contains: term, mode: 'insensitive' } },
+            { city: { contains: term, mode: 'insensitive' } },
+          ],
+        },
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          city: true,
+          price: true,
+          currency: true,
+          createdAt: true,
+        },
+        take: safeLimit,
+        skip: safeOffset,
+      });
+      results.push(
+        ...listings.map((listing) => ({
+          id: listing.id,
+          type: 'LISTING' as const,
+          title: listing.title,
+          description: listing.description,
+          city: listing.city,
+          price: Number(listing.price),
+          currency: listing.currency,
+          createdAt: listing.createdAt.toISOString(),
+        })),
+      );
+    }
+
+    if (!entityType || entityType === 'FREIGHT') {
+      const freights = await this.prisma.freight.findMany({
+        where: {
+          tenantId,
+          status: 'OPEN',
+          OR: [
+            { reference: { contains: term, mode: 'insensitive' } },
+            { origin: { contains: term, mode: 'insensitive' } },
+            { destination: { contains: term, mode: 'insensitive' } },
+          ],
+        },
+        select: {
+          id: true,
+          reference: true,
+          origin: true,
+          destination: true,
+          cargoType: true,
+          price: true,
+          currency: true,
+          availableDate: true,
+          createdAt: true,
+        },
+        take: safeLimit,
+        skip: safeOffset,
+      });
+      results.push(
+        ...freights.map((freight) => ({
+          id: freight.id,
+          type: 'FREIGHT' as const,
+          title: freight.reference,
+          description: `${freight.origin} → ${freight.destination}`,
+          price: Number(freight.price),
+          currency: freight.currency,
+          createdAt: freight.createdAt.toISOString(),
+        })),
+      );
+    }
+
+    return {
+      items: results,
+      total: results.length,
+      limit: safeLimit,
+      offset: safeOffset,
+    };
+  }
+}
+```
+
+---
+
+📄 FILE 458
+
+المسار: /apps/api/src/modules/advanced-search/advanced-search.controller.ts
+
+```typescript
+import {
+  Controller,
+  Get,
+  Query,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AdvancedSearchService } from './advanced-search.service';
+import { AdvancedSearchQueryDto } from './dto/advanced-search.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    tenantId: string;
+  };
+}
+
+@Controller('advanced-search')
+@UseGuards(JwtAuthGuard)
+export class AdvancedSearchController {
+  constructor(private readonly advancedSearchService: AdvancedSearchService) {}
+
+  @Get()
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async search(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: AdvancedSearchQueryDto,
+  ) {
+    return this.advancedSearchService.search(request.user.tenantId, query);
+  }
+}
+```
+
+---
+
+📄 FILE 459
+
+المسار: /apps/api/src/modules/advanced-search/advanced-search.types.ts
+
+```typescript
+export type EntityType = 'TRIP' | 'LISTING' | 'FREIGHT';
+
+export interface SearchEntity {
+  id: string;
+  type: EntityType;
+  title: string;
+  description?: string;
+  city?: string;
+  price?: number;
+  currency?: string;
+  createdAt: string;
+}
+
+export interface AdvancedSearchResponse {
+  items: SearchEntity[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+```
+
+---
+
+📄 FILE 460
+
+المسار: /apps/api/src/modules/advanced-search/dto/advanced-search.dto.ts
+
+```typescript
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+
+export class AdvancedSearchQueryDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  term!: string;
+
+  @IsOptional()
+  @IsIn(['TRIP', 'LISTING', 'FREIGHT'])
+  entityType?: 'TRIP' | 'LISTING' | 'FREIGHT';
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  limit?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  offset?: number;
+}
+```
+
+---
+
+📄 FILE 461
+
+المسار: /apps/web/src/app/advanced-search/page.tsx
+
+```tsx
+'use client';
+
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { apiClient } from '@/lib/api-client';
+
+interface SearchEntity {
+  id: string;
+  type: string;
+  title: string;
+  description?: string;
+  price?: number;
+  currency?: string;
+}
+
+export default function AdvancedSearchPage() {
+  const [term, setTerm] = useState('');
+  const [entityType, setEntityType] = useState<string>('');
+  const [results, setResults] = useState<SearchEntity[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function handleSearch() {
+    if (!term || term.length < 2) {
+      toast.error('أدخل كلمة بحث (حرفين على الأقل)');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await apiClient.get('/advanced-search', {
+        params: {
+          term,
+          entityType: entityType || undefined,
+        },
+      });
+      setResults(response.data.items);
+    } catch {
+      toast.error('فشل البحث');
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <h1 className="text-2xl font-bold">بحث متقدم</h1>
+
+      <div className="flex flex-col gap-3 md:flex-row">
+        <Input
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="كلمة البحث..."
+          className="flex-1"
+        />
+        <select
+          value={entityType}
+          onChange={(e) => setEntityType(e.target.value)}
+          className="rounded-md border px-3 py-2"
+        >
+          <option value="">الكل</option>
+          <option value="TRIP">الرحلات</option>
+          <option value="LISTING">المنتجات</option>
+          <option value="FREIGHT">الشحن</option>
+        </select>
+        <Button onClick={handleSearch} disabled={isLoading}>
+          {isLoading ? 'جاري البحث...' : 'بحث'}
+        </Button>
+      </div>
+
+      {results.length > 0 && (
+        <div className="space-y-3">
+          {results.map((item) => (
+            <Card key={`${item.type}-${item.id}`}>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">{item.title}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  {item.type} {item.description ? `· ${item.description}` : ''}
+                </p>
+                {item.price !== undefined && (
+                  <p className="font-bold mt-1">
+                    {item.price} {item.currency}
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 51
+
+```
+Part: 51 — ADVANCED SEARCH
+Files delivered: 6
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — مجموعة 5 (ثلاثة أجزاء)
+
+```
+Parts delivered: 49, 50, 51
+Total files delivered: 18
+Status: COMPLETE
+Next: مجموعة 6 (PART 52–54) — API Documentation, Swagger, OpenAPI
+```
+
+---
+
+تم تسليم ثلاثة أجزاء كاملة.
+هل تريد الاستمرار إلى المجموعة السادسة؟

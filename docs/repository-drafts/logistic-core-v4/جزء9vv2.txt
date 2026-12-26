@@ -1,0 +1,777 @@
+✅ تسليم المجموعة التاسعة — ثلاثة أجزاء كاملة
+
+سأسلّم الآن ثلاثة أجزاء جديدة وفق الطول المتوازن:
+
+· PART 61 — Data Export
+· PART 62 — Data Import
+· PART 63 — Bulk Operations
+
+---
+
+📦 PART 61 — DATA EXPORT
+
+الملفات
+
+# الملف المسار
+510 export.module.ts /apps/api/src/modules/export/export.module.ts
+511 export.service.ts /apps/api/src/modules/export/export.service.ts
+512 export.controller.ts /apps/api/src/modules/export/export.controller.ts
+513 export.dto.ts /apps/api/src/modules/export/dto/export.dto.ts
+
+---
+
+📄 FILE 510
+
+المسار: /apps/api/src/modules/export/export.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { ExportController } from './export.controller';
+import { ExportService } from './export.service';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [ExportController],
+  providers: [ExportService],
+  exports: [ExportService],
+})
+export class ExportModule {}
+```
+
+---
+
+📄 FILE 511
+
+المسار: /apps/api/src/modules/export/export.service.ts
+
+```typescript
+import { Injectable, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { ExportQueryDto } from './dto/export.dto';
+
+@Injectable()
+export class ExportService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async exportEntity(
+    tenantId: string,
+    entity: string,
+    query: ExportQueryDto,
+  ): Promise<Record<string, unknown>[]> {
+    const { limit = 100, offset = 0 } = query;
+    const safeLimit = Math.min(limit, 1000);
+    const safeOffset = Math.max(offset, 0);
+
+    switch (entity) {
+      case 'users':
+        return this.exportUsers(tenantId, safeLimit, safeOffset);
+      case 'companies':
+        return this.exportCompanies(tenantId, safeLimit, safeOffset);
+      case 'trips':
+        return this.exportTrips(tenantId, safeLimit, safeOffset);
+      case 'bookings':
+        return this.exportBookings(tenantId, safeLimit, safeOffset);
+      case 'payments':
+        return this.exportPayments(tenantId, safeLimit, safeOffset);
+      default:
+        throw new BadRequestException(`Unsupported export entity: ${entity}`);
+    }
+  }
+
+  private async exportUsers(
+    tenantId: string,
+    limit: number,
+    offset: number,
+  ): Promise<Record<string, unknown>[]> {
+    const users = await this.prisma.user.findMany({
+      where: { tenantId },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      take: limit,
+      skip: offset,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return users.map((user) => ({
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString(),
+    }));
+  }
+
+  private async exportCompanies(
+    tenantId: string,
+    limit: number,
+    offset: number,
+  ): Promise<Record<string, unknown>[]> {
+    const companies = await this.prisma.company.findMany({
+      where: { tenantId },
+      select: {
+        id: true,
+        name: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      take: limit,
+      skip: offset,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return companies.map((company) => ({
+      id: company.id,
+      name: company.name,
+      status: company.status,
+      createdAt: company.createdAt.toISOString(),
+      updatedAt: company.updatedAt.toISOString(),
+    }));
+  }
+
+  private async exportTrips(
+    tenantId: string,
+    limit: number,
+    offset: number,
+  ): Promise<Record<string, unknown>[]> {
+    const trips = await this.prisma.trip.findMany({
+      where: { tenantId },
+      select: {
+        id: true,
+        reference: true,
+        origin: true,
+        destination: true,
+        departureTime: true,
+        status: true,
+        company: { select: { name: true } },
+      },
+      take: limit,
+      skip: offset,
+      orderBy: { departureTime: 'desc' },
+    });
+
+    return trips.map((trip) => ({
+      id: trip.id,
+      reference: trip.reference,
+      origin: trip.origin,
+      destination: trip.destination,
+      departureTime: trip.departureTime.toISOString(),
+      status: trip.status,
+      companyName: trip.company.name,
+    }));
+  }
+
+  private async exportBookings(
+    tenantId: string,
+    limit: number,
+    offset: number,
+  ): Promise<Record<string, unknown>[]> {
+    const bookings = await this.prisma.booking.findMany({
+      where: { tenantId },
+      select: {
+        id: true,
+        status: true,
+        passengerGender: true,
+        createdAt: true,
+        trip: { select: { reference: true } },
+        user: { select: { email: true } },
+      },
+      take: limit,
+      skip: offset,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return bookings.map((booking) => ({
+      id: booking.id,
+      status: booking.status,
+      passengerGender: booking.passengerGender,
+      tripReference: booking.trip.reference,
+      userEmail: booking.user.email,
+      createdAt: booking.createdAt.toISOString(),
+    }));
+  }
+
+  private async exportPayments(
+    tenantId: string,
+    limit: number,
+    offset: number,
+  ): Promise<Record<string, unknown>[]> {
+    const payments = await this.prisma.payment.findMany({
+      where: { tenantId },
+      select: {
+        id: true,
+        amount: true,
+        currency: true,
+        status: true,
+        createdAt: true,
+        booking: { select: { id: true } },
+      },
+      take: limit,
+      skip: offset,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return payments.map((payment) => ({
+      id: payment.id,
+      amount: Number(payment.amount),
+      currency: payment.currency,
+      status: payment.status,
+      bookingId: payment.booking.id,
+      createdAt: payment.createdAt.toISOString(),
+    }));
+  }
+}
+```
+
+---
+
+📄 FILE 512
+
+المسار: /apps/api/src/modules/export/export.controller.ts
+
+```typescript
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ExportService } from './export.service';
+import { ExportQueryDto } from './dto/export.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    tenantId: string;
+  };
+}
+
+@Controller('export')
+@UseGuards(JwtAuthGuard)
+export class ExportController {
+  constructor(private readonly exportService: ExportService) {}
+
+  @Get(':entity')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async exportEntity(
+    @Req() request: AuthenticatedRequest,
+    @Param('entity') entity: string,
+    @Query() query: ExportQueryDto,
+  ) {
+    return this.exportService.exportEntity(
+      request.user.tenantId,
+      entity,
+      query,
+    );
+  }
+}
+```
+
+---
+
+📄 FILE 513
+
+المسار: /apps/api/src/modules/export/dto/export.dto.ts
+
+```typescript
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
+
+export class ExportQueryDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  limit?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  offset?: number;
+}
+```
+
+---
+
+✅ CHECKPOINT PART 61
+
+```
+Part: 61 — DATA EXPORT
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+📦 PART 62 — DATA IMPORT
+
+الملفات
+
+# الملف المسار
+514 import.module.ts /apps/api/src/modules/import/import.module.ts
+515 import.service.ts /apps/api/src/modules/import/import.service.ts
+516 import.controller.ts /apps/api/src/modules/import/import.controller.ts
+517 import.dto.ts /apps/api/src/modules/import/dto/import.dto.ts
+
+---
+
+📄 FILE 514
+
+المسار: /apps/api/src/modules/import/import.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { ImportController } from './import.controller';
+import { ImportService } from './import.service';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [ImportController],
+  providers: [ImportService],
+  exports: [ImportService],
+})
+export class ImportModule {}
+```
+
+---
+
+📄 FILE 515
+
+المسار: /apps/api/src/modules/import/import.service.ts
+
+```typescript
+import { Injectable, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { ImportDataDto } from './dto/import.dto';
+
+@Injectable()
+export class ImportService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async importEntities(
+    tenantId: string,
+    entity: string,
+    data: ImportDataDto,
+  ): Promise<{ imported: number; failed: number }> {
+    const rows = data.rows;
+    if (!Array.isArray(rows) || rows.length === 0) {
+      throw new BadRequestException('Rows array is required');
+    }
+
+    let imported = 0;
+    let failed = 0;
+
+    for (const row of rows) {
+      try {
+        await this.importOne(tenantId, entity, row);
+        imported++;
+      } catch (error) {
+        failed++;
+      }
+    }
+
+    return { imported, failed };
+  }
+
+  private async importOne(
+    tenantId: string,
+    entity: string,
+    row: Record<string, unknown>,
+  ): Promise<void> {
+    switch (entity) {
+      case 'categories':
+        await this.prisma.category.create({
+          data: {
+            tenantId,
+            name: String(row.name),
+            parentId: row.parentId ? String(row.parentId) : null,
+          },
+        });
+        break;
+
+      case 'listings':
+        await this.prisma.listing.create({
+          data: {
+            tenantId,
+            userId: String(row.userId),
+            categoryId: row.categoryId ? String(row.categoryId) : null,
+            title: String(row.title),
+            description: String(row.description),
+            price: Number(row.price),
+            currency: row.currency ? String(row.currency) : 'MRU',
+            city: String(row.city),
+            status: row.status ? String(row.status) : 'ACTIVE',
+          },
+        });
+        break;
+
+      case 'companies':
+        await this.prisma.company.create({
+          data: {
+            tenantId,
+            name: String(row.name),
+            status: row.status ? String(row.status) : 'PENDING',
+          },
+        });
+        break;
+
+      default:
+        throw new Error(`Unsupported import entity: ${entity}`);
+    }
+  }
+}
+```
+
+---
+
+📄 FILE 516
+
+المسار: /apps/api/src/modules/import/import.controller.ts
+
+```typescript
+import {
+  Body,
+  Controller,
+  Param,
+  Post,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ImportService } from './import.service';
+import { ImportDataDto } from './dto/import.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    tenantId: string;
+  };
+}
+
+@Controller('import')
+@UseGuards(JwtAuthGuard)
+export class ImportController {
+  constructor(private readonly importService: ImportService) {}
+
+  @Post(':entity')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async importEntities(
+    @Req() request: AuthenticatedRequest,
+    @Param('entity') entity: string,
+    @Body() data: ImportDataDto,
+  ) {
+    return this.importService.importEntities(
+      request.user.tenantId,
+      entity,
+      data,
+    );
+  }
+}
+```
+
+---
+
+📄 FILE 517
+
+المسار: /apps/api/src/modules/import/dto/import.dto.ts
+
+```typescript
+import { IsArray, IsObject } from 'class-validator';
+
+export class ImportDataDto {
+  @IsArray()
+  rows!: Record<string, unknown>[];
+}
+```
+
+---
+
+✅ CHECKPOINT PART 62
+
+```
+Part: 62 — DATA IMPORT
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+📦 PART 63 — BULK OPERATIONS
+
+الملفات
+
+# الملف المسار
+518 bulk.module.ts /apps/api/src/modules/bulk/bulk.module.ts
+519 bulk.service.ts /apps/api/src/modules/bulk/bulk.service.ts
+520 bulk.controller.ts /apps/api/src/modules/bulk/bulk.controller.ts
+521 bulk.dto.ts /apps/api/src/modules/bulk/dto/bulk.dto.ts
+
+---
+
+📄 FILE 518
+
+المسار: /apps/api/src/modules/bulk/bulk.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { BulkController } from './bulk.controller';
+import { BulkService } from './bulk.service';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [BulkController],
+  providers: [BulkService],
+  exports: [BulkService],
+})
+export class BulkModule {}
+```
+
+---
+
+📄 FILE 519
+
+المسار: /apps/api/src/modules/bulk/bulk.service.ts
+
+```typescript
+import { Injectable, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { BulkOperationDto } from './dto/bulk.dto';
+
+@Injectable()
+export class BulkService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async executeBulkOperation(
+    tenantId: string,
+    entity: string,
+    operation: string,
+    dto: BulkOperationDto,
+  ): Promise<{ success: number; failed: number }> {
+    const ids = dto.ids;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      throw new BadRequestException('IDs array is required');
+    }
+
+    let success = 0;
+    let failed = 0;
+
+    for (const id of ids) {
+      try {
+        await this.executeOne(tenantId, entity, operation, String(id), dto.data);
+        success++;
+      } catch {
+        failed++;
+      }
+    }
+
+    return { success, failed };
+  }
+
+  private async executeOne(
+    tenantId: string,
+    entity: string,
+    operation: string,
+    id: string,
+    data?: Record<string, unknown>,
+  ): Promise<void> {
+    switch (entity) {
+      case 'bookings':
+        await this.handleBookings(tenantId, id, operation, data);
+        break;
+      case 'listings':
+        await this.handleListings(tenantId, id, operation, data);
+        break;
+      default:
+        throw new Error(`Unsupported bulk entity: ${entity}`);
+    }
+  }
+
+  private async handleBookings(
+    tenantId: string,
+    id: string,
+    operation: string,
+    data?: Record<string, unknown>,
+  ): Promise<void> {
+    const booking = await this.prisma.booking.findFirst({
+      where: { id, tenantId },
+    });
+    if (!booking) throw new Error('Booking not found');
+
+    if (operation === 'cancel') {
+      await this.prisma.booking.update({
+        where: { id },
+        data: { status: 'CANCELLED' },
+      });
+    } else if (operation === 'confirm') {
+      await this.prisma.booking.update({
+        where: { id },
+        data: { status: 'CONFIRMED' },
+      });
+    } else {
+      throw new Error(`Unsupported operation: ${operation}`);
+    }
+  }
+
+  private async handleListings(
+    tenantId: string,
+    id: string,
+    operation: string,
+    data?: Record<string, unknown>,
+  ): Promise<void> {
+    const listing = await this.prisma.listing.findFirst({
+      where: { id, tenantId },
+    });
+    if (!listing) throw new Error('Listing not found');
+
+    if (operation === 'deactivate') {
+      await this.prisma.listing.update({
+        where: { id },
+        data: { status: 'INACTIVE' },
+      });
+    } else if (operation === 'activate') {
+      await this.prisma.listing.update({
+        where: { id },
+        data: { status: 'ACTIVE' },
+      });
+    } else if (operation === 'delete') {
+      await this.prisma.listing.update({
+        where: { id },
+        data: { deletedAt: new Date(), status: 'DELETED' },
+      });
+    } else {
+      throw new Error(`Unsupported operation: ${operation}`);
+    }
+  }
+}
+```
+
+---
+
+📄 FILE 520
+
+المسار: /apps/api/src/modules/bulk/bulk.controller.ts
+
+```typescript
+import {
+  Body,
+  Controller,
+  Param,
+  Patch,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { BulkService } from './bulk.service';
+import { BulkOperationDto } from './dto/bulk.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    tenantId: string;
+  };
+}
+
+@Controller('bulk')
+@UseGuards(JwtAuthGuard)
+export class BulkController {
+  constructor(private readonly bulkService: BulkService) {}
+
+  @Patch(':entity/:operation')
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async bulkOperation(
+    @Req() request: AuthenticatedRequest,
+    @Param('entity') entity: string,
+    @Param('operation') operation: string,
+    @Body() dto: BulkOperationDto,
+  ) {
+    return this.bulkService.executeBulkOperation(
+      request.user.tenantId,
+      entity,
+      operation,
+      dto,
+    );
+  }
+}
+```
+
+---
+
+📄 FILE 521
+
+المسار: /apps/api/src/modules/bulk/dto/bulk.dto.ts
+
+```typescript
+import { IsArray, IsObject, IsOptional } from 'class-validator';
+
+export class BulkOperationDto {
+  @IsArray()
+  ids!: string[];
+
+  @IsOptional()
+  @IsObject()
+  data?: Record<string, unknown>;
+}
+```
+
+---
+
+✅ CHECKPOINT PART 63
+
+```
+Part: 63 — BULK OPERATIONS
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — مجموعة 9 (ثلاثة أجزاء)
+
+```
+Parts delivered: 61, 62, 63
+Total files delivered: 12
+Status: COMPLETE
+Next: مجموعة 10 (PART 64–66) — Notifications UI, Settings UI, Audit UI
+```
+
+---
+
+تم تسليم ثلاثة أجزاء كاملة بطول متوازن.
+هل تريد الاستمرار إلى المجموعة العاشرة؟
