@@ -189,6 +189,7 @@ export interface FileRoutesByTo {
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/security-center': typeof AuthenticatedSecurityCenterRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
   '/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
