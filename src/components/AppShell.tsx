@@ -136,6 +136,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ArrowLeft className="size-4 opacity-50" />
             </Link>
             <Link
+              to="/queues"
+              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+            >
+              <span>الطوابير الرقمية</span>
+              <ArrowLeft className="size-4 opacity-50" />
+            </Link>
+            <Link
               to="/legal"
               className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
             >
@@ -199,6 +206,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
               <Link to="/operations" className="hover:text-background">
                 طلباتي وحجوزاتي
+              </Link>
+              <Link to="/queues" className="hover:text-background">
+                الطوابير الرقمية
               </Link>
               <Link to="/legal" className="hover:text-background">
                 الشروط والخصوصية
