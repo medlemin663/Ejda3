@@ -33,6 +33,11 @@ import { StudioOverview } from "@/components/StudioOverview";
 import { MerchantAnalytics } from "@/components/MerchantAnalytics";
 import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
 import { createSupportTicket } from "@/lib/support.functions";
+import {
+  createListingMediaSignedUrl,
+  uploadListingMedia,
+  validateListingMediaFiles,
+} from "@/lib/listing-media";
 
 export const Route = createFileRoute("/_authenticated/studio")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -489,16 +494,27 @@ function StudioPage() {
                 title="إضافة منتج"
                 icon={Package}
                 onSubmit={async (form) => {
+                  const files = form.querySelector<HTMLInputElement>('input[name="media"]')?.files;
+                  const mediaError = files?.length ? validateListingMediaFiles(files) : null;
+                  if (mediaError) {
+                    toast.error(mediaError);
+                    return;
+                  }
                   await run(
-                    () =>
-                      supabase.from("products").insert({
+                    async () => {
+                      const mediaUrls = files?.length
+                        ? await uploadListingMedia(files, "products")
+                        : [];
+                      return supabase.from("products").insert({
                         store_id: field(form, "store_id"),
                         name: field(form, "name"),
                         description: field(form, "description"),
                         price_mru: Number(field(form, "price")),
                         stock: Number(field(form, "stock")),
                         is_active: true,
-                      }),
+                        ...(mediaUrls.length ? { media_urls: mediaUrls } : {}),
+                      });
+                    },
                     "تم نشر المنتج",
                     () => form.reset(),
                   );
@@ -535,6 +551,7 @@ function StudioPage() {
                   <Label>الوصف</Label>
                   <Textarea name="description" maxLength={3000} className="mt-2" />
                 </div>
+                <MediaField />
                 <Submit loading={loading} label="نشر المنتج" disabled={!business.stores.length} />
               </FormCard>
             </div>
@@ -585,16 +602,30 @@ function StudioPage() {
               title="نشر خدمة قابلة للحجز"
               icon={CalendarCheck2}
               onSubmit={async (form) => {
+                const files = form.querySelector<HTMLInputElement>('input[name="media"]')?.files;
+                const mediaError = files?.length ? validateListingMediaFiles(files) : null;
+                if (mediaError) {
+                  toast.error(mediaError);
+                  return;
+                }
                 await run(
-                  () =>
-                    supabase.from("services").insert({
+                  async () => {
+                    const mediaPaths = files?.length
+                      ? await uploadListingMedia(files, "services")
+                      : [];
+                    const imageUrl = mediaPaths[0]
+                      ? await createListingMediaSignedUrl(mediaPaths[0])
+                      : null;
+                    return supabase.from("services").insert({
                       business_id: business.id,
                       name: field(form, "name"),
                       description: field(form, "description"),
                       price_mru: Number(field(form, "price")),
                       duration_minutes: Number(field(form, "duration")),
                       city: field(form, "city"),
-                    }),
+                      ...(imageUrl ? { image_url: imageUrl } : {}),
+                    });
+                  },
                   "تم نشر الخدمة",
                   () => form.reset(),
                 );
@@ -625,6 +656,7 @@ function StudioPage() {
                 <Label>وصف الخدمة</Label>
                 <Textarea name="description" maxLength={3000} className="mt-2" />
               </div>
+              <MediaField single />
               <Submit loading={loading} label="نشر الخدمة" />
             </FormCard>
             <section>
@@ -680,16 +712,27 @@ function StudioPage() {
               title="نشر معدة للتأجير"
               icon={Wrench}
               onSubmit={async (form) => {
+                const files = form.querySelector<HTMLInputElement>('input[name="media"]')?.files;
+                const mediaError = files?.length ? validateListingMediaFiles(files) : null;
+                if (mediaError) {
+                  toast.error(mediaError);
+                  return;
+                }
                 await run(
-                  () =>
-                    supabase.from("rental_items").insert({
+                  async () => {
+                    const mediaUrls = files?.length
+                      ? await uploadListingMedia(files, "rentals")
+                      : [];
+                    return supabase.from("rental_items").insert({
                       business_id: business.id,
                       name: field(form, "name"),
                       description: field(form, "description"),
                       price_per_day_mru: Number(field(form, "price")),
                       deposit_mru: Number(field(form, "deposit") || 0),
                       city: field(form, "city"),
-                    }),
+                      ...(mediaUrls.length ? { media_urls: mediaUrls } : {}),
+                    });
+                  },
                   "تم نشر المعدة",
                   () => form.reset(),
                 );
@@ -719,6 +762,7 @@ function StudioPage() {
                 <Label>المواصفات وشروط التأجير</Label>
                 <Textarea name="description" maxLength={3000} className="mt-2" />
               </div>
+              <MediaField />
               <Submit loading={loading} label="نشر المعدة" />
             </FormCard>
             <section>
@@ -1313,5 +1357,26 @@ function Submit({
     <Button disabled={loading || disabled} className="w-full">
       {loading ? "جارٍ الحفظ..." : label}
     </Button>
+  );
+}
+
+function MediaField({ single = false }: { single?: boolean }) {
+  const id = useId();
+  return (
+    <div>
+      <Label htmlFor={id}>صور اختيارية</Label>
+      <Input
+        id={id}
+        name="media"
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        multiple={!single}
+        className="mt-2"
+      />
+      <p className="mt-1 text-xs text-muted-foreground">
+        JPG أو PNG أو WebP أو AVIF، بحد أقصى 5 ميغابايت للصورة
+        {single ? "، وتُستخدم الصورة الأولى فقط" : "، حتى 4 صور"}.
+      </p>
+    </div>
   );
 }

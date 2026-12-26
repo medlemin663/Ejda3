@@ -1,23 +1,23 @@
 # Generated code audit — TIMINIT
 
-- Generated UTC: 2026-12-26T13:00:55.878Z
-- Commit: 56ca392ba73eb3164cdf41fb94bd2da42c888d1b
+- Generated UTC: 2026-12-26T20:11:38.553Z
+- Commit: cfe834cf4d1b751fa8c7304ede4388db912564b1
 - Scope: static repository scan only; no external connections.
 
 ## Summary
 
 | Metric           | Count |
 | ---------------- | ----: |
-| routes           |    23 |
-| libraries        |    26 |
-| components       |    54 |
-| tests            |    14 |
-| migrations       |    42 |
+| routes           |    25 |
+| libraries        |    30 |
+| components       |    55 |
+| tests            |    16 |
+| migrations       |    46 |
 | scripts          |     4 |
 | workflows        |     9 |
-| exportedSymbols  |    88 |
-| markdownFiles    |    29 |
-| localLinks       |    21 |
+| exportedSymbols  |   101 |
+| markdownFiles    |    33 |
+| localLinks       |    24 |
 | brokenLocalLinks |     0 |
 
 ## Routes
@@ -31,9 +31,11 @@
 | /moderation-support | src/routes/_authenticated/moderation-support.tsx |    yes |               — |  yes |
 | /notifications      | src/routes/_authenticated/notifications.tsx      |    yes |               — |  yes |
 | /operations         | src/routes/_authenticated/operations.tsx         |    yes |               — |    — |
+| /queues             | src/routes/_authenticated/queues.tsx             |    yes |               — |    — |
 | /referrals          | src/routes/_authenticated/referrals.tsx          |    yes |               — |    — |
 | /rewards            | src/routes/_authenticated/rewards.tsx            |    yes |               — |  yes |
 | /                   | src/routes/_authenticated/route.tsx              |    yes |               — |    — |
+| /security-center    | src/routes/_authenticated/security-center.tsx    |    yes |               — |    — |
 | /studio             | src/routes/_authenticated/studio.tsx             |    yes |               — |  yes |
 | /auth               | src/routes/auth.tsx                              |      — |               — |  yes |
 | /discover           | src/routes/discover.tsx                          |    yes |               — |  yes |
@@ -61,6 +63,7 @@
 | src/lib/error-capture.ts                | No likely filename/content match; manual review required                              |
 | src/lib/error-page.ts                   | No likely filename/content match; manual review required                              |
 | src/lib/format.ts                       | src/lib/safe-release-utils.test.ts, src/lib/whatsapp.test.ts, src/test/format.test.ts |
+| src/lib/listing-media.ts                | No likely filename/content match; manual review required                              |
 | src/lib/merchant-analytics.functions.ts | No likely filename/content match; manual review required                              |
 | src/lib/mfa.test.ts                     | src/lib/mfa.test.ts                                                                   |
 | src/lib/mfa.ts                          | src/lib/mfa.test.ts, src/test/auth-ui.test.tsx                                        |
@@ -70,6 +73,9 @@
 | src/lib/points.server.ts                | No likely filename/content match; manual review required                              |
 | src/lib/queries.ts                      | No likely filename/content match; manual review required                              |
 | src/lib/safe-release-utils.test.ts      | src/lib/safe-release-utils.test.ts                                                    |
+| src/lib/security-center.test.ts         | src/lib/security-center.test.ts                                                       |
+| src/lib/security-center.ts              | src/lib/security-center.test.ts, src/test/routing-coverage.test.tsx                   |
+| src/lib/security-findings.test.ts       | src/lib/security-findings.test.ts                                                     |
 | src/lib/security-headers.test.ts        | src/lib/security-headers.test.ts                                                      |
 | src/lib/security-headers.ts             | src/lib/security-headers.test.ts                                                      |
 | src/lib/support.functions.ts            | No likely filename/content match; manual review required                              |
@@ -199,8 +205,9 @@
 - reverse_commissions_on_refund
 - validate_trip_assets_before_write
 
-### policies (23)
+### policies (24)
 
+- Anonymous
 - Appointment
 - Authenticated
 - Broker
@@ -225,19 +232,30 @@
 - Trip
 - Users
 
-### indexes (77)
+### indexes (89)
 
 - admin_audit_logs_actor_idx
 - appointments_customer_idx
 - appointments_service_idx
 - brokerage_agreements_broker_idx
 - brokerage_agreements_listing_idx
+- brokerage_agreements_owner_id_fk_idx
+- brokerage_agreements_proposed_by_fk_idx
+- brokerage_events_actor_id_fk_idx
+- brokerage_events_agreement_id_fk_idx
 - brokerage_events_listing_idx
+- brokerage_listings_business_id_fk_idx
 - brokerage_listings_open_idx
 - brokerage_listings_owner_idx
 - brokerage_one_active_agreement_per_broker_listing
 - brokerage_promotions_active_idx
+- brokerage_promotions_public_offer_id_fk_idx
+- brokerage_promotions_requested_by_fk_idx
+- brokerage_promotions_reviewed_by_fk_idx
+- brokerage_public_offers_broker_id_fk_idx
 - brokerage_public_offers_discovery_idx
+- brokerage_public_offers_listing_id_fk_idx
+- brokerage_public_offers_owner_id_fk_idx
 - business_members_business_idx
 - business_members_user_business_idx
 - business_referrals_qualified_operation_key
@@ -246,6 +264,7 @@
 - businesses_referral_code_key
 - businesses_referred_by_business_id_idx
 - businesses_referred_by_idx
+- cash_refunds_refunded_by_fk_idx
 - deal_commissions_operation_idx
 - drivers_company_idx
 - drivers_user_idx
@@ -367,7 +386,7 @@
 
 - None extracted.
 
-### revokes (79)
+### revokes (86)
 
 - None extracted.
 
@@ -460,6 +479,10 @@
 | supabase | supabase/migrations/20261220232356_enforce_aal2_point_redemption_review.sql             | 20261220232356 |
 | supabase | supabase/migrations/20261224110112_brokerage_marketplace_and_promotions.sql             | 20261224110112 |
 | supabase | supabase/migrations/20261224110214_brokerage_private_table_grants.sql                   | 20261224110214 |
+| supabase | supabase/migrations/20261224153356_harden_rpc_permissions_and_index_foreign_keys.sql    | 20261224153356 |
+| supabase | supabase/migrations/20261224153854_harden_security_definer_search_paths.sql             | 20261224153854 |
+| supabase | supabase/migrations/20261224154151_fix_public_promotions_rls_access.sql                 | 20261224154151 |
+| supabase | supabase/migrations/20261224154225_split_public_offer_rls_by_role.sql                   | 20261224154225 |
 | supabase | supabase/migrations/20261225110000_independent_business_referrals.sql                   | 20261225110000 |
 | supabase | supabase/migrations/20261225113000_live_database_security_regressions.sql               | 20261225113000 |
 

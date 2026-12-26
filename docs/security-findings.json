@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Evidence-based findings observed from connected provider checks. An open item requires triage; it is not automatically a confirmed exploit.",
+  "lastReviewedAt": "2026-12-26T13:52:00Z",
+  "findings": [
+    {
+      "id": "supabase-anon-exec-protect-business-referral",
+      "title": "دالة SECURITY DEFINER متاحة لدور anon",
+      "description": "أبلغ Supabase Security Linter أن public.protect_business_referral() قابلة للتنفيذ بواسطة anon عبر RPC. قد يكون ذلك مقصوداً إذا كانت الدالة trigger-only أو مصممة للاستدعاء العام؛ يلزم فحص تعريف الدالة وسياق استخدامها قبل سحب الصلاحية.",
+      "severity": "high",
+      "status": "open",
+      "source": "Supabase",
+      "environment": "production",
+      "detectedAt": "2026-12-26T13:52:00Z",
+      "updatedAt": "2026-12-26T13:52:00Z",
+      "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva",
+      "reproduction": "Supabase get_issues(type=security): anon_security_definer_function_executable; affected resource public.protect_business_referral().",
+      "remediation": "راجع تعريف الدالة وسبب SECURITY DEFINER ووجود auth.uid()/قيود مناسبة. افحص trigger dependencies وEXECUTE grants. لا تغيّر grants أو function في الإنتاج قبل مراجعة migration واختبار آمن.",
+      "owner": "Platform security"
+    },
+    {
+      "id": "supabase-authenticated-security-definer-executable",
+      "title": "32 دالة SECURITY DEFINER قابلة للاستدعاء من authenticated",
+      "description": "Supabase أبلغ عن 32 دالة SECURITY DEFINER في public يمكن لدور authenticated استدعاؤها عبر RPC. هذا فحص وصول وليس إثباتاً أن جميع الدوال ثغرات؛ يجب فرزها بحسب الوظيفة والتحقق من التفويض داخل كل دالة.",
+      "severity": "high",
+      "status": "open",
+      "source": "Supabase",
+      "environment": "production",
+      "detectedAt": "2026-12-26T13:52:00Z",
+      "updatedAt": "2026-12-26T13:52:00Z",
+      "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva",
+      "reproduction": "Supabase get_issues(type=security): authenticated_security_definer_function_executable; affected_count=32.",
+      "remediation": "أنشئ جرداً لكل دالة، وافحص search_path والتحقق من auth.uid() والصلاحيات ونطاق البيانات. لا تستبدل SECURITY DEFINER عشوائياً ولا تسحب EXECUTE جماعياً؛ اختبر كل RPC في بيئة غير إنتاجية.",
+      "owner": "Database security"
+    },
+    {
+      "id": "supabase-leaked-password-protection-disabled",
+      "title": "حماية كلمات المرور المسربة معطلة",
+      "description": "Supabase Auth advisor يشير إلى أن فحص كلمات المرور مقابل قاعدة كلمات المرور المخترقة غير مفعل.",
+      "severity": "medium",
+      "status": "open",
+      "source": "Supabase",
+      "environment": "production",
+      "detectedAt": "2026-12-26T13:52:00Z",
+      "updatedAt": "2026-12-26T13:52:00Z",
+      "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva/auth/providers",
+      "reproduction": "Supabase get_issues(type=security): auth_leaked_password_protection.",
+      "remediation": "راجع متطلبات الخطة والميزة وسياسة كلمات المرور، ثم فعّلها من إعدادات Auth بعد الموافقة؛ لم يتم تغيير الإعداد.",
+      "owner": "Identity security"
+    }
+  ]
+}

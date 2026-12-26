@@ -97,6 +97,23 @@ describe("friendlyAuthError", () => {
     expect(message).toContain("انتهت صلاحية");
   });
 
+  it("maps a disabled Google provider to Supabase setup guidance", () => {
+    const message = friendlyAuthError({
+      code: "provider_disabled",
+      message: "Provider is not enabled",
+    });
+    expect(message).toContain("Google");
+    expect(message).toContain("Supabase");
+  });
+
+  it("maps same_password to a choose-a-different-password message", () => {
+    const message = friendlyAuthError({
+      code: "same_password",
+      message: "New password should be different from the old password",
+    });
+    expect(message).toContain("مطابقة");
+  });
+
   it("falls back to the provider message for unknown errors", () => {
     expect(friendlyAuthError(new Error("custom failure"))).toBe("custom failure");
     expect(friendlyAuthError(undefined)).toContain("تعذر");
