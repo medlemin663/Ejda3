@@ -152,7 +152,9 @@ function NotificationsPage() {
     setPreferences((old) => ({ ...old, browser_enabled: permission === "granted" }));
     if (permission === "granted") {
       new Notification("TIMINIT", { body: "تم تفعيل إشعارات هذا المتصفح", icon: "/timinit.svg" });
-      toast.success("تم تفعيل إشعارات المتصفح");
+      toast.success(
+        "تم منح إذن المتصفح على هذا الجهاز. الإرسال في الخلفية عند إغلاق الصفحة يحتاج إعداد Push مستقل لم يُفعّل بعد.",
+      );
     }
   }
   const tabs = [

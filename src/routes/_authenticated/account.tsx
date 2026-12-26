@@ -13,16 +13,19 @@ import {
   LogOut,
   MapPin,
   ShieldCheck,
+  ListOrdered,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
+import { friendlyAuthError, validatePasswordStrength } from "@/lib/auth-errors";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/EmptyState";
+import { SecurityCard } from "@/components/SecurityCard";
 
 export const Route = createFileRoute("/_authenticated/account")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -52,6 +55,13 @@ function AccountPage() {
     fullName: data.profile.full_name ?? "",
     city: data.profile.city ?? "",
     preferredLanguage: data.profile.preferred_language ?? "ar",
+  });
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [savingPassword, setSavingPassword] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    current: "",
+    next: "",
+    confirm: "",
   });
   const isPlatformAdmin = data.roles.some(
     (item) => item.role === "platform_admin" || item.role === "super_admin",
@@ -103,6 +113,45 @@ function AccountPage() {
       toast.error("تعذر تسجيل الخروج. تحقق من الاتصال وحاول مرة أخرى.");
     }
   }
+  async function changePassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const problem = validatePasswordStrength(passwordForm.next);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    if (passwordForm.next !== passwordForm.confirm) {
+      toast.error("كلمتا المرور الجديدتان غير متطابقتين");
+      return;
+    }
+    if (passwordForm.next === passwordForm.current) {
+      toast.error("كلمة المرور الجديدة مطابقة للحالية. اختر كلمة مرور مختلفة.");
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      // Re-verify the current password before changing it, so a stolen open
+      // session alone cannot silently take over the account password.
+      const { data: userData } = await supabase.auth.getUser();
+      const email = userData.user?.email;
+      if (!email) throw new Error("session_not_found");
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email,
+        password: passwordForm.current,
+      });
+      if (verifyError) throw verifyError;
+      const { error } = await supabase.auth.updateUser({ password: passwordForm.next });
+      if (error) throw error;
+      setPasswordForm({ current: "", next: "", confirm: "" });
+      setChangingPassword(false);
+      toast.success("تم تغيير كلمة المرور بنجاح");
+    } catch (error) {
+      console.error("[TIMINIT password change]", error);
+      toast.error(friendlyAuthError(error));
+    } finally {
+      setSavingPassword(false);
+    }
+  }
   async function copyReferral() {
     const referralUrl = `${window.location.origin}/auth?ref=${encodeURIComponent(data.profile.referral_code)}`;
     try {
@@ -145,12 +194,84 @@ function AccountPage() {
           <Button variant="outline" onClick={() => setEditingProfile((value) => !value)}>
             {editingProfile ? "إغلاق التعديل" : "تعديل الملف الشخصي"}
           </Button>
+          <Button variant="outline" onClick={() => setChangingPassword((value) => !value)}>
+            {changingPassword ? "إغلاق تغيير كلمة المرور" : "تغيير كلمة المرور"}
+          </Button>
           <Button variant="outline" onClick={logout}>
             <LogOut />
             تسجيل الخروج
           </Button>
         </div>
       </div>
+      {changingPassword && (
+        <form
+          onSubmit={changePassword}
+          className="surface-card mt-6 grid gap-4 rounded-2xl p-5 sm:grid-cols-2"
+        >
+          <div>
+            <Label htmlFor="current-password">كلمة المرور الحالية</Label>
+            <Input
+              id="current-password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={passwordForm.current}
+              onChange={(event) =>
+                setPasswordForm((current) => ({ ...current, current: event.target.value }))
+              }
+              className="mt-2"
+            />
+          </div>
+          <div>
+            <Label htmlFor="next-password">كلمة المرور الجديدة</Label>
+            <Input
+              id="next-password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={passwordForm.next}
+              onChange={(event) =>
+                setPasswordForm((current) => ({ ...current, next: event.target.value }))
+              }
+              className="mt-2"
+              placeholder="8 أحرف على الأقل مع حرف ورقم"
+            />
+          </div>
+          <div>
+            <Label htmlFor="confirm-next-password">تأكيد كلمة المرور الجديدة</Label>
+            <Input
+              id="confirm-next-password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={passwordForm.confirm}
+              onChange={(event) =>
+                setPasswordForm((current) => ({ ...current, confirm: event.target.value }))
+              }
+              className="mt-2"
+            />
+          </div>
+          <div className="flex items-end gap-2">
+            <Button type="submit" disabled={savingPassword}>
+              {savingPassword ? "جارٍ الحفظ..." : "حفظ كلمة المرور الجديدة"}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setChangingPassword(false)}
+              disabled={savingPassword}
+            >
+              إلغاء
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            نعيد التحقق من كلمة المرور الحالية قبل الحفظ. إذا نسيت كلمة المرور الحالية، استخدم «نسيت
+            كلمة المرور؟» في صفحة تسجيل الدخول.
+          </p>
+        </form>
+      )}
       {editingProfile && (
         <form
           onSubmit={saveProfile}
@@ -220,6 +341,9 @@ function AccountPage() {
           </p>
         </form>
       )}
+      <div className="mt-6">
+        <SecurityCard />
+      </div>
       <div className="mt-7 grid gap-4 sm:grid-cols-3">
         <Link to="/rewards" className="rounded-2xl bg-primary p-5 text-primary-foreground">
           <div className="flex items-center justify-between">
@@ -260,6 +384,12 @@ function AccountPage() {
           className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
         >
           <Bell className="text-primary" /> الإشعارات والتذكيرات
+        </Link>
+        <Link
+          to="/queues"
+          className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+        >
+          <ListOrdered className="text-primary" /> الطوابير الرقمية
         </Link>
         <Link
           to="/support"

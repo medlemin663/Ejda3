@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T16:35:27.535Z",
-  "commit": "006e54d9704359daf22eb6980ce24b9b94756d45",
+  "generatedAt": "2026-12-26T20:11:38.553Z",
+  "commit": "cfe834cf4d1b751fa8c7304ede4388db912564b1",
   "repository": "tanstack_start_ts",
   "runtime": { "node": "24.x", "npm": ">=10.0.0" },
   "stack": {
@@ -13,16 +13,16 @@
     "packageManager": "Bun lockfile"
   },
   "counts": {
-    "routes": 22,
-    "libraries": 20,
-    "components": 53,
-    "tests": 11,
-    "migrations": 42,
+    "routes": 25,
+    "libraries": 30,
+    "components": 55,
+    "tests": 16,
+    "migrations": 46,
     "scripts": 4,
     "workflows": 9,
-    "exportedSymbols": 74,
-    "markdownFiles": 29,
-    "localLinks": 21,
+    "exportedSymbols": 101,
+    "markdownFiles": 33,
+    "localLinks": 24,
     "brokenLocalLinks": 0
   },
   "routes": [
@@ -76,6 +76,13 @@
       "form": false
     },
     {
+      "file": "src/routes/_authenticated/queues.tsx",
+      "route": "/queues",
+      "loader": true,
+      "serverFunction": false,
+      "form": false
+    },
+    {
       "file": "src/routes/_authenticated/referrals.tsx",
       "route": "/referrals",
       "loader": true,
@@ -92,6 +99,13 @@
     {
       "file": "src/routes/_authenticated/route.tsx",
       "route": "/",
+      "loader": true,
+      "serverFunction": false,
+      "form": false
+    },
+    {
+      "file": "src/routes/_authenticated/security-center.tsx",
+      "route": "/security-center",
       "loader": true,
       "serverFunction": false,
       "form": false
@@ -146,6 +160,13 @@
       "form": true
     },
     {
+      "file": "src/routes/mfa-challenge.tsx",
+      "route": "/mfa-challenge",
+      "loader": false,
+      "serverFunction": false,
+      "form": true
+    },
+    {
       "file": "src/routes/rental.tsx",
       "route": "/rental",
       "loader": true,
@@ -184,18 +205,28 @@
   "libraries": [
     "src/lib/account.functions.ts",
     "src/lib/admin.functions.ts",
+    "src/lib/auth-errors.test.ts",
+    "src/lib/auth-errors.ts",
     "src/lib/catalog.functions.ts",
     "src/lib/commission.ts",
     "src/lib/error-capture.ts",
     "src/lib/error-page.ts",
     "src/lib/format.ts",
+    "src/lib/listing-media.ts",
     "src/lib/merchant-analytics.functions.ts",
+    "src/lib/mfa.test.ts",
+    "src/lib/mfa.ts",
     "src/lib/module-contracts.ts",
     "src/lib/notifications.functions.ts",
     "src/lib/points.functions.ts",
     "src/lib/points.server.ts",
     "src/lib/queries.ts",
     "src/lib/safe-release-utils.test.ts",
+    "src/lib/security-center.test.ts",
+    "src/lib/security-center.ts",
+    "src/lib/security-findings.test.ts",
+    "src/lib/security-headers.test.ts",
+    "src/lib/security-headers.ts",
     "src/lib/support.functions.ts",
     "src/lib/utils.ts",
     "src/lib/whatsapp.test.ts",
@@ -206,10 +237,12 @@
   "components": [
     "src/components/AppShell.tsx",
     "src/components/EmptyState.tsx",
+    "src/components/FavoriteButton.tsx",
     "src/components/Logo.tsx",
     "src/components/MediaImage.tsx",
     "src/components/MerchantAnalytics.tsx",
     "src/components/PageHeader.tsx",
+    "src/components/SecurityCard.tsx",
     "src/components/StudioOverview.tsx",
     "src/components/ui/accordion.tsx",
     "src/components/ui/alert-dialog.tsx",
@@ -259,7 +292,12 @@
     "src/components/ui/tooltip.tsx"
   ],
   "tests": [
+    "src/lib/auth-errors.test.ts",
+    "src/lib/mfa.test.ts",
     "src/lib/safe-release-utils.test.ts",
+    "src/lib/security-center.test.ts",
+    "src/lib/security-findings.test.ts",
+    "src/lib/security-headers.test.ts",
     "src/lib/whatsapp.test.ts",
     "src/lib/worker-version.test.ts",
     "src/test/app-routing.test.tsx",
@@ -272,36 +310,26 @@
     "src/test/routing-coverage.test.tsx"
   ],
   "moduleTestMap": [
+    { "module": "src/lib/account.functions.ts", "testFiles": [], "likelyTestReference": false },
+    { "module": "src/lib/admin.functions.ts", "testFiles": [], "likelyTestReference": false },
     {
-      "module": "src/lib/account.functions.ts",
-      "testFiles": [],
-      "likelyTestReference": false
+      "module": "src/lib/auth-errors.test.ts",
+      "testFiles": ["src/lib/auth-errors.test.ts"],
+      "likelyTestReference": true
     },
     {
-      "module": "src/lib/admin.functions.ts",
-      "testFiles": [],
-      "likelyTestReference": false
+      "module": "src/lib/auth-errors.ts",
+      "testFiles": ["src/lib/auth-errors.test.ts"],
+      "likelyTestReference": true
     },
-    {
-      "module": "src/lib/catalog.functions.ts",
-      "testFiles": [],
-      "likelyTestReference": false
-    },
+    { "module": "src/lib/catalog.functions.ts", "testFiles": [], "likelyTestReference": false },
     {
       "module": "src/lib/commission.ts",
       "testFiles": ["src/test/commission.test.ts"],
       "likelyTestReference": true
     },
-    {
-      "module": "src/lib/error-capture.ts",
-      "testFiles": [],
-      "likelyTestReference": false
-    },
-    {
-      "module": "src/lib/error-page.ts",
-      "testFiles": [],
-      "likelyTestReference": false
-    },
+    { "module": "src/lib/error-capture.ts", "testFiles": [], "likelyTestReference": false },
+    { "module": "src/lib/error-page.ts", "testFiles": [], "likelyTestReference": false },
     {
       "module": "src/lib/format.ts",
       "testFiles": [
@@ -311,10 +339,21 @@
       ],
       "likelyTestReference": true
     },
+    { "module": "src/lib/listing-media.ts", "testFiles": [], "likelyTestReference": false },
     {
       "module": "src/lib/merchant-analytics.functions.ts",
       "testFiles": [],
       "likelyTestReference": false
+    },
+    {
+      "module": "src/lib/mfa.test.ts",
+      "testFiles": ["src/lib/mfa.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/mfa.ts",
+      "testFiles": ["src/lib/mfa.test.ts", "src/test/auth-ui.test.tsx"],
+      "likelyTestReference": true
     },
     {
       "module": "src/lib/module-contracts.ts",
@@ -326,31 +365,40 @@
       "testFiles": [],
       "likelyTestReference": false
     },
-    {
-      "module": "src/lib/points.functions.ts",
-      "testFiles": [],
-      "likelyTestReference": false
-    },
-    {
-      "module": "src/lib/points.server.ts",
-      "testFiles": [],
-      "likelyTestReference": false
-    },
-    {
-      "module": "src/lib/queries.ts",
-      "testFiles": [],
-      "likelyTestReference": false
-    },
+    { "module": "src/lib/points.functions.ts", "testFiles": [], "likelyTestReference": false },
+    { "module": "src/lib/points.server.ts", "testFiles": [], "likelyTestReference": false },
+    { "module": "src/lib/queries.ts", "testFiles": [], "likelyTestReference": false },
     {
       "module": "src/lib/safe-release-utils.test.ts",
       "testFiles": ["src/lib/safe-release-utils.test.ts"],
       "likelyTestReference": true
     },
     {
-      "module": "src/lib/support.functions.ts",
-      "testFiles": [],
-      "likelyTestReference": false
+      "module": "src/lib/security-center.test.ts",
+      "testFiles": ["src/lib/security-center.test.ts"],
+      "likelyTestReference": true
     },
+    {
+      "module": "src/lib/security-center.ts",
+      "testFiles": ["src/lib/security-center.test.ts", "src/test/routing-coverage.test.tsx"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/security-findings.test.ts",
+      "testFiles": ["src/lib/security-findings.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/security-headers.test.ts",
+      "testFiles": ["src/lib/security-headers.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/security-headers.ts",
+      "testFiles": ["src/lib/security-headers.test.ts"],
+      "likelyTestReference": true
+    },
+    { "module": "src/lib/support.functions.ts", "testFiles": [], "likelyTestReference": false },
     {
       "module": "src/lib/utils.ts",
       "testFiles": ["src/lib/safe-release-utils.test.ts"],
@@ -363,7 +411,7 @@
     },
     {
       "module": "src/lib/whatsapp.ts",
-      "testFiles": ["src/lib/whatsapp.test.ts"],
+      "testFiles": ["src/lib/auth-errors.test.ts", "src/lib/whatsapp.test.ts"],
       "likelyTestReference": true
     },
     {
@@ -382,15 +430,14 @@
     { "file": "src/routes/_authenticated/account.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/admin.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/brokerage.tsx", "name": "Route" },
-    {
-      "file": "src/routes/_authenticated/moderation-support.tsx",
-      "name": "Route"
-    },
+    { "file": "src/routes/_authenticated/moderation-support.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/notifications.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/operations.tsx", "name": "Route" },
+    { "file": "src/routes/_authenticated/queues.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/referrals.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/rewards.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/route.tsx", "name": "Route" },
+    { "file": "src/routes/_authenticated/security-center.tsx", "name": "Route" },
     { "file": "src/routes/_authenticated/studio.tsx", "name": "Route" },
     { "file": "src/routes/auth.tsx", "name": "Route" },
     { "file": "src/routes/discover.tsx", "name": "Route" },
@@ -398,6 +445,7 @@
     { "file": "src/routes/index.tsx", "name": "Route" },
     { "file": "src/routes/legal.tsx", "name": "Route" },
     { "file": "src/routes/market.tsx", "name": "Route" },
+    { "file": "src/routes/mfa-challenge.tsx", "name": "Route" },
     { "file": "src/routes/rental.tsx", "name": "Route" },
     { "file": "src/routes/reset-password.tsx", "name": "Route" },
     { "file": "src/routes/services.tsx", "name": "Route" },
@@ -405,6 +453,12 @@
     { "file": "src/routes/transport.tsx", "name": "Route" },
     { "file": "src/lib/account.functions.ts", "name": "getAccountData" },
     { "file": "src/lib/admin.functions.ts", "name": "getAdminDashboard" },
+    { "file": "src/lib/admin.functions.ts", "name": "getSecurityCenterAccess" },
+    { "file": "src/lib/admin.functions.ts", "name": "getSecurityCenterLiveStatus" },
+    { "file": "src/lib/auth-errors.ts", "name": "normalizeMauritanianPhone" },
+    { "file": "src/lib/auth-errors.ts", "name": "isValidMauritanianPhone" },
+    { "file": "src/lib/auth-errors.ts", "name": "validatePasswordStrength" },
+    { "file": "src/lib/auth-errors.ts", "name": "friendlyAuthError" },
     { "file": "src/lib/catalog.functions.ts", "name": "getCatalog" },
     { "file": "src/lib/commission.ts", "name": "calculateCommission" },
     { "file": "src/lib/error-capture.ts", "name": "describeError" },
@@ -417,34 +471,28 @@
     { "file": "src/lib/format.ts", "name": "getOperationLabel" },
     { "file": "src/lib/format.ts", "name": "getStatusLabel" },
     { "file": "src/lib/format.ts", "name": "toIso" },
-    {
-      "file": "src/lib/merchant-analytics.functions.ts",
-      "name": "getMerchantAnalytics"
-    },
+    { "file": "src/lib/listing-media.ts", "name": "LISTING_MEDIA_BUCKET" },
+    { "file": "src/lib/listing-media.ts", "name": "MAX_LISTING_MEDIA_FILES" },
+    { "file": "src/lib/listing-media.ts", "name": "MAX_LISTING_MEDIA_BYTES" },
+    { "file": "src/lib/listing-media.ts", "name": "validateListingMediaFiles" },
+    { "file": "src/lib/listing-media.ts", "name": "uploadListingMedia" },
+    { "file": "src/lib/listing-media.ts", "name": "createListingMediaSignedUrl" },
+    { "file": "src/lib/merchant-analytics.functions.ts", "name": "getMerchantAnalytics" },
+    { "file": "src/lib/mfa.ts", "name": "isAal2" },
+    { "file": "src/lib/mfa.ts", "name": "hasVerifiedFactor" },
+    { "file": "src/lib/mfa.ts", "name": "verifiedTotpFactor" },
+    { "file": "src/lib/mfa.ts", "name": "normalizeTotpCode" },
+    { "file": "src/lib/mfa.ts", "name": "isValidTotpCode" },
+    { "file": "src/lib/mfa.ts", "name": "friendlyMfaError" },
     { "file": "src/lib/module-contracts.ts", "name": "MODULE_CONTRACTS" },
     { "file": "src/lib/module-contracts.ts", "name": "isCompatibleVersion" },
-    {
-      "file": "src/lib/module-contracts.ts",
-      "name": "validateModuleContracts"
-    },
+    { "file": "src/lib/module-contracts.ts", "name": "validateModuleContracts" },
     { "file": "src/lib/module-contracts.ts", "name": "assertModuleContracts" },
-    {
-      "file": "src/lib/notifications.functions.ts",
-      "name": "getNotificationCenter"
-    },
-    {
-      "file": "src/lib/notifications.functions.ts",
-      "name": "notificationAction"
-    },
-    {
-      "file": "src/lib/notifications.functions.ts",
-      "name": "saveNotificationPreferences"
-    },
+    { "file": "src/lib/notifications.functions.ts", "name": "getNotificationCenter" },
+    { "file": "src/lib/notifications.functions.ts", "name": "notificationAction" },
+    { "file": "src/lib/notifications.functions.ts", "name": "saveNotificationPreferences" },
     { "file": "src/lib/notifications.functions.ts", "name": "createReminder" },
-    {
-      "file": "src/lib/notifications.functions.ts",
-      "name": "setReminderStatus"
-    },
+    { "file": "src/lib/notifications.functions.ts", "name": "setReminderStatus" },
     { "file": "src/lib/points.functions.ts", "name": "getPointsData" },
     { "file": "src/lib/points.functions.ts", "name": "previewPointRecipient" },
     { "file": "src/lib/points.functions.ts", "name": "transferPoints" },
@@ -457,33 +505,27 @@
     { "file": "src/lib/queries.ts", "name": "pointsQuery" },
     { "file": "src/lib/queries.ts", "name": "notificationCenterQuery" },
     { "file": "src/lib/queries.ts", "name": "supportTicketsQuery" },
+    { "file": "src/lib/security-center.ts", "name": "auditAreas" },
+    { "file": "src/lib/security-center.ts", "name": "auditStatusLabels" },
+    { "file": "src/lib/security-headers.ts", "name": "SECURITY_HEADERS" },
+    { "file": "src/lib/security-headers.ts", "name": "withSecurityHeaders" },
     { "file": "src/lib/support.functions.ts", "name": "getSupportTickets" },
     { "file": "src/lib/support.functions.ts", "name": "createSupportTicket" },
-    {
-      "file": "src/lib/support.functions.ts",
-      "name": "getSupportModerationInbox"
-    },
-    {
-      "file": "src/lib/support.functions.ts",
-      "name": "respondToSupportTicket"
-    },
+    { "file": "src/lib/support.functions.ts", "name": "getSupportModerationInbox" },
+    { "file": "src/lib/support.functions.ts", "name": "respondToSupportTicket" },
     { "file": "src/lib/utils.ts", "name": "cn" },
-    {
-      "file": "src/lib/whatsapp.ts",
-      "name": "normalizeMauritaniaWhatsAppNumber"
-    },
+    { "file": "src/lib/whatsapp.ts", "name": "normalizeMauritaniaWhatsAppNumber" },
     { "file": "src/lib/whatsapp.ts", "name": "buildWhatsAppUrl" },
     { "file": "src/lib/worker-version.ts", "name": "getWorkerVersionId" },
     { "file": "src/lib/worker-version.ts", "name": "withWorkerVersionHeader" },
     { "file": "src/components/AppShell.tsx", "name": "AppShell" },
     { "file": "src/components/EmptyState.tsx", "name": "EmptyState" },
+    { "file": "src/components/FavoriteButton.tsx", "name": "FavoriteButton" },
     { "file": "src/components/Logo.tsx", "name": "Logo" },
     { "file": "src/components/MediaImage.tsx", "name": "MediaImage" },
-    {
-      "file": "src/components/MerchantAnalytics.tsx",
-      "name": "MerchantAnalytics"
-    },
+    { "file": "src/components/MerchantAnalytics.tsx", "name": "MerchantAnalytics" },
     { "file": "src/components/PageHeader.tsx", "name": "PageHeader" },
+    { "file": "src/components/SecurityCard.tsx", "name": "SecurityCard" },
     { "file": "src/components/StudioOverview.tsx", "name": "StudioOverview" }
   ],
   "migrations": [
@@ -688,6 +730,26 @@
       "timestamp": "20261224110214"
     },
     {
+      "file": "supabase/migrations/20261224153356_harden_rpc_permissions_and_index_foreign_keys.sql",
+      "history": "supabase",
+      "timestamp": "20261224153356"
+    },
+    {
+      "file": "supabase/migrations/20261224153854_harden_security_definer_search_paths.sql",
+      "history": "supabase",
+      "timestamp": "20261224153854"
+    },
+    {
+      "file": "supabase/migrations/20261224154151_fix_public_promotions_rls_access.sql",
+      "history": "supabase",
+      "timestamp": "20261224154151"
+    },
+    {
+      "file": "supabase/migrations/20261224154225_split_public_offer_rls_by_role.sql",
+      "history": "supabase",
+      "timestamp": "20261224154225"
+    },
+    {
       "file": "supabase/migrations/20261225110000_independent_business_referrals.sql",
       "history": "supabase",
       "timestamp": "20261225110000"
@@ -815,6 +877,7 @@
       "validate_trip_assets_before_write"
     ],
     "policies": [
+      "Anonymous",
       "Appointment",
       "Authenticated",
       "Broker",
@@ -845,12 +908,23 @@
       "appointments_service_idx",
       "brokerage_agreements_broker_idx",
       "brokerage_agreements_listing_idx",
+      "brokerage_agreements_owner_id_fk_idx",
+      "brokerage_agreements_proposed_by_fk_idx",
+      "brokerage_events_actor_id_fk_idx",
+      "brokerage_events_agreement_id_fk_idx",
       "brokerage_events_listing_idx",
+      "brokerage_listings_business_id_fk_idx",
       "brokerage_listings_open_idx",
       "brokerage_listings_owner_idx",
       "brokerage_one_active_agreement_per_broker_listing",
       "brokerage_promotions_active_idx",
+      "brokerage_promotions_public_offer_id_fk_idx",
+      "brokerage_promotions_requested_by_fk_idx",
+      "brokerage_promotions_reviewed_by_fk_idx",
+      "brokerage_public_offers_broker_id_fk_idx",
       "brokerage_public_offers_discovery_idx",
+      "brokerage_public_offers_listing_id_fk_idx",
+      "brokerage_public_offers_owner_id_fk_idx",
       "business_members_business_idx",
       "business_members_user_business_idx",
       "business_referrals_qualified_operation_key",
@@ -859,6 +933,7 @@
       "businesses_referral_code_key",
       "businesses_referred_by_business_id_idx",
       "businesses_referred_by_idx",
+      "cash_refunds_refunded_by_fk_idx",
       "deal_commissions_operation_idx",
       "drivers_company_idx",
       "drivers_user_idx",
@@ -973,7 +1048,7 @@
     ],
     "rlsForced": [],
     "grants": 267,
-    "revokes": 79,
+    "revokes": 86,
     "securityDefiner": [
       "advance_queue",
       "assert_ledger_transaction_balanced",
@@ -1024,10 +1099,7 @@
     { "name": "build", "command": "vite build" },
     { "name": "build:dev", "command": "vite build --mode development" },
     { "name": "preview", "command": "vite preview" },
-    {
-      "name": "typecheck",
-      "command": "node ./node_modules/typescript-7/bin/tsc --noEmit"
-    },
+    { "name": "typecheck", "command": "node ./node_modules/typescript-7/bin/tsc --noEmit" },
     { "name": "lint", "command": "eslint ." },
     { "name": "lint:fix", "command": "eslint . --fix" },
     { "name": "lint:strict", "command": "eslint . --max-warnings 0" },
@@ -1043,20 +1115,11 @@
     },
     { "name": "verify", "command": "npm run check && npm run build" },
     { "name": "deploy", "command": "bun run build && cf deploy --prebuilt" },
-    {
-      "name": "release:status",
-      "command": "node scripts/safe-release.mjs status"
-    },
-    {
-      "name": "release:safe",
-      "command": "node scripts/safe-release.mjs release"
-    },
+    { "name": "release:status", "command": "node scripts/safe-release.mjs status" },
+    { "name": "release:safe", "command": "node scripts/safe-release.mjs release" },
     { "name": "rollback", "command": "node scripts/safe-release.mjs rollback" },
     { "name": "docs:audit", "command": "node scripts/docs-audit.mjs" },
-    {
-      "name": "docs:audit:check",
-      "command": "node scripts/docs-audit.mjs --check"
-    },
+    { "name": "docs:audit:check", "command": "node scripts/docs-audit.mjs --check" },
     { "name": "test:coverage", "command": "vitest run --coverage" },
     { "name": "typecheck:compat", "command": "tsc --noEmit" }
   ],
