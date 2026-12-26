@@ -66,7 +66,14 @@ function AdminPage() {
           <ShieldCheck className="text-primary" />
           <p className="text-sm font-bold text-primary">TIMINIT CONTROL</p>
         </div>
-        <Button
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <a href="/security-center">
+              <ShieldCheck className="size-4" />
+              مركز الأمان والجودة
+            </a>
+          </Button>
+          <Button
           type="button"
           variant="outline"
           disabled={isFetching}
@@ -74,7 +81,8 @@ function AdminPage() {
         >
           <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
           تحديث المؤشرات
-        </Button>
+          </Button>
+        </div>
       </div>
       <h1 className="mt-2 text-3xl font-extrabold">نظرة التشغيل</h1>
       <p className="mt-2 text-sm text-muted-foreground">

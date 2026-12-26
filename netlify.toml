@@ -2,5 +2,8 @@
   BUN_VERSION = "1.5.0"
 
 [build]
+  # Keep Netlify configuration ready, but pause all automatic builds/deploys
+  # until billing is funded and deployment is explicitly re-enabled.
+  ignore = "exit 0"
   command = "bun run build"
   publish = "dist/client"
