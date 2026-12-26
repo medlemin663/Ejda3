@@ -158,6 +158,7 @@ function AuthPage() {
           const { error } = await supabase.auth.signInWithOtp({
             phone,
             options: {
+              shouldCreateUser: false,
               channel: phoneChannel,
               data: { full_name: form.fullName, city: form.city, terms_accepted: form.terms },
             },
@@ -417,7 +418,7 @@ function AuthPage() {
                   dir="ltr"
                   type={showPassword ? "text" : "password"}
                   required
-                  minLength={8}
+                  minLength={mode === "signup" ? 8 : undefined}
                   value={form.password}
                   onChange={(e) => update("password", e.target.value)}
                   className="h-11 pl-11 text-left"
