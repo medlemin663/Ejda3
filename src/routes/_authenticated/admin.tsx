@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Building2,
@@ -66,7 +66,14 @@ function AdminPage() {
           <ShieldCheck className="text-primary" />
           <p className="text-sm font-bold text-primary">TIMINIT CONTROL</p>
         </div>
-        <Button
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link to="/security-center">
+              <ShieldCheck className="size-4" />
+              مركز الأمان والجودة
+            </Link>
+          </Button>
+          <Button
           type="button"
           variant="outline"
           disabled={isFetching}
@@ -74,7 +81,8 @@ function AdminPage() {
         >
           <RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} />
           تحديث المؤشرات
-        </Button>
+          </Button>
+        </div>
       </div>
       <h1 className="mt-2 text-3xl font-extrabold">نظرة التشغيل</h1>
       <p className="mt-2 text-sm text-muted-foreground">
