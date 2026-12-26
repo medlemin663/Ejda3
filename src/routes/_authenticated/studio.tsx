@@ -1171,7 +1171,7 @@ function StudioPage() {
                             </div>
                           </article>
                         );
-                      })}}
+                      })}
                     </div>
                   )}
                 </section>
