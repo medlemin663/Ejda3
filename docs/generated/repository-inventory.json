@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T16:35:27.535Z",
-  "commit": "006e54d9704359daf22eb6980ce24b9b94756d45",
+  "generatedAt": "2026-12-26T03:36:39.071Z",
+  "commit": "375e259bc18a2a5ce936cb68b7e83881806736fc",
   "repository": "tanstack_start_ts",
   "runtime": { "node": "24.x", "npm": ">=10.0.0" },
   "stack": {
@@ -14,13 +14,13 @@
   },
   "counts": {
     "routes": 22,
-    "libraries": 20,
+    "libraries": 22,
     "components": 53,
-    "tests": 11,
+    "tests": 12,
     "migrations": 42,
     "scripts": 4,
     "workflows": 9,
-    "exportedSymbols": 74,
+    "exportedSymbols": 78,
     "markdownFiles": 29,
     "localLinks": 21,
     "brokenLocalLinks": 0
@@ -184,6 +184,8 @@
   "libraries": [
     "src/lib/account.functions.ts",
     "src/lib/admin.functions.ts",
+    "src/lib/auth-errors.test.ts",
+    "src/lib/auth-errors.ts",
     "src/lib/catalog.functions.ts",
     "src/lib/commission.ts",
     "src/lib/error-capture.ts",
@@ -259,6 +261,7 @@
     "src/components/ui/tooltip.tsx"
   ],
   "tests": [
+    "src/lib/auth-errors.test.ts",
     "src/lib/safe-release-utils.test.ts",
     "src/lib/whatsapp.test.ts",
     "src/lib/worker-version.test.ts",
@@ -281,6 +284,16 @@
       "module": "src/lib/admin.functions.ts",
       "testFiles": [],
       "likelyTestReference": false
+    },
+    {
+      "module": "src/lib/auth-errors.test.ts",
+      "testFiles": ["src/lib/auth-errors.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/auth-errors.ts",
+      "testFiles": ["src/lib/auth-errors.test.ts"],
+      "likelyTestReference": true
     },
     {
       "module": "src/lib/catalog.functions.ts",
@@ -363,7 +376,7 @@
     },
     {
       "module": "src/lib/whatsapp.ts",
-      "testFiles": ["src/lib/whatsapp.test.ts"],
+      "testFiles": ["src/lib/auth-errors.test.ts", "src/lib/whatsapp.test.ts"],
       "likelyTestReference": true
     },
     {
@@ -405,6 +418,10 @@
     { "file": "src/routes/transport.tsx", "name": "Route" },
     { "file": "src/lib/account.functions.ts", "name": "getAccountData" },
     { "file": "src/lib/admin.functions.ts", "name": "getAdminDashboard" },
+    { "file": "src/lib/auth-errors.ts", "name": "normalizeMauritanianPhone" },
+    { "file": "src/lib/auth-errors.ts", "name": "isValidMauritanianPhone" },
+    { "file": "src/lib/auth-errors.ts", "name": "validatePasswordStrength" },
+    { "file": "src/lib/auth-errors.ts", "name": "friendlyAuthError" },
     { "file": "src/lib/catalog.functions.ts", "name": "getCatalog" },
     { "file": "src/lib/commission.ts", "name": "calculateCommission" },
     { "file": "src/lib/error-capture.ts", "name": "describeError" },

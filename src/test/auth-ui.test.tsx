@@ -30,7 +30,38 @@ describe("auth page surface", () => {
   it("keeps password fields in the reset-password route", async () => {
     const fs = await import("node:fs");
     const source = fs.readFileSync("src/routes/reset-password.tsx", "utf8");
-    expect(source).toContain('type="password"');
+    expect(source).toContain(': "password"');
+    expect(source).toContain("new-password");
+    expect(source).toContain("confirm-password");
+  });
+
+  it("supports PKCE recovery codes and disables the form until ready", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/reset-password.tsx", "utf8");
+    expect(source).toContain("exchangeCodeForSession");
+    expect(source).toContain("PASSWORD_RECOVERY");
+    expect(source).toContain("updateUser");
+    expect(source).toContain('status === "ready"');
+    expect(source).toContain('status === "invalid"');
+    expect(source).not.toContain("disabled={!ready");
+  });
+
+  it("keeps the shared Arabic auth error mapping in the login route", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/auth.tsx", "utf8");
+    expect(source).toContain("friendlyAuthError");
+    expect(source).toContain("normalizeMauritanianPhone");
+    expect(source).toContain("validatePasswordStrength");
+    expect(source).not.toContain("phone_provider_disabled");
+  });
+
+  it("keeps an authenticated password-change form in the account route", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/_authenticated/account.tsx", "utf8");
+    expect(source).toContain("changePassword");
+    expect(source).toContain("signInWithPassword");
+    expect(source).toContain("updateUser({ password:");
+    expect(source).toContain("كلمة المرور الحالية");
   });
 });
 
