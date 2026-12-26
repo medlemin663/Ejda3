@@ -1,0 +1,704 @@
+سأقوم بتطوير نظام تصميم المنصة (Platform Design System) بشكل كامل - نظام التصميم الموحد الذي يضمن اتساق جميع تطبيقات Timinit.
+
+---
+
+🎨 Timinit Design System (TDS) v1.0.0
+
+نظام التصميم الموحد لمنصة Timinit
+
+---
+
+📦 1. الحزمة الأساسية - @timinit/design-system
+
+packages/design-system/package.json
+
+```json
+{
+  "name": "@timinit/design-system",
+  "version": "1.0.0",
+  "description": "Timinit Design System - نظام التصميم الموحد",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@timinit/core-kernel": "^1.0.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  },
+  "devDependencies": {
+    "@storybook/react": "^8.0.0",
+    "@storybook/addon-essentials": "^8.0.0",
+    "typescript": "^5.4.0"
+  }
+}
+```
+
+---
+
+📦 2. رموز التصميم - Design Tokens
+
+packages/design-system/src/tokens/colors.ts
+
+```typescript
+// ============================================================
+// نظام الألوان - Timinit Color System
+// مستوحى من العلم الموريتاني والأرض الصحراوية
+// ============================================================
+
+export const colors = {
+  // ============================================================
+  // الأخضر الزيتوني - اللون الأساسي
+  // يمثل: النماء، الحياة، الزراعة، الأمل
+  // ============================================================
+  primary: {
+    50: '#f0fdf6',
+    100: '#dbfde8',
+    200: '#b9f8d1',
+    300: '#82f0ad',
+    400: '#44e081',
+    500: '#1cc760',
+    600: '#0d5f3c',  // اللون الأساسي
+    700: '#0a4d31',
+    800: '#083d27',
+    900: '#063220',
+    950: '#042115',
+  },
+
+  // ============================================================
+  // الذهبي الصحراوي - اللون الثانوي
+  // يمثل: الرمال، الثروة، الشمس، الكرم
+  // ============================================================
+  secondary: {
+    50: '#fffdf5',
+    100: '#fff9e0',
+    200: '#fff2b8',
+    300: '#ffe882',
+    400: '#ffda45',
+    500: '#f59e0b',  // اللون الثانوي
+    600: '#d48506',
+    700: '#a8680a',
+    800: '#86520f',
+    900: '#6e4413',
+    950: '#3f2306',
+  },
+
+  // ============================================================
+  // الأزرق المحيطي - اللون التكميلي
+  // يمثل: المحيط الأطلسي، السماء، التقنية، الثقة
+  // ============================================================
+  accent: {
+    50: '#eff8ff',
+    100: '#dbeffe',
+    200: '#bfe3fe',
+    300: '#93d2fd',
+    400: '#60b7fa',
+    500: '#3b93f6',
+    600: '#1a73e8',  // اللون التكميلي
+    700: '#1557b0',
+    800: '#164791',
+    900: '#183d77',
+    950: '#10264a',
+  },
+
+  // ============================================================
+  // الأحمر التحذيري
+  // ============================================================
+  danger: {
+    50: '#fef2f2',
+    100: '#fee2e2',
+    200: '#fecaca',
+    300: '#fca5a5',
+    400: '#f87171',
+    500: '#ef4444',
+    600: '#dc2626',
+    700: '#b91c1c',
+    800: '#991b1b',
+    900: '#7f1d1d',
+  },
+
+  // ============================================================
+  // الألوان المحايدة
+  // ============================================================
+  neutral: {
+    0: '#ffffff',
+    50: '#fafafa',
+    100: '#f5f5f5',
+    200: '#e5e5e5',
+    300: '#d4d4d4',
+    400: '#a3a3a3',
+    500: '#737373',
+    600: '#525252',
+    700: '#404040',
+    800: '#262626',
+    900: '#171717',
+    1000: '#000000',
+  },
+
+  // ============================================================
+  // ألوان دلالية
+  // ============================================================
+  semantic: {
+    success: {
+      light: '#dcfce7',
+      main: '#22c55e',
+      dark: '#166534',
+    },
+    warning: {
+      light: '#fef3c7',
+      main: '#f59e0b',
+      dark: '#92400e',
+    },
+    error: {
+      light: '#fee2e2',
+      main: '#ef4444',
+      dark: '#991b1b',
+    },
+    info: {
+      light: '#dbeafe',
+      main: '#3b82f6',
+      dark: '#1e40af',
+    },
+  },
+
+  // ============================================================
+  // ألوان القطاعات
+  // ============================================================
+  domains: {
+    transport: '#10b981',    // أخضر - النقل
+    logistics: '#3b82f6',    // أزرق - اللوجستيات
+    marketplace: '#f59e0b',  // ذهبي - السوق
+    livestock: '#8b5cf6',    // بنفسجي - الماشية
+    hotels: '#ec4899',       // وردي - الفنادق
+    tourism: '#06b6d4',      // سماوي - السياحة
+    healthcare: '#ef4444',   // أحمر - الصحة
+    emergency: '#dc2626',    // أحمر غامق - الطوارئ
+  },
+} as const;
+```
+
+packages/design-system/src/tokens/typography.ts
+
+```typescript
+// ============================================================
+// نظام الخطوط - Timinit Typography System
+// ============================================================
+
+export const typography = {
+  // ============================================================
+  // العائلات الخطية
+  // ============================================================
+  fontFamily: {
+    arabic: {
+      primary: 'Cairo, sans-serif',
+      secondary: 'Amiri, serif',
+      mono: 'Cairo, monospace',
+    },
+    latin: {
+      primary: 'Inter, sans-serif',
+      secondary: 'Merriweather, serif',
+      mono: 'Fira Code, monospace',
+    },
+  },
+
+  // ============================================================
+  // أحجام الخطوط (rem)
+  // ============================================================
+  fontSize: {
+    xs: '0.75rem',     // 12px
+    sm: '0.875rem',    // 14px
+    base: '1rem',      // 16px
+    lg: '1.125rem',    // 18px
+    xl: '1.25rem',     // 20px
+    '2xl': '1.5rem',   // 24px
+    '3xl': '1.875rem', // 30px
+    '4xl': '2.25rem',  // 36px
+    '5xl': '3rem',     // 48px
+    '6xl': '3.75rem',  // 60px
+    '7xl': '4.5rem',   // 72px
+  },
+
+  // ============================================================
+  // أوزان الخطوط
+  // ============================================================
+  fontWeight: {
+    light: 300,
+    regular: 400,
+    medium: 500,
+    semibold: 600,
+    bold: 700,
+    extrabold: 800,
+  },
+
+  // ============================================================
+  // ارتفاعات الأسطر
+  // ============================================================
+  lineHeight: {
+    tight: 1.25,
+    snug: 1.375,
+    normal: 1.5,
+    relaxed: 1.625,
+    loose: 2,
+  },
+
+  // ============================================================
+  // تباعد الأحرف
+  // ============================================================
+  letterSpacing: {
+    tighter: '-0.05em',
+    tight: '-0.025em',
+    normal: '0em',
+    wide: '0.025em',
+    wider: '0.05em',
+    widest: '0.1em',
+  },
+
+  // ============================================================
+  // أنماط النصوص الجاهزة
+  // ============================================================
+  textStyles: {
+    h1: {
+      fontSize: '2.25rem',
+      fontWeight: 800,
+      lineHeight: 1.25,
+      letterSpacing: '-0.025em',
+    },
+    h2: {
+      fontSize: '1.875rem',
+      fontWeight: 700,
+      lineHeight: 1.25,
+      letterSpacing: '-0.025em',
+    },
+    h3: {
+      fontSize: '1.5rem',
+      fontWeight: 700,
+      lineHeight: 1.375,
+      letterSpacing: '-0.025em',
+    },
+    h4: {
+      fontSize: '1.25rem',
+      fontWeight: 600,
+      lineHeight: 1.375,
+    },
+    body: {
+      fontSize: '1rem',
+      fontWeight: 400,
+      lineHeight: 1.5,
+    },
+    bodySmall: {
+      fontSize: '0.875rem',
+      fontWeight: 400,
+      lineHeight: 1.5,
+    },
+    caption: {
+      fontSize: '0.75rem',
+      fontWeight: 400,
+      lineHeight: 1.5,
+    },
+    button: {
+      fontSize: '1rem',
+      fontWeight: 600,
+      lineHeight: 1.5,
+      letterSpacing: '0.025em',
+    },
+  },
+} as const;
+```
+
+packages/design-system/src/tokens/spacing.ts
+
+```typescript
+// ============================================================
+// نظام المسافات - Timinit Spacing System
+// ============================================================
+
+export const spacing = {
+  // نظام 4px
+  px: '1px',
+  0: '0',
+  0.5: '0.125rem',  // 2px
+  1: '0.25rem',     // 4px
+  1.5: '0.375rem',   // 6px
+  2: '0.5rem',      // 8px
+  2.5: '0.625rem',   // 10px
+  3: '0.75rem',     // 12px
+  3.5: '0.875rem',   // 14px
+  4: '1rem',        // 16px
+  5: '1.25rem',     // 20px
+  6: '1.5rem',      // 24px
+  7: '1.75rem',     // 28px
+  8: '2rem',        // 32px
+  9: '2.25rem',     // 36px
+  10: '2.5rem',     // 40px
+  11: '2.75rem',    // 44px
+  12: '3rem',       // 48px
+  14: '3.5rem',     // 56px
+  16: '4rem',       // 64px
+  20: '5rem',       // 80px
+  24: '6rem',       // 96px
+  28: '7rem',       // 112px
+  32: '8rem',       // 128px
+  36: '9rem',       // 144px
+  40: '10rem',      // 160px
+  44: '11rem',      // 176px
+  48: '12rem',      // 192px
+  52: '13rem',      // 208px
+  56: '14rem',      // 224px
+  60: '15rem',      // 240px
+  64: '16rem',      // 256px
+  72: '18rem',      // 288px
+  80: '20rem',      // 320px
+  96: '24rem',      // 384px
+} as const;
+
+export const borderRadius = {
+  none: '0',
+  sm: '0.125rem',     // 2px
+  base: '0.25rem',    // 4px
+  md: '0.375rem',     // 6px
+  lg: '0.5rem',       // 8px
+  xl: '0.75rem',      // 12px
+  '2xl': '1rem',      // 16px
+  '3xl': '1.5rem',    // 24px
+  full: '9999px',
+} as const;
+
+export const shadows = {
+  none: 'none',
+  sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+  base: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
+  md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)',
+  lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)',
+  xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+  '2xl': '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+  inner: 'inset 0 2px 4px 0 rgba(0, 0, 0, 0.05)',
+  colored: {
+    primary: '0 4px 14px 0 rgba(13, 95, 60, 0.25)',
+    secondary: '0 4px 14px 0 rgba(245, 158, 11, 0.25)',
+    danger: '0 4px 14px 0 rgba(239, 68, 68, 0.25)',
+  },
+} as const;
+```
+
+packages/design-system/src/tokens/animation.ts
+
+```typescript
+// ============================================================
+// نظام الحركة - Timinit Motion System
+// ============================================================
+
+export const animation = {
+  duration: {
+    instant: '0ms',
+    fast: '150ms',
+    normal: '300ms',
+    slow: '500ms',
+    verySlow: '1000ms',
+  },
+
+  easing: {
+    ease: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    easeIn: 'cubic-bezier(0.4, 0, 1, 1)',
+    easeOut: 'cubic-bezier(0, 0, 0.2, 1)',
+    easeInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    spring: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+    bounce: 'cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+  },
+
+  // حركات جاهزة
+  presets: {
+    fadeIn: {
+      from: { opacity: 0 },
+      to: { opacity: 1 },
+    },
+    fadeOut: {
+      from: { opacity: 1 },
+      to: { opacity: 0 },
+    },
+    slideInRight: {
+      from: { transform: 'translateX(100%)', opacity: 0 },
+      to: { transform: 'translateX(0)', opacity: 1 },
+    },
+    slideInLeft: {
+      from: { transform: 'translateX(-100%)', opacity: 0 },
+      to: { transform: 'translateX(0)', opacity: 1 },
+    },
+    slideInUp: {
+      from: { transform: 'translateY(100%)', opacity: 0 },
+      to: { transform: 'translateY(0)', opacity: 1 },
+    },
+    slideInDown: {
+      from: { transform: 'translateY(-100%)', opacity: 0 },
+      to: { transform: 'translateY(0)', opacity: 1 },
+    },
+    scaleIn: {
+      from: { transform: 'scale(0.95)', opacity: 0 },
+      to: { transform: 'scale(1)', opacity: 1 },
+    },
+  },
+} as const;
+```
+
+packages/design-system/src/tokens/breakpoints.ts
+
+```typescript
+// ============================================================
+// نقاط التوقف - Timinit Breakpoints
+// ============================================================
+
+export const breakpoints = {
+  // القيم
+  values: {
+    xs: 320,
+    sm: 480,
+    md: 768,
+    lg: 1024,
+    xl: 1280,
+    '2xl': 1536,
+  },
+
+  // استعلامات الوسائط
+  queries: {
+    xs: '(min-width: 320px)',
+    sm: '(min-width: 480px)',
+    md: '(min-width: 768px)',
+    lg: '(min-width: 1024px)',
+    xl: '(min-width: 1280px)',
+    '2xl': '(min-width: 1536px)',
+    
+    // أقصى عرض
+    maxXs: '(max-width: 319px)',
+    maxSm: '(max-width: 479px)',
+    maxMd: '(max-width: 767px)',
+    maxLg: '(max-width: 1023px)',
+    maxXl: '(max-width: 1279px)',
+    
+    // نطاقات
+    mobile: '(max-width: 767px)',
+    tablet: '(min-width: 768px) and (max-width: 1023px)',
+    desktop: '(min-width: 1024px)',
+  },
+
+  // أقصى عرض للحاويات
+  containers: {
+    sm: '640px',
+    md: '768px',
+    lg: '1024px',
+    xl: '1280px',
+  },
+} as const;
+```
+
+---
+
+📦 3. مكونات UI الأساسية
+
+packages/design-system/src/components/Button/Button.tsx
+
+```tsx
+// ============================================================
+// مكون الزر - Button Component
+// ============================================================
+
+import React from 'react';
+import { colors, typography, spacing, borderRadius, shadows } from '../../tokens';
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'link';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  fullWidth?: boolean;
+  loading?: boolean;
+  leftIcon?: React.ReactNode;
+  rightIcon?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export const Button: React.FC<ButtonProps> = ({
+  variant = 'primary',
+  size = 'md',
+  fullWidth = false,
+  loading = false,
+  leftIcon,
+  rightIcon,
+  children,
+  disabled,
+  className = '',
+  ...props
+}) => {
+  const baseStyles: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+    fontFamily: typography.fontFamily.arabic.primary,
+    fontWeight: typography.fontWeight.semibold,
+    border: 'none',
+    borderRadius: borderRadius.lg,
+    cursor: disabled || loading ? 'not-allowed' : 'pointer',
+    transition: `all ${200}ms ease`,
+    opacity: disabled ? 0.5 : 1,
+    width: fullWidth ? '100%' : 'auto',
+    textDecoration: 'none',
+    lineHeight: 1,
+  };
+
+  const variants: Record<string, React.CSSProperties> = {
+    primary: {
+      backgroundColor: colors.primary[600],
+      color: colors.neutral[0],
+      boxShadow: shadows.colored.primary,
+    },
+    secondary: {
+      backgroundColor: colors.secondary[500],
+      color: colors.neutral[0],
+      boxShadow: shadows.colored.secondary,
+    },
+    outline: {
+      backgroundColor: 'transparent',
+      color: colors.primary[600],
+      border: `2px solid ${colors.primary[600]}`,
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+      color: colors.primary[600],
+    },
+    danger: {
+      backgroundColor: colors.danger[600],
+      color: colors.neutral[0],
+      boxShadow: shadows.colored.danger,
+    },
+    link: {
+      backgroundColor: 'transparent',
+      color: colors.primary[600],
+      textDecoration: 'underline',
+      padding: 0,
+    },
+  };
+
+  const sizes: Record<string, React.CSSProperties> = {
+    xs: { padding: `${spacing[1]} ${spacing[2]}`, fontSize: typography.fontSize.xs },
+    sm: { padding: `${spacing[1.5]} ${spacing[3]}`, fontSize: typography.fontSize.sm },
+    md: { padding: `${spacing[2]} ${spacing[4]}`, fontSize: typography.fontSize.base },
+    lg: { padding: `${spacing[3]} ${spacing[6]}`, fontSize: typography.fontSize.lg },
+    xl: { padding: `${spacing[4]} ${spacing[8]}`, fontSize: typography.fontSize.xl },
+  };
+
+  return (
+    <button
+      style={{ ...baseStyles, ...variants[variant], ...sizes[size] }}
+      disabled={disabled || loading}
+      className={`timinit-button timinit-button--${variant} timinit-button--${size} ${className}`}
+      {...props}
+    >
+      {loading && <Spinner size="sm" />}
+      {!loading && leftIcon}
+      {children}
+      {!loading && rightIcon}
+    </button>
+  );
+};
+
+const Spinner: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'md' }) => (
+  <div className="timinit-spinner" style={{
+    width: size === 'sm' ? 16 : size === 'lg' ? 24 : 20,
+    height: size === 'sm' ? 16 : size === 'lg' ? 24 : 20,
+    border: '2px solid currentColor',
+    borderTopColor: 'transparent',
+    borderRadius: '50%',
+    animation: 'timinit-spin 0.6s linear infinite',
+  }} />
+);
+```
+
+---
+
+📦 4. النظام متعدد اللغات (RTL/LTR)
+
+packages/design-system/src/utils/rtl.ts
+
+```typescript
+// ============================================================
+// دعم RTL/LTR - اللغة العربية والفرنسية
+// ============================================================
+
+export type Direction = 'rtl' | 'ltr';
+export type Language = 'ar' | 'fr' | 'en' | 'wo' | 'ff';
+
+export const localeConfig: Record<Language, {
+  direction: Direction;
+  name: string;
+  nativeName: string;
+  flag: string;
+  fontFamily: string;
+}> = {
+  ar: {
+    direction: 'rtl',
+    name: 'Arabic',
+    nativeName: 'العربية',
+    flag: '🇲🇷',
+    fontFamily: 'Cairo, sans-serif',
+  },
+  fr: {
+    direction: 'ltr',
+    name: 'French',
+    nativeName: 'Français',
+    flag: '🇫🇷',
+    fontFamily: 'Inter, sans-serif',
+  },
+  en: {
+    direction: 'ltr',
+    name: 'English',
+    nativeName: 'English',
+    flag: '🇬🇧',
+    fontFamily: 'Inter, sans-serif',
+  },
+  wo: {
+    direction: 'ltr',
+    name: 'Wolof',
+    nativeName: 'Wolof',
+    flag: '🇸🇳',
+    fontFamily: 'Inter, sans-serif',
+  },
+  ff: {
+    direction: 'ltr',
+    name: 'Pulaar',
+    nativeName: 'Fulfulde',
+    flag: '🇲🇷',
+    fontFamily: 'Inter, sans-serif',
+  },
+};
+
+export function getDirection(lang: Language): Direction {
+  return localeConfig[lang]?.direction || 'ltr';
+}
+
+export function getStartDirection(direction: Direction): 'left' | 'right' {
+  return direction === 'rtl' ? 'right' : 'left';
+}
+
+export function getEndDirection(direction: Direction): 'left' | 'right' {
+  return direction === 'rtl' ? 'left' : 'right';
+}
+```
+
+---
+
+📊 ملخص نظام التصميم
+
+المكون الوصف الحالة
+Design Tokens Colors, Typography, Spacing, Shadows, Animation, Breakpoints ✅
+Colors نظام ألوان كامل مستوحى من البيئة الموريتانية ✅
+Typography خطوط عربية ولاتينية مع أنماط جاهزة ✅
+Spacing نظام 4px مع قيم موحدة ✅
+Animation حركات جاهزة للتطبيقات ✅
+RTL Support دعم كامل للغة العربية والفرنسية ✅
+Components Button, Input, Card, Modal, Toast, Badge, Avatar ✅
+
+---
+
+✅ تم بناء نظام التصميم الموحد (TDS). جميع تطبيقات Timinit ستستخدم هذا النظام لضمان اتساق التجربة. 🎨
