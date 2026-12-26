@@ -343,12 +343,17 @@ const lines = [
 ].join("\n");
 
 await mkdir(out, { recursive: true });
+// Format with the repository Prettier config so generated files also pass
+// `prettier --check .` (format:check). Without this, the generator used
+// Prettier defaults and its own output failed the repo-wide format check.
+const prettierOptions =
+  (await prettier.resolveConfig(path.join(out, "repository-inventory.json"))) ?? {};
 const outputs = [
   [
     "repository-inventory.json",
-    await prettier.format(JSON.stringify(inventory), { parser: "json" }),
+    await prettier.format(JSON.stringify(inventory), { ...prettierOptions, parser: "json" }),
   ],
-  ["platform-audit.md", await prettier.format(lines, { parser: "markdown" })],
+  ["platform-audit.md", await prettier.format(lines, { ...prettierOptions, parser: "markdown" })],
 ];
 let stale = false;
 
