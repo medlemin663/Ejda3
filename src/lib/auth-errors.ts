@@ -47,13 +47,27 @@ export function friendlyAuthError(error: unknown, channel: "sms" | "whatsapp" = 
   const lower = message.toLowerCase();
 
   if (
+    code === "provider_disabled" ||
+    code === "provider_not_enabled" ||
+    lower.includes("provider is not enabled") ||
+    lower.includes("provider not enabled") ||
+    lower.includes("unsupported provider")
+  ) {
+    return "تسجيل الدخول عبر Google غير مفعّل في إعدادات Supabase. فعّل مزوّد Google وأضف بيانات OAuth الخاصة به.";
+  }
+  if (
     code === "phone_provider_disabled" ||
     lower.includes("unsupported phone provider") ||
     lower.includes("phone provider")
   ) {
     return `إرسال ${channel === "whatsapp" ? "WhatsApp" : "SMS"} غير مفعّل بعد في إعدادات المصادقة. تحقّق من إعداد مزوّد الهاتف والقناة في Supabase.`;
   }
-  if (code === "same_as_current" || lower.includes("same as")) {
+  if (
+    code === "same_as_current" ||
+    code === "same_password" ||
+    lower.includes("same as") ||
+    lower.includes("same password")
+  ) {
     return "كلمة المرور الجديدة مطابقة لكلمة المرور الحالية. اختر كلمة مرور مختلفة.";
   }
   if (
