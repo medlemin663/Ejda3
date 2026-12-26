@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Clock3, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getSecurityCenterAccess } from "@/lib/admin.functions";
+import { getSecurityCenterAccess, getSecurityCenterLiveStatus } from "@/lib/admin.functions";
 import { auditAreas, auditStatusLabels, type AuditStatus } from "@/lib/security-center";
 
 const accessQuery = () => queryOptions({
@@ -28,6 +28,7 @@ const statusStyles: Record<AuditStatus, string> = {
 
 function SecurityCenterPage() {
   const { data, refetch, isFetching } = useSuspenseQuery(accessQuery());
+  const liveStatus = useQuery({ queryKey: ["security-center-live-github"], queryFn: () => getSecurityCenterLiveStatus(), enabled: data.allowed, staleTime: 60_000, refetchInterval: 60_000 });
   const [filter, setFilter] = useState<"all" | AuditStatus>("all");
   const rows = useMemo(() => auditAreas.filter((area) => filter === "all" || area.status === filter), [filter]);
   if (!data.allowed) return <div className="section-shell py-16 text-center"><ShieldAlert className="mx-auto size-10 text-destructive" /><h1 className="mt-4 text-2xl font-extrabold">صلاحية غير كافية</h1><p className="mt-2 text-muted-foreground">مركز الأمان مخصص لمسؤولي المنصة.</p></div>;
@@ -46,6 +47,17 @@ function SecurityCenterPage() {
       <div className="flex gap-2"><Button asChild variant="outline"><Link to="/admin"><ArrowRight className="size-4" /> لوحة الإدارة</Link></Button><Button type="button" variant="outline" disabled={isFetching} onClick={() => void refetch()}><RefreshCw className={`size-4 ${isFetching ? "animate-spin" : ""}`} /> تحديث الصلاحية</Button></div>
     </div>
     <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">سجل تدقيق قائم على الأدلة. الحالات أدناه هي حالة سجل التدقيق داخل المستودع، وليست فحصاً حياً للخدمات أو قاعدة الإنتاج. لا تُعرض أي نتيجة كمتحققة دون دليل اختبار مرتبط بإصدار وبيئة.</p>
+    <section className="mt-6 rounded-2xl border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="font-extrabold">حالة فحوص GitHub الحية — main</h2><p className="mt-1 text-xs text-muted-foreground">قراءة فقط من GitHub API، دون صلاحيات كتابة أو أسرار.</p></div>
+        <Button size="sm" variant="outline" disabled={liveStatus.isFetching} onClick={() => void liveStatus.refetch()}><RefreshCw className={`size-4 ${liveStatus.isFetching ? "animate-spin" : ""}`} /> تحديث الفحوص</Button>
+      </div>
+      {liveStatus.data?.allowed && liveStatus.data.available ? <>
+        <div className="mt-3 flex flex-wrap gap-3 text-sm"><span>ناجحة: <strong>{liveStatus.data.summary.passed}</strong></span><span>فاشلة: <strong>{liveStatus.data.summary.failed}</strong></span><span>قيد التنفيذ: <strong>{liveStatus.data.summary.pending}</strong></span></div>
+        <p className="mt-2 break-all text-xs text-muted-foreground">main: {liveStatus.data.sha} · آخر قراءة: {new Date(liveStatus.data.checkedAt).toLocaleString("ar")}</p>
+        <ul className="mt-3 grid gap-2 md:grid-cols-2">{liveStatus.data.checks.map((check) => <li key={check.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3 text-sm"><span>{check.name}</span><a className="shrink-0 underline" href={check.url} target="_blank" rel="noreferrer">{check.status === "completed" ? check.conclusion ?? "مكتمل" : "قيد التنفيذ"}</a></li>)}</ul>
+      </> : <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{liveStatus.data?.allowed ? liveStatus.data.reason : liveStatus.isError ? "تعذر جلب فحوص GitHub حالياً." : "جارٍ تحميل النتائج…"}</p>}
+    </section>
     <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-5">
       <Metric label="مجالات التدقيق" value={counts.all} icon={ShieldCheck} />
       <Metric label="غير مفحوص" value={counts["not-audited"]} icon={CircleHelp} />
@@ -70,7 +82,7 @@ function SecurityCenterPage() {
         <li><a className="underline underline-offset-4" href="https://github.com/medlemin663/Ejda3/blob/main/docs/self-updating-audit-ar.md" target="_blank" rel="noreferrer">التدقيق الآلي وحدوده</a></li>
         <li><a className="underline underline-offset-4" href="https://github.com/medlemin663/Ejda3/actions/workflows/docs-audit.yml" target="_blank" rel="noreferrer">تشغيلات جرد المستودع</a></li>
       </ul>
-      <p className="mt-4 text-xs leading-6 text-muted-foreground">التنبيهات الحية من GitHub Security وCloudflare وVercel وSupabase غير موصولة بعد. لن نخترع تنبيهات أو نتائج. الخطوة التالية هي إضافة موصلات قراءة فقط مع حفظ مصدر كل نتيجة وتاريخها وcommit المرتبط بها.</p>
+      <p className="mt-4 text-xs leading-6 text-muted-foreground">تم ربط حالة فحوص commit الحالي في GitHub main للقراءة فقط. تنبيهات Dependabot وCode Scanning وCloudflare وVercel وSupabase وسجلات التشغيل ليست موصولة بعد، ولا تُعرض كأنها مفحوصة.</p>
     </section>
     <p className="mt-5 text-xs text-muted-foreground">Netlify: الإعداد محفوظ وجاهز، والنشر غير مفعل حالياً حتى إضافة الرصيد والموافقة على إعادة التفعيل.</p>
   </div>;
