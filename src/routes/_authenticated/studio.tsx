@@ -1036,15 +1036,11 @@ function StudioPage() {
                   ) : (
                     <div className="space-y-3">
                       {transport.trips.map((trip) => {
-                        const route = transport.routes.find(
-                          (item) => item.id === trip.route_id,
-                        );
+                        const route = transport.routes.find((item) => item.id === trip.route_id);
                         const vehicle = transport.vehicles.find(
                           (item) => item.id === trip.vehicle_id,
                         );
-                        const driver = transport.drivers.find(
-                          (item) => item.id === trip.driver_id,
-                        );
+                        const driver = transport.drivers.find((item) => item.id === trip.driver_id);
                         const bookings = transport.bookings.filter(
                           (item) => item.trip_id === trip.id,
                         );
