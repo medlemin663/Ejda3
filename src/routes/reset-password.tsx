@@ -31,7 +31,14 @@ function ResetPasswordPage() {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setReady(true);
     });
-    if (window.location.hash.includes("type=recovery")) setReady(true);
+    // The recovery event can fire before this page mounts, so also check for a session.
+    void supabase.auth.getSession().then(({ data: current }) => {
+      if (current.session) setReady(true);
+    });
+    const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
+    if (params.get("error")) {
+      toast.error("الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.");
+    }
     return () => data.subscription.unsubscribe();
   }, []);
   async function submit(event: React.FormEvent) {
@@ -44,7 +51,13 @@ function ResetPasswordPage() {
     const { error } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(
+        error.code === "same_password"
+          ? "اختر كلمة مرور مختلفة عن السابقة"
+          : error.code === "weak_password"
+            ? "كلمة المرور ضعيفة، اختر كلمة أقوى"
+            : error.message,
+      );
       return;
     }
     toast.success("تم تحديث كلمة المرور");
