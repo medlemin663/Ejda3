@@ -1,0 +1,710 @@
+✅ تسليم ثلاثة أجزاء كاملة — مجموعة 4
+
+سأسلّم الآن ثلاثة أجزاء كاملة وفق نظام التسليم:
+
+· PART 46 — Health Dashboard UI
+· PART 47 — Business Health Dashboard
+· PART 48 — Offline Sync
+
+---
+
+📦 PART 46 — HEALTH DASHBOARD UI
+
+الملفات
+
+# الملف المسار
+430 health/page.tsx /apps/web/src/app/health/page.tsx
+431 health.types.ts /apps/web/src/types/health.types.ts
+432 health.service.ts /apps/web/src/services/health.service.ts
+433 HealthStatusCard.tsx /apps/web/src/components/health/HealthStatusCard.tsx
+
+---
+
+📄 FILE 430
+
+المسار: /apps/web/src/app/health/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api-client';
+import { HealthCheckResponse } from '@/types/health.types';
+
+export default function HealthPage() {
+  const [health, setHealth] = useState<HealthCheckResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadHealth() {
+      try {
+        const response = await apiClient.get('/health');
+        setHealth(response.data);
+      } catch {
+        toast.error('فشل تحميل حالة النظام');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadHealth();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-32" />
+        <Skeleton className="h-32" />
+      </div>
+    );
+  }
+
+  if (!health) {
+    return (
+      <div className="p-4 text-center text-muted-foreground">
+        لا توجد بيانات صحية
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <h1 className="text-2xl font-bold">حالة النظام</h1>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>الوضع العام</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-lg font-semibold">
+            {health.status === 'healthy' ? '✅ سليم' : '❌ غير سليم'}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            آخر فحص: {new Date(health.timestamp).toLocaleString('ar-MR')}
+          </p>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>قاعدة البيانات</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="font-medium">
+              {health.checks.database.status === 'ok' ? '✅ متصل' : '❌ غير متصل'}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {health.checks.database.latency}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Redis</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="font-medium">
+              {health.checks.redis.status === 'ok' ? '✅ متصل' : '❌ غير متصل'}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {health.checks.redis.latency}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 431
+
+المسار: /apps/web/src/types/health.types.ts
+
+```typescript
+export interface HealthCheckDetail {
+  status: 'ok' | 'error';
+  latency?: string;
+  error?: string;
+}
+
+export interface HealthCheckResponse {
+  status: 'healthy' | 'unhealthy';
+  timestamp: string;
+  uptime: number;
+  checks: {
+    database: HealthCheckDetail;
+    redis: HealthCheckDetail;
+    app: { status: string };
+  };
+  version: string;
+  environment: string;
+}
+```
+
+---
+
+📄 FILE 432
+
+المسار: /apps/web/src/services/health.service.ts
+
+```typescript
+import { apiClient } from '@/lib/api-client';
+import { HealthCheckResponse } from '@/types/health.types';
+
+export async function fetchHealth(): Promise<HealthCheckResponse> {
+  const response = await apiClient.get('/health');
+  return response.data;
+}
+```
+
+---
+
+📄 FILE 433
+
+المسار: /apps/web/src/components/health/HealthStatusCard.tsx
+
+```tsx
+'use client';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+
+interface HealthStatusCardProps {
+  title: string;
+  status: 'ok' | 'error';
+  latency?: string;
+}
+
+export function HealthStatusCard({
+  title,
+  status,
+  latency,
+}: HealthStatusCardProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="font-medium">
+          {status === 'ok' ? '✅ متصل' : '❌ غير متصل'}
+        </p>
+        {latency && <p className="text-sm text-muted-foreground">{latency}</p>}
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 46
+
+```
+Part: 46 — HEALTH DASHBOARD UI
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+📦 PART 47 — BUSINESS HEALTH DASHBOARD
+
+الملفات
+
+# الملف المسار
+434 business-health/page.tsx /apps/web/src/app/business-health/page.tsx
+435 business-health.types.ts /apps/web/src/types/business-health.types.ts
+436 business-health.service.ts /apps/web/src/services/business-health.service.ts
+437 MetricCard.tsx /apps/web/src/components/business/MetricCard.tsx
+438 TrendChart.tsx /apps/web/src/components/business/TrendChart.tsx
+
+---
+
+📄 FILE 434
+
+المسار: /apps/web/src/app/business-health/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { apiClient } from '@/lib/api-client';
+import { BusinessHealth } from '@/types/business-health.types';
+import { MetricCard } from '@/components/business/MetricCard';
+import { TrendChart } from '@/components/business/TrendChart';
+
+export default function BusinessHealthPage() {
+  const [data, setData] = useState<BusinessHealth | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadBusinessHealth() {
+      try {
+        const response = await apiClient.get('/business-health');
+        setData(response.data);
+      } catch {
+        toast.error('فشل تحميل مؤشرات الأعمال');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadBusinessHealth();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[...Array(3)].map((_, i) => (
+            <Skeleton key={i} className="h-32" />
+          ))}
+        </div>
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="p-4 text-center text-muted-foreground">
+        لا توجد بيانات
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-4">
+      <h1 className="text-2xl font-bold">مؤشرات الأعمال</h1>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <MetricCard title="الحجوزات اليوم" value={data.todayBookings} icon="🎫" />
+        <MetricCard title="الإيرادات اليوم" value={data.todayRevenue} icon="💰" format="currency" />
+        <MetricCard title="المستخدمون النشطون" value={data.activeUsers} icon="👥" />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>اتجاه الإيرادات (7 أيام)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TrendChart data={data.revenueTrend} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 435
+
+المسار: /apps/web/src/types/business-health.types.ts
+
+```typescript
+export interface RevenueTrendPoint {
+  date: string;
+  revenue: number;
+  bookings: number;
+}
+
+export interface BusinessHealth {
+  todayBookings: number;
+  todayRevenue: number;
+  activeUsers: number;
+  revenueTrend: RevenueTrendPoint[];
+}
+```
+
+---
+
+📄 FILE 436
+
+المسار: /apps/web/src/services/business-health.service.ts
+
+```typescript
+import { apiClient } from '@/lib/api-client';
+import { BusinessHealth } from '@/types/business-health.types';
+
+export async function fetchBusinessHealth(): Promise<BusinessHealth> {
+  const response = await apiClient.get('/business-health');
+  return response.data;
+}
+```
+
+---
+
+📄 FILE 437
+
+المسار: /apps/web/src/components/business/MetricCard.tsx
+
+```tsx
+'use client';
+
+import { Card, CardContent } from '@/components/ui/card';
+import { formatCurrency } from '@/lib/utils';
+
+interface MetricCardProps {
+  title: string;
+  value: number;
+  icon: string;
+  format?: 'number' | 'currency';
+}
+
+export function MetricCard({ title, value, icon, format = 'number' }: MetricCardProps) {
+  const displayValue =
+    format === 'currency' ? formatCurrency(value) : value.toLocaleString('ar-MR');
+
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm text-muted-foreground">{title}</p>
+            <p className="mt-2 text-2xl font-bold">{displayValue}</p>
+          </div>
+          <span className="text-4xl">{icon}</span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
+📄 FILE 438
+
+المسار: /apps/web/src/components/business/TrendChart.tsx
+
+```tsx
+'use client';
+
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+} from 'recharts';
+
+import { RevenueTrendPoint } from '@/types/business-health.types';
+
+interface TrendChartProps {
+  data: RevenueTrendPoint[];
+}
+
+export function TrendChart({ data }: TrendChartProps) {
+  return (
+    <ResponsiveContainer width="100%" height={250}>
+      <BarChart data={data}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="date" />
+        <YAxis />
+        <Tooltip />
+        <Bar dataKey="revenue" fill="#0D5F3C" radius={[4, 4, 0, 0]} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 47
+
+```
+Part: 47 — BUSINESS HEALTH DASHBOARD
+Files delivered: 5
+Status: COMPLETE
+```
+
+---
+
+📦 PART 48 — OFFLINE SYNC
+
+الملفات
+
+# الملف المسار
+439 offline-queue.ts /apps/web/src/lib/offline-queue.ts
+440 use-online-status.ts /apps/web/src/hooks/use-online-status.ts
+441 offline-banner.tsx /apps/web/src/components/ui/offline-banner.tsx
+442 api-offline.ts /apps/web/src/lib/api-offline.ts
+443 service-worker.ts /public/sw.ts
+
+---
+
+📄 FILE 439
+
+المسار: /apps/web/src/lib/offline-queue.ts
+
+```typescript
+'use client';
+
+interface QueuedRequest {
+  id: string;
+  url: string;
+  method: string;
+  data?: unknown;
+  timestamp: number;
+}
+
+const QUEUE_KEY = 'timinit_offline_queue';
+const MAX_QUEUE_SIZE = 50;
+
+export function addToOfflineQueue(
+  url: string,
+  method: string,
+  data?: unknown,
+): void {
+  const queue = getOfflineQueue();
+
+  if (queue.length >= MAX_QUEUE_SIZE) {
+    queue.shift();
+  }
+
+  queue.push({
+    id: crypto.randomUUID(),
+    url,
+    method,
+    data,
+    timestamp: Date.now(),
+  });
+
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+}
+
+export function getOfflineQueue(): QueuedRequest[] {
+  if (typeof window === 'undefined') return [];
+
+  const raw = localStorage.getItem(QUEUE_KEY);
+  if (!raw) return [];
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed.filter(isQueuedRequest);
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export function removeFromOfflineQueue(id: string): void {
+  const queue = getOfflineQueue();
+  const updated = queue.filter((req) => req.id !== id);
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(updated));
+}
+
+export function clearOfflineQueue(): void {
+  localStorage.removeItem(QUEUE_KEY);
+}
+
+function isQueuedRequest(value: unknown): value is QueuedRequest {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    'url' in value &&
+    'method' in value
+  );
+}
+```
+
+---
+
+📄 FILE 440
+
+المسار: /apps/web/src/hooks/use-online-status.ts
+
+```typescript
+'use client';
+
+import { useEffect, useState } from 'react';
+
+export function useOnlineStatus(): boolean {
+  const [isOnline, setIsOnline] = useState(true);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    setIsOnline(navigator.onLine);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  return isOnline;
+}
+```
+
+---
+
+📄 FILE 441
+
+المسار: /apps/web/src/components/ui/offline-banner.tsx
+
+```tsx
+'use client';
+
+import { useOnlineStatus } from '@/hooks/use-online-status';
+
+export function OfflineBanner() {
+  const isOnline = useOnlineStatus();
+
+  if (isOnline) {
+    return null;
+  }
+
+  return (
+    <div className="bg-warning text-white text-center py-2 text-sm font-medium">
+      أنت غير متصل بالإنترنت. سيتم حفظ العمليات وإعادة إرسالها عند الاتصال.
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 442
+
+المسار: /apps/web/src/lib/api-offline.ts
+
+```typescript
+'use client';
+
+import { apiClient } from './api-client';
+import {
+  addToOfflineQueue,
+  getOfflineQueue,
+  removeFromOfflineQueue,
+} from './offline-queue';
+
+export async function apiRequestWithOffline(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  url: string,
+  data?: unknown,
+): Promise<unknown> {
+  const isOnline = navigator.onLine;
+
+  if (!isOnline && (method === 'POST' || method === 'PATCH' || method === 'DELETE')) {
+    addToOfflineQueue(url, method, data);
+    return { offline: true, message: 'Queued for sync' };
+  }
+
+  try {
+    const response = await apiClient.request({
+      method,
+      url,
+      data,
+    });
+    return response.data;
+  } catch (error) {
+    if (method === 'POST' || method === 'PATCH' || method === 'DELETE') {
+      addToOfflineQueue(url, method, data);
+    }
+    throw error;
+  }
+}
+
+export async function flushOfflineQueue(): Promise<number> {
+  const queue = getOfflineQueue();
+  let processed = 0;
+
+  for (const item of queue) {
+    try {
+      await apiClient.request({
+        method: item.method,
+        url: item.url,
+        data: item.data,
+      });
+      removeFromOfflineQueue(item.id);
+      processed++;
+    } catch {
+      // stop on first failure, keep rest for later
+      break;
+    }
+  }
+
+  return processed;
+}
+```
+
+---
+
+📄 FILE 443
+
+المسار: /public/sw.ts
+
+```typescript
+/// <reference lib="webworker" />
+
+const CACHE_NAME = 'timinit-cache-v1';
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(['/']);
+    }),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request).then((cachedResponse) => {
+      return cachedResponse || fetch(event.request);
+    }),
+  );
+});
+```
+
+---
+
+✅ CHECKPOINT PART 48
+
+```
+Part: 48 — OFFLINE SYNC
+Files delivered: 5
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — مجموعة 4 (ثلاثة أجزاء)
+
+```
+Parts delivered: 46, 47, 48
+Total files delivered: 14
+Status: COMPLETE
+Next: مجموعة 5 (PART 49–51) — Analytics Module, Reports Export, Advanced Search
+```
+
+---
+
+تم تسليم ثلاثة أجزاء كاملة.
+هل تريد الاستمرار إلى المجموعة الخامسة؟

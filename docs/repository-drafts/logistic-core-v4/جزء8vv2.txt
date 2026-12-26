@@ -1,0 +1,718 @@
+✅ تسليم ثلاثة أجزاء كاملة — مجموعة 8
+
+سأسلّم الآن ثلاثة أجزاء كاملة وفق نظام التسليم:
+
+· PART 58 — Event Logs UI
+· PART 59 — System Settings
+· PART 60 — Mobile Responsive Enhancements
+
+---
+
+📦 PART 58 — EVENT LOGS UI
+
+الملفات
+
+# الملف المسار
+495 event-logs/page.tsx /apps/web/src/app/event-logs/page.tsx
+496 event-logs.types.ts /apps/web/src/types/event-logs.types.ts
+497 event-logs.service.ts /apps/web/src/services/event-logs.service.ts
+498 EventLogCard.tsx /apps/web/src/components/event-logs/EventLogCard.tsx
+
+---
+
+📄 FILE 495
+
+المسار: /apps/web/src/app/event-logs/page.tsx
+
+```tsx
+'use client';
+
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { EventLogCard } from '@/components/event-logs/EventLogCard';
+import { fetchEventLogs } from '@/services/event-logs.service';
+import { EventLogItem } from '@/types/event-logs.types';
+
+export default function EventLogsPage() {
+  const [logs, setLogs] = useState<EventLogItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadLogs() {
+      try {
+        const data = await fetchEventLogs();
+        setLogs(data);
+      } catch {
+        toast.error('فشل تحميل سجل الأحداث');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    loadLogs();
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-10 w-48" />
+        {[...Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-20" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4 p-4">
+      <h1 className="text-xl font-bold">سجل الأحداث</h1>
+
+      {logs.length === 0 ? (
+        <EmptyState
+          title="لا توجد أحداث"
+          description="لم يتم تسجيل أي أحداث بعد"
+          icon="📜"
+        />
+      ) : (
+        <div className="space-y-3">
+          {logs.map((log) => (
+            <EventLogCard key={log.id} log={log} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 496
+
+المسار: /apps/web/src/types/event-logs.types.ts
+
+```typescript
+export interface EventLogItem {
+  id: string;
+  type: string;
+  userId: string | null;
+  tenantId: string | null;
+  tripId: string | null;
+  bookingId: string | null;
+  paymentId: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+```
+
+---
+
+📄 FILE 497
+
+المسار: /apps/web/src/services/event-logs.service.ts
+
+```typescript
+import { apiClient } from '@/lib/api-client';
+import { EventLogItem } from '@/types/event-logs.types';
+
+export async function fetchEventLogs(): Promise<EventLogItem[]> {
+  const response = await apiClient.get('/events/logs');
+  return response.data;
+}
+```
+
+---
+
+📄 FILE 498
+
+المسار: /apps/web/src/components/event-logs/EventLogCard.tsx
+
+```tsx
+'use client';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { EventLogItem } from '@/types/event-logs.types';
+
+interface EventLogCardProps {
+  log: EventLogItem;
+}
+
+export function EventLogCard({ log }: EventLogCardProps) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardTitle className="text-sm">{log.type}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-xs text-muted-foreground">
+          {new Date(log.createdAt).toLocaleString('ar-MR')}
+        </p>
+        {log.metadata && (
+          <p className="mt-2 text-xs text-muted-foreground line-clamp-2">
+            {JSON.stringify(log.metadata)}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+```
+
+---
+
+✅ CHECKPOINT PART 58
+
+```
+Part: 58 — EVENT LOGS UI
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+📦 PART 59 — SYSTEM SETTINGS
+
+الملفات
+
+# الملف المسار
+499 settings.module.ts /apps/api/src/modules/settings/settings.module.ts
+500 settings.service.ts /apps/api/src/modules/settings/settings.service.ts
+501 settings.controller.ts /apps/api/src/modules/settings/settings.controller.ts
+502 settings.types.ts /apps/api/src/modules/settings/settings.types.ts
+503 settings.dto.ts /apps/api/src/modules/settings/dto/settings.dto.ts
+504 system-setting.prisma /packages/database/prisma/schema/system-setting.prisma
+505 migration.sql /packages/database/prisma/migrations/20260814_system_settings/migration.sql
+
+---
+
+📄 FILE 499
+
+المسار: /apps/api/src/modules/settings/settings.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { SettingsController } from './settings.controller';
+import { SettingsService } from './settings.service';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [SettingsController],
+  providers: [SettingsService],
+  exports: [SettingsService],
+})
+export class SettingsModule {}
+```
+
+---
+
+📄 FILE 500
+
+المسار: /apps/api/src/modules/settings/settings.service.ts
+
+```typescript
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { UpdateSettingsDto } from './dto/settings.dto';
+import { SystemSetting } from './settings.types';
+
+@Injectable()
+export class SettingsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getSettings(tenantId: string): Promise<SystemSetting> {
+    const settings = await this.prisma.systemSetting.findFirst({
+      where: { tenantId },
+    });
+
+    if (!settings) {
+      // Return defaults
+      return {
+        id: '',
+        tenantId,
+        appName: 'Timinit OS',
+        defaultCurrency: 'MRU',
+        defaultLanguage: 'ar',
+        defaultCountry: 'MR',
+        timezone: 'Africa/Nouakchott',
+        maintenanceMode: false,
+        metadata: {},
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    }
+
+    return {
+      id: settings.id,
+      tenantId: settings.tenantId,
+      appName: settings.appName,
+      defaultCurrency: settings.defaultCurrency,
+      defaultLanguage: settings.defaultLanguage,
+      defaultCountry: settings.defaultCountry,
+      timezone: settings.timezone,
+      maintenanceMode: settings.maintenanceMode,
+      metadata: settings.metadata ?? {},
+      createdAt: settings.createdAt.toISOString(),
+      updatedAt: settings.updatedAt.toISOString(),
+    };
+  }
+
+  async updateSettings(
+    tenantId: string,
+    dto: UpdateSettingsDto,
+  ): Promise<SystemSetting> {
+    const existing = await this.prisma.systemSetting.findFirst({
+      where: { tenantId },
+    });
+
+    if (!existing) {
+      const created = await this.prisma.systemSetting.create({
+        data: {
+          tenantId,
+          appName: dto.appName,
+          defaultCurrency: dto.defaultCurrency,
+          defaultLanguage: dto.defaultLanguage,
+          defaultCountry: dto.defaultCountry,
+          timezone: dto.timezone,
+          maintenanceMode: dto.maintenanceMode,
+        },
+      });
+
+      return {
+        id: created.id,
+        tenantId: created.tenantId,
+        appName: created.appName,
+        defaultCurrency: created.defaultCurrency,
+        defaultLanguage: created.defaultLanguage,
+        defaultCountry: created.defaultCountry,
+        timezone: created.timezone,
+        maintenanceMode: created.maintenanceMode,
+        metadata: created.metadata ?? {},
+        createdAt: created.createdAt.toISOString(),
+        updatedAt: created.updatedAt.toISOString(),
+      };
+    }
+
+    const updated = await this.prisma.systemSetting.update({
+      where: { id: existing.id },
+      data: {
+        appName: dto.appName,
+        defaultCurrency: dto.defaultCurrency,
+        defaultLanguage: dto.defaultLanguage,
+        defaultCountry: dto.defaultCountry,
+        timezone: dto.timezone,
+        maintenanceMode: dto.maintenanceMode,
+      },
+    });
+
+    return {
+      id: updated.id,
+      tenantId: updated.tenantId,
+      appName: updated.appName,
+      defaultCurrency: updated.defaultCurrency,
+      defaultLanguage: updated.defaultLanguage,
+      defaultCountry: updated.defaultCountry,
+      timezone: updated.timezone,
+      maintenanceMode: updated.maintenanceMode,
+      metadata: updated.metadata ?? {},
+      createdAt: updated.createdAt.toISOString(),
+      updatedAt: updated.updatedAt.toISOString(),
+    };
+  }
+}
+```
+
+---
+
+📄 FILE 501
+
+المسار: /apps/api/src/modules/settings/settings.controller.ts
+
+```typescript
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { SettingsService } from './settings.service';
+import { UpdateSettingsDto } from './dto/settings.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    tenantId: string;
+  };
+}
+
+@Controller('settings')
+@UseGuards(JwtAuthGuard)
+export class SettingsController {
+  constructor(private readonly settingsService: SettingsService) {}
+
+  @Get()
+  async getSettings(@Req() request: AuthenticatedRequest) {
+    return this.settingsService.getSettings(request.user.tenantId);
+  }
+
+  @Patch()
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async updateSettings(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: UpdateSettingsDto,
+  ) {
+    return this.settingsService.updateSettings(request.user.tenantId, dto);
+  }
+}
+```
+
+---
+
+📄 FILE 502
+
+المسار: /apps/api/src/modules/settings/settings.types.ts
+
+```typescript
+export interface SystemSetting {
+  id: string;
+  tenantId: string;
+  appName: string;
+  defaultCurrency: string;
+  defaultLanguage: string;
+  defaultCountry: string;
+  timezone: string;
+  maintenanceMode: boolean;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+---
+
+📄 FILE 503
+
+المسار: /apps/api/src/modules/settings/dto/settings.dto.ts
+
+```typescript
+import { IsBoolean, IsString, MaxLength, MinLength } from 'class-validator';
+
+export class UpdateSettingsDto {
+  @IsString()
+  @MinLength(2)
+  @MaxLength(100)
+  appName!: string;
+
+  @IsString()
+  @MinLength(3)
+  @MaxLength(3)
+  defaultCurrency!: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(10)
+  defaultLanguage!: string;
+
+  @IsString()
+  @MinLength(2)
+  @MaxLength(2)
+  defaultCountry!: string;
+
+  @IsString()
+  @MaxLength(100)
+  timezone!: string;
+
+  @IsBoolean()
+  maintenanceMode!: boolean;
+}
+```
+
+---
+
+📄 FILE 504
+
+المسار: /packages/database/prisma/schema/system-setting.prisma
+
+```prisma
+model SystemSetting {
+  id               String   @id @default(cuid())
+  tenantId         String
+  appName          String   @default("Timinit OS")
+  defaultCurrency  String   @default("MRU")
+  defaultLanguage  String   @default("ar")
+  defaultCountry   String   @default("MR")
+  timezone         String   @default("Africa/Nouakchott")
+  maintenanceMode  Boolean  @default(false)
+  metadata         Json?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId])
+  @@index([tenantId])
+}
+```
+
+---
+
+📄 FILE 505
+
+المسار: /packages/database/prisma/migrations/20260814_system_settings/migration.sql
+
+```sql
+-- CreateTable
+CREATE TABLE "SystemSetting" (
+    "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "appName" TEXT NOT NULL DEFAULT 'Timinit OS',
+    "defaultCurrency" TEXT NOT NULL DEFAULT 'MRU',
+    "defaultLanguage" TEXT NOT NULL DEFAULT 'ar',
+    "defaultCountry" TEXT NOT NULL DEFAULT 'MR',
+    "timezone" TEXT NOT NULL DEFAULT 'Africa/Nouakchott',
+    "maintenanceMode" BOOLEAN NOT NULL DEFAULT false,
+    "metadata" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "SystemSetting_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "SystemSetting_tenantId_key" ON "SystemSetting"("tenantId");
+CREATE INDEX "SystemSetting_tenantId_idx" ON "SystemSetting"("tenantId");
+
+-- AddForeignKey
+ALTER TABLE "SystemSetting" ADD CONSTRAINT "SystemSetting_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+```
+
+---
+
+✅ CHECKPOINT PART 59
+
+```
+Part: 59 — SYSTEM SETTINGS
+Files delivered: 7
+Status: COMPLETE
+```
+
+---
+
+📦 PART 60 — MOBILE RESPONSIVE ENHANCEMENTS
+
+الملفات
+
+# الملف المسار
+506 use-media-query.ts /apps/web/src/hooks/use-media-query.ts
+507 responsive-container.tsx /apps/web/src/components/ui/responsive-container.tsx
+508 mobile-navigation.tsx /apps/web/src/components/navigation/mobile-navigation.tsx
+509 breakpoints.ts /apps/web/src/lib/breakpoints.ts
+
+---
+
+📄 FILE 506
+
+المسار: /apps/web/src/hooks/use-media-query.ts
+
+```typescript
+'use client';
+
+import { useEffect, useState } from 'react';
+
+export function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const update = () => setMatches(media.matches);
+
+    update();
+    media.addEventListener('change', update);
+
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+
+  return matches;
+}
+
+export function useIsMobile(): boolean {
+  return useMediaQuery('(max-width: 767px)');
+}
+
+export function useIsTablet(): boolean {
+  return useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
+}
+
+export function useIsDesktop(): boolean {
+  return useMediaQuery('(min-width: 1024px)');
+}
+```
+
+---
+
+📄 FILE 507
+
+المسار: /apps/web/src/components/ui/responsive-container.tsx
+
+```tsx
+'use client';
+
+import { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
+
+interface ResponsiveContainerProps {
+  children: ReactNode;
+  className?: string;
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
+}
+
+const widthMap = {
+  sm: 'max-w-sm',
+  md: 'max-w-md',
+  lg: 'max-w-lg',
+  xl: 'max-w-xl',
+  '2xl': 'max-w-2xl',
+  full: 'max-w-full',
+};
+
+export function ResponsiveContainer({
+  children,
+  className,
+  maxWidth = 'lg',
+}: ResponsiveContainerProps) {
+  return (
+    <div className={cn('mx-auto w-full px-4 py-4', widthMap[maxWidth], className)}>
+      {children}
+    </div>
+  );
+}
+```
+
+---
+
+📄 FILE 508
+
+المسار: /apps/web/src/components/navigation/mobile-navigation.tsx
+
+```tsx
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+import { useIsMobile } from '@/hooks/use-media-query';
+
+interface MobileNavItem {
+  href: string;
+  label: string;
+  icon: string;
+}
+
+const items: MobileNavItem[] = [
+  { href: '/', label: 'الرئيسية', icon: '🏠' },
+  { href: '/search', label: 'البحث', icon: '🔍' },
+  { href: '/transport', label: 'النقل', icon: '🚍' },
+  { href: '/marketplace', label: 'السوق', icon: '🛍️' },
+  { href: '/account', label: 'حسابي', icon: '👤' },
+];
+
+export function MobileNavigation() {
+  const isMobile = useIsMobile();
+  const pathname = usePathname();
+
+  if (!isMobile) {
+    return null;
+  }
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background">
+      <div className="flex items-center justify-around">
+        {items.map((item) => {
+          const isActive = pathname === item.href;
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex flex-1 flex-col items-center px-2 py-2 text-xs',
+                isActive ? 'text-primary' : 'text-muted-foreground',
+              )}
+            >
+              <span className="text-xl">{item.icon}</span>
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+```
+
+---
+
+📄 FILE 509
+
+المسار: /apps/web/src/lib/breakpoints.ts
+
+```typescript
+export const BREAKPOINTS = {
+  sm: 640,
+  md: 768,
+  lg: 1024,
+  xl: 1280,
+  '2xl': 1536,
+} as const;
+
+export type Breakpoint = keyof typeof BREAKPOINTS;
+
+export function getBreakpoint(width: number): Breakpoint {
+  if (width >= BREAKPOINTS['2xl']) return '2xl';
+  if (width >= BREAKPOINTS.xl) return 'xl';
+  if (width >= BREAKPOINTS.lg) return 'lg';
+  if (width >= BREAKPOINTS.md) return 'md';
+  if (width >= BREAKPOINTS.sm) return 'sm';
+  return 'sm';
+}
+```
+
+---
+
+✅ CHECKPOINT PART 60
+
+```
+Part: 60 — MOBILE RESPONSIVE ENHANCEMENTS
+Files delivered: 4
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — مجموعة 8 (ثلاثة أجزاء)
+
+```
+Parts delivered: 58, 59, 60
+Total files delivered: 15
+Status: COMPLETE
+Next: مجموعة 9 (PART 61–63) — Data Export, Import, Bulk Operations
+```
+
+---
+
+تم تسليم ثلاثة أجزاء كاملة.
+هل تريد الاستمرار إلى المجموعة التاسعة؟

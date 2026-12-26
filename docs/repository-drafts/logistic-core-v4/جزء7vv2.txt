@@ -1,0 +1,752 @@
+✅ تسليم ثلاثة أجزاء كاملة — مجموعة 7
+
+سأسلّم الآن ثلاثة أجزاء كاملة وفق نظام التسليم:
+
+· PART 55 — Audit Logging
+· PART 56 — Notification Preferences
+· PART 57 — API Versioning
+
+---
+
+📦 PART 55 — AUDIT LOGGING
+
+الملفات
+
+# الملف المسار
+478 audit.module.ts /apps/api/src/modules/audit/audit.module.ts
+479 audit.service.ts /apps/api/src/modules/audit/audit.service.ts
+480 audit.controller.ts /apps/api/src/modules/audit/audit.controller.ts
+481 audit.types.ts /apps/api/src/modules/audit/audit.types.ts
+482 audit.dto.ts /apps/api/src/modules/audit/dto/audit.dto.ts
+
+---
+
+📄 FILE 478
+
+المسار: /apps/api/src/modules/audit/audit.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { AuditController } from './audit.controller';
+import { AuditService } from './audit.service';
+import { PrismaModule } from '../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [AuditController],
+  providers: [AuditService],
+  exports: [AuditService],
+})
+export class AuditModule {}
+```
+
+---
+
+📄 FILE 479
+
+المسار: /apps/api/src/modules/audit/audit.service.ts
+
+```typescript
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { AuditQueryDto } from './dto/audit.dto';
+import { AuditLogEntry } from './audit.types';
+
+@Injectable()
+export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async logAction(
+    tenantId: string,
+    userId: string,
+    action: string,
+    resourceId?: string,
+    metadata?: Record<string, unknown>,
+  ): Promise<void> {
+    await this.prisma.eventLog.create({
+      data: {
+        type: `AUDIT_${action}`,
+        userId,
+        tenantId,
+        metadata: metadata ?? {},
+      },
+    });
+
+    this.logger.log(`Audit: ${action} by ${userId} on ${resourceId ?? 'N/A'}`);
+  }
+
+  async getAuditLogs(
+    tenantId: string,
+    query: AuditQueryDto,
+  ): Promise<AuditLogEntry[]> {
+    const { limit = 50, offset = 0 } = query;
+
+    const logs = await this.prisma.eventLog.findMany({
+      where: {
+        tenantId,
+        type: { startsWith: 'AUDIT_' },
+      },
+      select: {
+        id: true,
+        type: true,
+        userId: true,
+        tenantId: true,
+        metadata: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: Math.min(limit, 100),
+      skip: Math.max(offset, 0),
+    });
+
+    return logs.map((log) => ({
+      id: log.id,
+      action: log.type.replace('AUDIT_', ''),
+      userId: log.userId ?? '',
+      tenantId: log.tenantId ?? '',
+      metadata: log.metadata ?? {},
+      createdAt: log.createdAt.toISOString(),
+    }));
+  }
+
+  async getAuditLogsByUser(
+    tenantId: string,
+    userId: string,
+  ): Promise<AuditLogEntry[]> {
+    const logs = await this.prisma.eventLog.findMany({
+      where: {
+        tenantId,
+        userId,
+        type: { startsWith: 'AUDIT_' },
+      },
+      select: {
+        id: true,
+        type: true,
+        userId: true,
+        tenantId: true,
+        metadata: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return logs.map((log) => ({
+      id: log.id,
+      action: log.type.replace('AUDIT_', ''),
+      userId: log.userId ?? '',
+      tenantId: log.tenantId ?? '',
+      metadata: log.metadata ?? {},
+      createdAt: log.createdAt.toISOString(),
+    }));
+  }
+}
+```
+
+---
+
+📄 FILE 480
+
+المسار: /apps/api/src/modules/audit/audit.controller.ts
+
+```typescript
+import {
+  Controller,
+  Get,
+  Param,
+  Query,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AuditService } from './audit.service';
+import { AuditQueryDto } from './dto/audit.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    id: string;
+    tenantId: string;
+  };
+}
+
+@Controller('audit')
+@UseGuards(JwtAuthGuard)
+export class AuditController {
+  constructor(private readonly auditService: AuditService) {}
+
+  @Get()
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async getAuditLogs(
+    @Req() request: AuthenticatedRequest,
+    @Query() query: AuditQueryDto,
+  ) {
+    return this.auditService.getAuditLogs(request.user.tenantId, query);
+  }
+
+  @Get('user/:userId')
+  async getByUser(
+    @Req() request: AuthenticatedRequest,
+    @Param('userId') userId: string,
+  ) {
+    return this.auditService.getAuditLogsByUser(request.user.tenantId, userId);
+  }
+}
+```
+
+---
+
+📄 FILE 481
+
+المسار: /apps/api/src/modules/audit/audit.types.ts
+
+```typescript
+export interface AuditLogEntry {
+  id: string;
+  action: string;
+  userId: string;
+  tenantId: string;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+```
+
+---
+
+📄 FILE 482
+
+المسار: /apps/api/src/modules/audit/dto/audit.dto.ts
+
+```typescript
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
+
+export class AuditQueryDto {
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  offset?: number;
+}
+```
+
+---
+
+✅ CHECKPOINT PART 55
+
+```
+Part: 55 — AUDIT LOGGING
+Files delivered: 5
+Status: COMPLETE
+```
+
+---
+
+📦 PART 56 — NOTIFICATION PREFERENCES
+
+الملفات
+
+# الملف المسار
+483 notification-preferences.module.ts /apps/api/src/modules/notifications/preferences/notification-preferences.module.ts
+484 notification-preferences.service.ts /apps/api/src/modules/notifications/preferences/notification-preferences.service.ts
+485 notification-preferences.controller.ts /apps/api/src/modules/notifications/preferences/notification-preferences.controller.ts
+486 notification-preferences.types.ts /apps/api/src/modules/notifications/preferences/notification-preferences.types.ts
+487 notification-preferences.dto.ts /apps/api/src/modules/notifications/preferences/dto/notification-preferences.dto.ts
+488 notification-preference.prisma /packages/database/prisma/schema/notification-preference.prisma
+489 migration.sql /packages/database/prisma/migrations/20260814_notification_preferences/migration.sql
+
+---
+
+📄 FILE 483
+
+المسار: /apps/api/src/modules/notifications/preferences/notification-preferences.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { NotificationPreferencesController } from './notification-preferences.controller';
+import { NotificationPreferencesService } from './notification-preferences.service';
+import { PrismaModule } from '../../../../prisma/prisma.module';
+
+@Module({
+  imports: [PrismaModule],
+  controllers: [NotificationPreferencesController],
+  providers: [NotificationPreferencesService],
+  exports: [NotificationPreferencesService],
+})
+export class NotificationPreferencesModule {}
+```
+
+---
+
+📄 FILE 484
+
+المسار: /apps/api/src/modules/notifications/preferences/notification-preferences.service.ts
+
+```typescript
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { UpdateNotificationPreferencesDto } from './dto/notification-preferences.dto';
+import { NotificationPreference } from './notification-preferences.types';
+
+@Injectable()
+export class NotificationPreferencesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async getPreferences(
+    tenantId: string,
+    userId: string,
+  ): Promise<NotificationPreference | null> {
+    const preference = await this.prisma.notificationPreference.findFirst({
+      where: { tenantId, userId },
+    });
+
+    if (!preference) {
+      return null;
+    }
+
+    return {
+      id: preference.id,
+      tenantId: preference.tenantId,
+      userId: preference.userId,
+      emailEnabled: preference.emailEnabled,
+      smsEnabled: preference.smsEnabled,
+      whatsappEnabled: preference.whatsappEnabled,
+      pushEnabled: preference.pushEnabled,
+      createdAt: preference.createdAt.toISOString(),
+      updatedAt: preference.updatedAt.toISOString(),
+    };
+  }
+
+  async updatePreferences(
+    tenantId: string,
+    userId: string,
+    dto: UpdateNotificationPreferencesDto,
+  ): Promise<NotificationPreference> {
+    const existing = await this.prisma.notificationPreference.findFirst({
+      where: { tenantId, userId },
+    });
+
+    if (!existing) {
+      const created = await this.prisma.notificationPreference.create({
+        data: {
+          tenantId,
+          userId,
+          emailEnabled: dto.emailEnabled,
+          smsEnabled: dto.smsEnabled,
+          whatsappEnabled: dto.whatsappEnabled,
+          pushEnabled: dto.pushEnabled,
+        },
+      });
+
+      return {
+        id: created.id,
+        tenantId: created.tenantId,
+        userId: created.userId,
+        emailEnabled: created.emailEnabled,
+        smsEnabled: created.smsEnabled,
+        whatsappEnabled: created.whatsappEnabled,
+        pushEnabled: created.pushEnabled,
+        createdAt: created.createdAt.toISOString(),
+        updatedAt: created.updatedAt.toISOString(),
+      };
+    }
+
+    const updated = await this.prisma.notificationPreference.update({
+      where: { id: existing.id },
+      data: {
+        emailEnabled: dto.emailEnabled,
+        smsEnabled: dto.smsEnabled,
+        whatsappEnabled: dto.whatsappEnabled,
+        pushEnabled: dto.pushEnabled,
+      },
+    });
+
+    return {
+      id: updated.id,
+      tenantId: updated.tenantId,
+      userId: updated.userId,
+      emailEnabled: updated.emailEnabled,
+      smsEnabled: updated.smsEnabled,
+      whatsappEnabled: updated.whatsappEnabled,
+      pushEnabled: updated.pushEnabled,
+      createdAt: updated.createdAt.toISOString(),
+      updatedAt: updated.updatedAt.toISOString(),
+    };
+  }
+}
+```
+
+---
+
+📄 FILE 485
+
+المسار: /apps/api/src/modules/notifications/preferences/notification-preferences.controller.ts
+
+```typescript
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Req,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
+import type { Request } from 'express';
+
+import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
+import { NotificationPreferencesService } from './notification-preferences.service';
+import { UpdateNotificationPreferencesDto } from './dto/notification-preferences.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    id: string;
+    tenantId: string;
+  };
+}
+
+@Controller('notifications/preferences')
+@UseGuards(JwtAuthGuard)
+export class NotificationPreferencesController {
+  constructor(
+    private readonly preferencesService: NotificationPreferencesService,
+  ) {}
+
+  @Get()
+  async getPreferences(@Req() request: AuthenticatedRequest) {
+    const preferences = await this.preferencesService.getPreferences(
+      request.user.tenantId,
+      request.user.id,
+    );
+
+    if (!preferences) {
+      return {
+        emailEnabled: true,
+        smsEnabled: true,
+        whatsappEnabled: true,
+        pushEnabled: true,
+      };
+    }
+
+    return preferences;
+  }
+
+  @Patch()
+  @UsePipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  )
+  async updatePreferences(
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: UpdateNotificationPreferencesDto,
+  ) {
+    return this.preferencesService.updatePreferences(
+      request.user.tenantId,
+      request.user.id,
+      dto,
+    );
+  }
+}
+```
+
+---
+
+📄 FILE 486
+
+المسار: /apps/api/src/modules/notifications/preferences/notification-preferences.types.ts
+
+```typescript
+export interface NotificationPreference {
+  id: string;
+  tenantId: string;
+  userId: string;
+  emailEnabled: boolean;
+  smsEnabled: boolean;
+  whatsappEnabled: boolean;
+  pushEnabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+```
+
+---
+
+📄 FILE 487
+
+المسار: /apps/api/src/modules/notifications/preferences/dto/notification-preferences.dto.ts
+
+```typescript
+import { IsBoolean } from 'class-validator';
+
+export class UpdateNotificationPreferencesDto {
+  @IsBoolean()
+  emailEnabled!: boolean;
+
+  @IsBoolean()
+  smsEnabled!: boolean;
+
+  @IsBoolean()
+  whatsappEnabled!: boolean;
+
+  @IsBoolean()
+  pushEnabled!: boolean;
+}
+```
+
+---
+
+📄 FILE 488
+
+المسار: /packages/database/prisma/schema/notification-preference.prisma
+
+```prisma
+model NotificationPreference {
+  id              String   @id @default(cuid())
+  tenantId        String
+  userId          String
+  emailEnabled    Boolean  @default(true)
+  smsEnabled      Boolean  @default(true)
+  whatsappEnabled Boolean  @default(true)
+  pushEnabled     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+  @@index([userId])
+}
+```
+
+---
+
+📄 FILE 489
+
+المسار: /packages/database/prisma/migrations/20260814_notification_preferences/migration.sql
+
+```sql
+-- CreateTable
+CREATE TABLE "NotificationPreference" (
+    "id" TEXT NOT NULL,
+    "tenantId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "emailEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "smsEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "whatsappEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "pushEnabled" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "NotificationPreference_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "NotificationPreference_tenantId_userId_key" ON "NotificationPreference"("tenantId", "userId");
+CREATE INDEX "NotificationPreference_tenantId_idx" ON "NotificationPreference"("tenantId");
+CREATE INDEX "NotificationPreference_userId_idx" ON "NotificationPreference"("userId");
+
+-- AddForeignKey
+ALTER TABLE "NotificationPreference" ADD CONSTRAINT "NotificationPreference_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "NotificationPreference" ADD CONSTRAINT "NotificationPreference_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+```
+
+---
+
+✅ CHECKPOINT PART 56
+
+```
+Part: 56 — NOTIFICATION PREFERENCES
+Files delivered: 7
+Status: COMPLETE
+```
+
+---
+
+📦 PART 57 — API VERSIONING
+
+الملفات
+
+# الملف المسار
+490 api-versioning.ts /apps/api/src/common/config/api-versioning.ts
+491 version.types.ts /apps/api/src/common/config/version.types.ts
+492 version.guard.ts /apps/api/src/common/guards/version.guard.ts
+493 version.decorator.ts /apps/api/src/common/decorators/version.decorator.ts
+494 main.ts (updated) /apps/api/src/main.ts
+
+---
+
+📄 FILE 490
+
+المسار: /apps/api/src/common/config/api-versioning.ts
+
+```typescript
+import { INestApplication, VersioningType } from '@nestjs/common';
+
+export function setupApiVersioning(app: INestApplication): void {
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: '1',
+    prefix: 'v',
+  });
+}
+```
+
+---
+
+📄 FILE 491
+
+المسار: /apps/api/src/common/config/version.types.ts
+
+```typescript
+export type ApiVersion = '1' | '2';
+
+export const CURRENT_API_VERSION: ApiVersion = '1';
+
+export const SUPPORTED_VERSIONS: ApiVersion[] = ['1'];
+```
+
+---
+
+📄 FILE 492
+
+المسار: /apps/api/src/common/guards/version.guard.ts
+
+```typescript
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { SUPPORTED_VERSIONS } from '../config/version.types';
+
+@Injectable()
+export class VersionGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    const version = request.params?.version;
+
+    if (!version || !SUPPORTED_VERSIONS.includes(version)) {
+      throw new ForbiddenException('Unsupported API version');
+    }
+
+    return true;
+  }
+}
+```
+
+---
+
+📄 FILE 493
+
+المسار: /apps/api/src/common/decorators/version.decorator.ts
+
+```typescript
+import { SetMetadata } from '@nestjs/common';
+
+export const VERSION_KEY = 'api_version';
+export const ApiVersion = (version: string) => SetMetadata(VERSION_KEY, version);
+```
+
+---
+
+📄 FILE 494
+
+المسار: /apps/api/src/main.ts
+
+```typescript
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import helmet from 'helmet';
+import compression from 'compression';
+import * as express from 'express';
+
+import { AppModule } from './app.module';
+import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { CorsMiddleware } from './common/middleware/cors.middleware';
+import { SecurityHeadersMiddleware } from './common/middleware/security-headers.middleware';
+import { setupSwagger } from './common/config/swagger.config';
+import { setupApiVersioning } from './common/config/api-versioning';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+
+  app.use(helmet());
+  app.use(compression());
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+  app.use(new RequestIdMiddleware().use);
+  app.use(new SecurityHeadersMiddleware().use);
+  app.use(new CorsMiddleware().use);
+
+  app.setGlobalPrefix('api');
+
+  setupApiVersioning(app);
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  setupSwagger(app);
+
+  const port = process.env.PORT ? Number(process.env.PORT) : 4000;
+
+  await app.listen(port);
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`🚀 Timinit OS API running on http://localhost:${port}/api/v1`);
+  logger.log(`📚 Swagger docs available at http://localhost:${port}/api/docs`);
+}
+
+bootstrap();
+```
+
+---
+
+✅ CHECKPOINT PART 57
+
+```
+Part: 57 — API VERSIONING
+Files delivered: 5
+Status: COMPLETE
+```
+
+---
+
+🏁 DELIVERY CHECKPOINT — مجموعة 7 (ثلاثة أجزاء)
+
+```
+Parts delivered: 55, 56, 57
+Total files delivered: 17
+Status: COMPLETE
+Next: مجموعة 8 (PART 58–60) — Event Logs UI, System Settings, Mobile Responsive Enhancements
+```
+
+---
+
+تم تسليم ثلاثة أجزاء كاملة.
+هل تريد الاستمرار إلى المجموعة الثامنة؟
