@@ -1,7 +1,7 @@
 # Generated code audit — TIMINIT
 
-- Generated UTC: 2026-12-25T16:35:27.535Z
-- Commit: 006e54d9704359daf22eb6980ce24b9b94756d45
+- Generated UTC: 2026-12-26T03:36:39.071Z
+- Commit: 375e259bc18a2a5ce936cb68b7e83881806736fc
 - Scope: static repository scan only; no external connections.
 
 ## Summary
@@ -9,13 +9,13 @@
 | Metric           | Count |
 | ---------------- | ----: |
 | routes           |    22 |
-| libraries        |    20 |
+| libraries        |    22 |
 | components       |    53 |
-| tests            |    11 |
+| tests            |    12 |
 | migrations       |    42 |
 | scripts          |     4 |
 | workflows        |     9 |
-| exportedSymbols  |    74 |
+| exportedSymbols  |    78 |
 | markdownFiles    |    29 |
 | localLinks       |    21 |
 | brokenLocalLinks |     0 |
@@ -53,6 +53,8 @@
 | --------------------------------------- | ------------------------------------------------------------------------------------- |
 | src/lib/account.functions.ts            | No likely filename/content match; manual review required                              |
 | src/lib/admin.functions.ts              | No likely filename/content match; manual review required                              |
+| src/lib/auth-errors.test.ts             | src/lib/auth-errors.test.ts                                                           |
+| src/lib/auth-errors.ts                  | src/lib/auth-errors.test.ts                                                           |
 | src/lib/catalog.functions.ts            | No likely filename/content match; manual review required                              |
 | src/lib/commission.ts                   | src/test/commission.test.ts                                                           |
 | src/lib/error-capture.ts                | No likely filename/content match; manual review required                              |
@@ -68,7 +70,7 @@
 | src/lib/support.functions.ts            | No likely filename/content match; manual review required                              |
 | src/lib/utils.ts                        | src/lib/safe-release-utils.test.ts                                                    |
 | src/lib/whatsapp.test.ts                | src/lib/whatsapp.test.ts                                                              |
-| src/lib/whatsapp.ts                     | src/lib/whatsapp.test.ts                                                              |
+| src/lib/whatsapp.ts                     | src/lib/auth-errors.test.ts, src/lib/whatsapp.test.ts                                 |
 | src/lib/worker-version.test.ts          | src/lib/worker-version.test.ts                                                        |
 | src/lib/worker-version.ts               | src/lib/worker-version.test.ts                                                        |
 
