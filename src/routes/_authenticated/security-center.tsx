@@ -4,12 +4,12 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Clock3, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getAdminDashboard } from "@/lib/admin.functions";
+import { getSecurityCenterAccess } from "@/lib/admin.functions";
 import { auditAreas, auditStatusLabels, type AuditStatus } from "@/lib/security-center";
 
 const accessQuery = () => queryOptions({
   queryKey: ["security-center-access"],
-  queryFn: () => getAdminDashboard(),
+  queryFn: () => getSecurityCenterAccess(),
   staleTime: 30_000,
 });
 
