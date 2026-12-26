@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getSecurityCenterAccess, getSecurityCenterLiveStatus } from "@/lib/admin.functions";
 import { auditAreas, auditStatusLabels, type AuditStatus } from "@/lib/security-center";
+import findingsRegister from "../../../docs/security-findings.json";
 
 const accessQuery = () => queryOptions({
   queryKey: ["security-center-access"],
@@ -57,6 +58,10 @@ function SecurityCenterPage() {
         <p className="mt-2 break-all text-xs text-muted-foreground">main: {liveStatus.data.sha} · آخر قراءة: {new Date(liveStatus.data.checkedAt).toLocaleString("ar")}</p>
         <ul className="mt-3 grid gap-2 md:grid-cols-2">{liveStatus.data.checks.map((check) => <li key={check.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3 text-sm"><span>{check.name}</span><a className="shrink-0 underline" href={check.url} target="_blank" rel="noreferrer">{check.status === "completed" ? check.conclusion ?? "مكتمل" : "قيد التنفيذ"}</a></li>)}</ul>
       </> : <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">{liveStatus.data?.allowed ? liveStatus.data.reason : liveStatus.isError ? "تعذر جلب فحوص GitHub حالياً." : "جارٍ تحميل النتائج…"}</p>}
+    </section>
+    <section className="mt-6 rounded-2xl border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-extrabold">سجل النتائج والمخاطر</h2><p className="mt-1 text-xs text-muted-foreground">سجل محفوظ بإصدارات Git؛ كل تعديل يخضع لمراجعة Pull Request.</p></div><a className="text-sm text-primary underline" href="https://github.com/medlemin663/Ejda3/blob/feature/security-center-foundation/docs/security-findings.json" target="_blank" rel="noreferrer">فتح السجل</a></div>
+      {findingsRegister.findings.length === 0 ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm leading-7">لا توجد نتائج مسجلة حالياً في سجل المتابعة. هذا لا يعني خلو المنصة من الثغرات؛ يعني فقط أن السجل لم تُضف إليه نتائج بعد.</p> : <ul className="mt-4 grid gap-3">{findingsRegister.findings.map((finding) => <li key={finding.id} className="rounded-xl border p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{finding.title}</strong><Badge variant="outline">{finding.severity} · {finding.status}</Badge></div><p className="mt-2 text-sm text-muted-foreground">{finding.description}</p><p className="mt-2 text-xs">المصدر: {finding.source} · البيئة: {finding.environment}</p>{finding.evidenceUrl ? <a className="mt-2 inline-block text-sm text-primary underline" href={finding.evidenceUrl} target="_blank" rel="noreferrer">الدليل</a> : null}</li>)}</ul>}
     </section>
     <div className="mt-7 grid grid-cols-2 gap-3 md:grid-cols-5">
       <Metric label="مجالات التدقيق" value={counts.all} icon={ShieldCheck} />
