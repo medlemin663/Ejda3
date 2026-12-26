@@ -24,6 +24,7 @@
 | `src/test/pwa-assets.test.ts`        | ملفات PWA              | اختبار المحتوى والروابط             |
 | `src/test/routing-coverage.test.tsx` | تغطية المسارات         | تأكيد الحماية والحالات              |
 | `src/test/setup.ts`                  | إعداد Vitest           | لا يعد اختباراً بحد ذاته             |
+| `src/lib/transport-operations.test.ts` | انتقالات حالات الرحلات | قواعد الانتقال فقط؛ لا يختبر RLS أو تحديث قاعدة البيانات |
 
 هذه قائمة جرد للملفات، وليست إثباتاً أن كل مجال تجاري لديه تغطية كافية. اقرأ test cases نفسها قبل تحديد التغطية.
 
@@ -44,7 +45,7 @@
 | Market/orders     | totals/stock         | order transaction            | ملكية متجر/طلب          | طلب كامل وإلغاء         |
 | Services/booking  | availability rules   | منع التداخل بالتزامن         | عميل/مزود               | حجز وتغيير موعد         |
 | Rental            | date overlap         | قفل فترة أصل                 | مالك/مستأجر             | تسليم وإرجاع            |
-| Transport         | capacity/pricing     | مقعد واحد لعمليتين متزامنتين | شركة/راكب               | حجز/إلغاء/صعود          |
+| Transport         | السعة/التسعير وانتقالات حالة الرحلة | مقعد واحد لعمليتين متزامنتين | شركة/راكب ومالك الرحلة | حجز/إلغاء/صعود وتعيين سائق |
 | Operations        | state transition     | event persistence            | actor authorization     | دورة حياة كاملة         |
 | Ledger/commission | arithmetic           | double-entry atomicity       | منع تعديل القيود        | تحصيل/إقفال/استرداد     |
 | Points/referrals  | eligibility          | dedupe/reversal              | منع التلاعب             | عملية مؤهلة واحدة       |
