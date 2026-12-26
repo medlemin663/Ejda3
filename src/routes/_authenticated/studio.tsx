@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { canTransitionTripStatus, tripStatusLabels, type TripStatus } from "@/lib/transport-operations";
+import {
+  canTransitionTripStatus,
+  tripStatusLabels,
+  type TripStatus,
+} from "@/lib/transport-operations";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -152,7 +156,15 @@ function StudioPage() {
         .eq("business_id", business.id)
         .maybeSingle();
       if (error) throw error;
-      if (!company) return { company: null, vehicles: [], routes: [], drivers: [], trips: [], bookings: [] };
+      if (!company)
+        return {
+          company: null,
+          vehicles: [],
+          routes: [],
+          drivers: [],
+          trips: [],
+          bookings: [],
+        };
       const [vehicles, routes, drivers] = await Promise.all([
         supabase
           .from("vehicles")
@@ -177,7 +189,9 @@ function StudioPage() {
       const trips = routeIds.length
         ? await supabase
             .from("trips")
-            .select("id,departure_at,price_mru,seats_available,status,route_id,vehicle_id,driver_id")
+            .select(
+              "id,departure_at,price_mru,seats_available,status,route_id,vehicle_id,driver_id",
+            )
             .in("route_id", routeIds)
             .order("departure_at", { ascending: false })
             .limit(30)
@@ -1022,27 +1036,45 @@ function StudioPage() {
                   ) : (
                     <div className="space-y-3">
                       {transport.trips.map((trip) => {
-                        const route = transport.routes.find((item) => item.id === trip.route_id);
-                        const vehicle = transport.vehicles.find((item) => item.id === trip.vehicle_id);
-                        const driver = transport.drivers.find((item) => item.id === trip.driver_id);
-                        const bookings = transport.bookings.filter((item) => item.trip_id === trip.id);
-                        const allowedStatuses = (["scheduled", "boarding", "departed", "completed", "cancelled"] as TripStatus[])
-                          .filter((status) => canTransitionTripStatus(trip.status as TripStatus, status));
+                        const route = transport.routes.find(
+                          (item) => item.id === trip.route_id,
+                        );
+                        const vehicle = transport.vehicles.find(
+                          (item) => item.id === trip.vehicle_id,
+                        );
+                        const driver = transport.drivers.find(
+                          (item) => item.id === trip.driver_id,
+                        );
+                        const bookings = transport.bookings.filter(
+                          (item) => item.trip_id === trip.id,
+                        );
+                        const allowedStatuses = (
+                          [
+                            "scheduled",
+                            "boarding",
+                            "departed",
+                            "completed",
+                            "cancelled",
+                          ] as TripStatus[]
+                        ).filter((status) =>
+                          canTransitionTripStatus(trip.status as TripStatus, status),
+                        );
                         return (
-                          <article
-                            key={trip.id}
-                            className="rounded-xl border p-4"
-                          >
+                          <article key={trip.id} className="rounded-xl border p-4">
                             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                               <div>
                                 <h3 className="font-bold">
                                   {route ? `${route.origin} ← ${route.destination}` : "مسار الرحلة"}
                                 </h3>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                  {formatDate(trip.departure_at)} · {vehicle?.registration_number ?? "مركبة غير محددة"} · {trip.seats_available} مقاعد متاحة
+                                  {formatDate(trip.departure_at)} ·{" "}
+                                  {vehicle?.registration_number ?? "مركبة غير محددة"} ·{" "}
+                                  {trip.seats_available} مقاعد متاحة
                                 </p>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                  {bookings.length} حجوزات مسجلة · {bookings.filter((item) => item.checked_in_at).length} تم تسجيل حضورهم
+                                  {bookings.length} حجوزات مسجلة ·{" "}
+                                  {bookings.filter((item) => item.checked_in_at).length} تم تسجيل
+                                  حضورهم
                                 </p>
                               </div>
                               <div className="flex items-center gap-3">
@@ -1061,37 +1093,61 @@ function StudioPage() {
                                   value={trip.driver_id ?? "unassigned"}
                                   onValueChange={(value) => {
                                     void run(
-                                      () => supabase.from("trips").update({ driver_id: value === "unassigned" ? null : value }).eq("id", trip.id),
+                                      () =>
+                                        supabase
+                                          .from("trips")
+                                          .update({
+                                            driver_id: value === "unassigned" ? null : value,
+                                          })
+                                          .eq("id", trip.id),
                                       "تم تحديث سائق الرحلة",
                                     );
                                   }}
-                                  disabled={loading || ["completed", "cancelled"].includes(trip.status)}
+                                  disabled={
+                                    loading || ["completed", "cancelled"].includes(trip.status)
+                                  }
                                 >
                                   <SelectTrigger id={`driver-${trip.id}`} className="mt-2">
                                     <SelectValue placeholder="اختر السائق" />
                                   </SelectTrigger>
                                   <SelectContent>
                                     <SelectItem value="unassigned">بدون سائق</SelectItem>
-                                    {transport.drivers.filter((item) => item.is_active).map((item) => (
-                                      <SelectItem key={item.id} value={item.id}>
-                                        {item.full_name}{item.is_verified ? " · موثق" : " · غير موثق"}
-                                      </SelectItem>
-                                    ))}
+                                    {transport.drivers
+                                      .filter((item) => item.is_active)
+                                      .map((item) => (
+                                        <SelectItem key={item.id} value={item.id}>
+                                          {item.full_name}
+                                          {item.is_verified ? " · موثق" : " · غير موثق"}
+                                        </SelectItem>
+                                      ))}
                                   </SelectContent>
                                 </Select>
-                                {driver && <p className="mt-1 text-xs text-muted-foreground">الرخصة: {driver.license_number}</p>}
+                                {driver && (
+                                  <p className="mt-1 text-xs text-muted-foreground">
+                                    الرخصة: {driver.license_number}
+                                  </p>
+                                )}
                               </div>
                               <div>
                                 <Label htmlFor={`trip-status-${trip.id}`}>حالة الرحلة</Label>
                                 <Select
                                   value={trip.status}
                                   onValueChange={(value) => {
-                                    if (!canTransitionTripStatus(trip.status as TripStatus, value as TripStatus)) {
+                                    if (
+                                      !canTransitionTripStatus(
+                                        trip.status as TripStatus,
+                                        value as TripStatus,
+                                      )
+                                    ) {
                                       toast.error("انتقال حالة الرحلة غير مسموح");
                                       return;
                                     }
                                     void run(
-                                      () => supabase.from("trips").update({ status: value }).eq("id", trip.id),
+                                      () =>
+                                        supabase
+                                          .from("trips")
+                                          .update({ status: value })
+                                          .eq("id", trip.id),
                                       "تم تحديث حالة الرحلة",
                                     );
                                   }}
@@ -1101,9 +1157,13 @@ function StudioPage() {
                                     <SelectValue />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value={trip.status}>{tripStatusLabels[trip.status as TripStatus] ?? trip.status}</SelectItem>
+                                    <SelectItem value={trip.status}>
+                                      {tripStatusLabels[trip.status as TripStatus] ?? trip.status}
+                                    </SelectItem>
                                     {allowedStatuses.map((status) => (
-                                      <SelectItem key={status} value={status}>{tripStatusLabels[status]}</SelectItem>
+                                      <SelectItem key={status} value={status}>
+                                        {tripStatusLabels[status]}
+                                      </SelectItem>
                                     ))}
                                   </SelectContent>
                                 </Select>
@@ -1111,7 +1171,7 @@ function StudioPage() {
                             </div>
                           </article>
                         );
-                      })}
+                      })}}
                     </div>
                   )}
                 </section>
