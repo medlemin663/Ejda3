@@ -12,6 +12,7 @@ import {
   Package,
   Plus,
   Store,
+  Users,
   Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -151,7 +152,7 @@ function StudioPage() {
         .eq("business_id", business.id)
         .maybeSingle();
       if (error) throw error;
-      if (!company) return { company: null, vehicles: [], routes: [], trips: [] };
+      if (!company) return { company: null, vehicles: [], routes: [], drivers: [], trips: [], bookings: [] };
       const [vehicles, routes, drivers] = await Promise.all([
         supabase
           .from("vehicles")
