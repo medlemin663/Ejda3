@@ -158,6 +158,7 @@ function AuthPage() {
             phone,
             options: {
               channel: phoneChannel,
+              shouldCreateUser: false,
               data: { full_name: form.fullName, city: form.city, terms_accepted: form.terms },
             },
           });
@@ -181,9 +182,11 @@ function AuthPage() {
         typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
       toast.error(
         errorCode === "phone_provider_disabled" ||
-          message.toLowerCase().includes("unsupported phone provider")
-          ? `إرسال ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"} غير مفعّل بعد في إعدادات المصادقة. تحقّق من إعداد مزوّد الهاتف والقناة في Supabase.`
-          : (authErrors[errorCode] ?? message),
+        message.toLowerCase().includes("unsupported phone provider")
+          ? `إرسال ${phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"} غير مفعّل. يلزم تفعيل مزوّد الهاتف وإعداد القناة في Supabase.`
+          : errorCode === "provider_disabled" || message.toLowerCase().includes("provider is not enabled")
+            ? "تسجيل الدخول عبر Google غير مفعّل في Supabase. فعّل مزوّد Google وأضف بيانات OAuth."
+            : (authErrors[errorCode] ?? message),
       );
     } finally {
       setLoading(false);
@@ -424,7 +427,7 @@ function AuthPage() {
                   dir="ltr"
                   type={showPassword ? "text" : "password"}
                   required
-                  minLength={8}
+                  minLength={mode === "signup" ? 8 : undefined}
                   value={form.password}
                   onChange={(e) => update("password", e.target.value)}
                   className="h-11 pl-11 text-left"
