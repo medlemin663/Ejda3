@@ -33,3 +33,16 @@ export const getAdminDashboard = createServerFn({ method: "GET" })
       ),
     };
   });
+
+
+export const getSecurityCenterAccess = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: roles, error } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .in("role", ["platform_admin", "super_admin"]);
+    if (error) throw new Error("تعذر التحقق من صلاحية مركز الأمان");
+    return { allowed: Boolean(roles?.length) };
+  });
