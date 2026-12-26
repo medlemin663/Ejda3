@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Version-controlled security finding register. Git history provides an auditable change history; this file is not a live alert feed.",
+  "lastReviewedAt": null,
+  "findings": []
+}
