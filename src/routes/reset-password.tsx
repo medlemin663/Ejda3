@@ -33,17 +33,13 @@ function ResetPasswordPage() {
     });
     const hashParams = new URLSearchParams(window.location.hash.slice(1));
     const searchParams = new URLSearchParams(window.location.search);
-    const isRecoveryCallback =
-      hashParams.get("type") === "recovery" || searchParams.has("code");
+    const isRecoveryCallback = hashParams.get("type") === "recovery" || searchParams.has("code");
     if (hashParams.get("error") || searchParams.get("error")) {
       toast.error("رابط الاستعادة غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.");
     } else if (isRecoveryCallback) {
-      // Supabase processes the recovery callback during client initialization.
-      // Never enable password changes merely because an ordinary session exists.
-      void supabase.auth.getSession().then(({ data: current, error }) => {
-        if (!error && current.session) setReady(true);
-        else toast.error("تعذر التحقق من رابط الاستعادة. اطلب رابطاً جديداً.");
-      });
+      // Only Supabase's verified recovery event may unlock password changes.
+      // A normal session plus an arbitrary ?code= value is not proof of recovery.
+      // PASSWORD_RECOVERY is emitted after a valid recovery callback is processed.
     }
     return () => data.subscription.unsubscribe();
   }, []);
