@@ -31,13 +31,19 @@ function ResetPasswordPage() {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setReady(true);
     });
-    // The recovery event can fire before this page mounts, so also check for a session.
-    void supabase.auth.getSession().then(({ data: current }) => {
-      if (current.session) setReady(true);
-    });
-    const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
-    if (params.get("error")) {
-      toast.error("الرابط غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.");
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const searchParams = new URLSearchParams(window.location.search);
+    const isRecoveryCallback =
+      hashParams.get("type") === "recovery" || searchParams.has("code");
+    if (hashParams.get("error") || searchParams.get("error")) {
+      toast.error("رابط الاستعادة غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.");
+    } else if (isRecoveryCallback) {
+      // Supabase processes the recovery callback during client initialization.
+      // Never enable password changes merely because an ordinary session exists.
+      void supabase.auth.getSession().then(({ data: current, error }) => {
+        if (!error && current.session) setReady(true);
+        else toast.error("تعذر التحقق من رابط الاستعادة. اطلب رابطاً جديداً.");
+      });
     }
     return () => data.subscription.unsubscribe();
   }, []);
