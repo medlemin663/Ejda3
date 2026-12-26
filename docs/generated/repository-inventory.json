@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T03:36:39.071Z",
-  "commit": "375e259bc18a2a5ce936cb68b7e83881806736fc",
+  "generatedAt": "2026-12-26T13:00:55.878Z",
+  "commit": "56ca392ba73eb3164cdf41fb94bd2da42c888d1b",
   "repository": "tanstack_start_ts",
   "runtime": { "node": "24.x", "npm": ">=10.0.0" },
   "stack": {
@@ -13,14 +13,14 @@
     "packageManager": "Bun lockfile"
   },
   "counts": {
-    "routes": 22,
-    "libraries": 22,
-    "components": 53,
-    "tests": 12,
+    "routes": 23,
+    "libraries": 26,
+    "components": 54,
+    "tests": 14,
     "migrations": 42,
     "scripts": 4,
     "workflows": 9,
-    "exportedSymbols": 78,
+    "exportedSymbols": 88,
     "markdownFiles": 29,
     "localLinks": 21,
     "brokenLocalLinks": 0
@@ -146,6 +146,13 @@
       "form": true
     },
     {
+      "file": "src/routes/mfa-challenge.tsx",
+      "route": "/mfa-challenge",
+      "loader": false,
+      "serverFunction": false,
+      "form": true
+    },
+    {
       "file": "src/routes/rental.tsx",
       "route": "/rental",
       "loader": true,
@@ -192,12 +199,16 @@
     "src/lib/error-page.ts",
     "src/lib/format.ts",
     "src/lib/merchant-analytics.functions.ts",
+    "src/lib/mfa.test.ts",
+    "src/lib/mfa.ts",
     "src/lib/module-contracts.ts",
     "src/lib/notifications.functions.ts",
     "src/lib/points.functions.ts",
     "src/lib/points.server.ts",
     "src/lib/queries.ts",
     "src/lib/safe-release-utils.test.ts",
+    "src/lib/security-headers.test.ts",
+    "src/lib/security-headers.ts",
     "src/lib/support.functions.ts",
     "src/lib/utils.ts",
     "src/lib/whatsapp.test.ts",
@@ -212,6 +223,7 @@
     "src/components/MediaImage.tsx",
     "src/components/MerchantAnalytics.tsx",
     "src/components/PageHeader.tsx",
+    "src/components/SecurityCard.tsx",
     "src/components/StudioOverview.tsx",
     "src/components/ui/accordion.tsx",
     "src/components/ui/alert-dialog.tsx",
@@ -262,7 +274,9 @@
   ],
   "tests": [
     "src/lib/auth-errors.test.ts",
+    "src/lib/mfa.test.ts",
     "src/lib/safe-release-utils.test.ts",
+    "src/lib/security-headers.test.ts",
     "src/lib/whatsapp.test.ts",
     "src/lib/worker-version.test.ts",
     "src/test/app-routing.test.tsx",
@@ -330,6 +344,16 @@
       "likelyTestReference": false
     },
     {
+      "module": "src/lib/mfa.test.ts",
+      "testFiles": ["src/lib/mfa.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/mfa.ts",
+      "testFiles": ["src/lib/mfa.test.ts", "src/test/auth-ui.test.tsx"],
+      "likelyTestReference": true
+    },
+    {
       "module": "src/lib/module-contracts.ts",
       "testFiles": ["src/test/module-contracts.test.ts"],
       "likelyTestReference": true
@@ -357,6 +381,16 @@
     {
       "module": "src/lib/safe-release-utils.test.ts",
       "testFiles": ["src/lib/safe-release-utils.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/security-headers.test.ts",
+      "testFiles": ["src/lib/security-headers.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/security-headers.ts",
+      "testFiles": ["src/lib/security-headers.test.ts"],
       "likelyTestReference": true
     },
     {
@@ -411,6 +445,7 @@
     { "file": "src/routes/index.tsx", "name": "Route" },
     { "file": "src/routes/legal.tsx", "name": "Route" },
     { "file": "src/routes/market.tsx", "name": "Route" },
+    { "file": "src/routes/mfa-challenge.tsx", "name": "Route" },
     { "file": "src/routes/rental.tsx", "name": "Route" },
     { "file": "src/routes/reset-password.tsx", "name": "Route" },
     { "file": "src/routes/services.tsx", "name": "Route" },
@@ -438,6 +473,12 @@
       "file": "src/lib/merchant-analytics.functions.ts",
       "name": "getMerchantAnalytics"
     },
+    { "file": "src/lib/mfa.ts", "name": "isAal2" },
+    { "file": "src/lib/mfa.ts", "name": "hasVerifiedFactor" },
+    { "file": "src/lib/mfa.ts", "name": "verifiedTotpFactor" },
+    { "file": "src/lib/mfa.ts", "name": "normalizeTotpCode" },
+    { "file": "src/lib/mfa.ts", "name": "isValidTotpCode" },
+    { "file": "src/lib/mfa.ts", "name": "friendlyMfaError" },
     { "file": "src/lib/module-contracts.ts", "name": "MODULE_CONTRACTS" },
     { "file": "src/lib/module-contracts.ts", "name": "isCompatibleVersion" },
     {
@@ -474,6 +515,8 @@
     { "file": "src/lib/queries.ts", "name": "pointsQuery" },
     { "file": "src/lib/queries.ts", "name": "notificationCenterQuery" },
     { "file": "src/lib/queries.ts", "name": "supportTicketsQuery" },
+    { "file": "src/lib/security-headers.ts", "name": "SECURITY_HEADERS" },
+    { "file": "src/lib/security-headers.ts", "name": "withSecurityHeaders" },
     { "file": "src/lib/support.functions.ts", "name": "getSupportTickets" },
     { "file": "src/lib/support.functions.ts", "name": "createSupportTicket" },
     {
@@ -501,6 +544,7 @@
       "name": "MerchantAnalytics"
     },
     { "file": "src/components/PageHeader.tsx", "name": "PageHeader" },
+    { "file": "src/components/SecurityCard.tsx", "name": "SecurityCard" },
     { "file": "src/components/StudioOverview.tsx", "name": "StudioOverview" }
   ],
   "migrations": [

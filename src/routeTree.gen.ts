@@ -16,6 +16,7 @@ import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as MarketRouteImport } from './routes/market'
+import { Route as MfaChallengeRouteImport } from './routes/mfa-challenge'
 import { Route as RentalRouteImport } from './routes/rental'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ServicesRouteImport } from './routes/services'
@@ -63,6 +64,11 @@ const LegalRoute = LegalRouteImport.update({
 const MarketRoute = MarketRouteImport.update({
   id: '/market',
   path: '/market',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MfaChallengeRoute = MfaChallengeRouteImport.update({
+  id: '/mfa-challenge',
+  path: '/mfa-challenge',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RentalRoute = RentalRouteImport.update({
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
+  '/mfa-challenge': typeof MfaChallengeRoute
   '/rental': typeof RentalRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
@@ -167,6 +174,7 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
+  '/mfa-challenge': typeof MfaChallengeRoute
   '/rental': typeof RentalRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
+  '/mfa-challenge': typeof MfaChallengeRoute
   '/rental': typeof RentalRoute
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
@@ -215,6 +224,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/legal'
     | '/market'
+    | '/mfa-challenge'
     | '/rental'
     | '/reset-password'
     | '/services'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/legal'
     | '/market'
+    | '/mfa-challenge'
     | '/rental'
     | '/reset-password'
     | '/services'
@@ -260,6 +271,7 @@ export interface FileRouteTypes {
     | '/download'
     | '/legal'
     | '/market'
+    | '/mfa-challenge'
     | '/rental'
     | '/reset-password'
     | '/services'
@@ -284,6 +296,7 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   LegalRoute: typeof LegalRoute
   MarketRoute: typeof MarketRoute
+  MfaChallengeRoute: typeof MfaChallengeRoute
   RentalRoute: typeof RentalRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ServicesRoute: typeof ServicesRoute
@@ -340,6 +353,13 @@ declare module '@tanstack/react-router' {
       path: '/market'
       fullPath: '/market'
       preLoaderRoute: typeof MarketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mfa-challenge': {
+      id: '/mfa-challenge'
+      path: '/mfa-challenge'
+      fullPath: '/mfa-challenge'
+      preLoaderRoute: typeof MfaChallengeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/rental': {
@@ -478,6 +498,7 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   LegalRoute: LegalRoute,
   MarketRoute: MarketRoute,
+  MfaChallengeRoute: MfaChallengeRoute,
   RentalRoute: RentalRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ServicesRoute: ServicesRoute,
