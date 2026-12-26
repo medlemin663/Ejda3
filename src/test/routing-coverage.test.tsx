@@ -34,6 +34,7 @@ const AUTHENTICATED_PATHS = [
   "/rewards",
   "/studio",
   "/security-center",
+  "/queues",
 ];
 
 function makeRouter() {

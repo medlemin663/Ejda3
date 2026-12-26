@@ -13,6 +13,7 @@ import {
   LogOut,
   MapPin,
   ShieldCheck,
+  ListOrdered,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -383,6 +384,12 @@ function AccountPage() {
           className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
         >
           <Bell className="text-primary" /> الإشعارات والتذكيرات
+        </Link>
+        <Link
+          to="/queues"
+          className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+        >
+          <ListOrdered className="text-primary" /> الطوابير الرقمية
         </Link>
         <Link
           to="/support"
