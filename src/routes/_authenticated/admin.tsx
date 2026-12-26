@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import {
   Building2,
@@ -68,10 +68,10 @@ function AdminPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
-            <Link to="/security-center">
+            <a href="/security-center">
               <ShieldCheck className="size-4" />
               مركز الأمان والجودة
-            </Link>
+            </a>
           </Button>
           <Button
           type="button"
