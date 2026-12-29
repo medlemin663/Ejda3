@@ -486,8 +486,14 @@ declare
   visible_count integer;
   listing_row record;
 begin
-  if has_column_privilege('authenticated', 'public.brokerage_listings', 'owner_id', 'SELECT') then
-    raise exception 'FAIL: authenticated customers can select brokerage listing owner_id';
+  if has_column_privilege('authenticated', 'public.brokerage_listings', 'owner_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_listings', 'business_id', 'SELECT') then
+    raise exception 'FAIL: authenticated customers can select private brokerage listing identifiers';
+  end if;
+  if not has_column_privilege('authenticated', 'public.brokerage_public_offers', 'title', 'SELECT')
+    or not has_column_privilege('authenticated', 'public.brokerage_public_offers', 'display_price_mru', 'SELECT')
+    or not has_column_privilege('authenticated', 'public.brokerage_promotions', 'budget_mru', 'SELECT') then
+    raise exception 'FAIL: authenticated customers lost required public brokerage display fields';
   end if;
   if has_column_privilege('authenticated', 'public.brokerage_public_offers', 'owner_id', 'SELECT')
     or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'broker_id', 'SELECT')
@@ -577,6 +583,14 @@ begin
     or has_column_privilege('anon', 'public.brokerage_promotions', 'requested_by', 'SELECT')
     or has_column_privilege('anon', 'public.brokerage_promotions', 'reviewed_by', 'SELECT') then
     raise exception 'FAIL: anon can read private brokerage owner or promotion identity fields';
+  end if;
+  if not has_column_privilege('anon', 'public.brokerage_public_offers', 'title', 'SELECT')
+    or not has_column_privilege('anon', 'public.brokerage_public_offers', 'display_price_mru', 'SELECT') then
+    raise exception 'FAIL: anon lost required public brokerage offer fields';
+  end if;
+  if has_function_privilege('anon', 'public.get_brokerage_listings_for_user()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.get_my_brokerage_management_offers()', 'EXECUTE') then
+    raise exception 'FAIL: anon can execute private brokerage management RPCs';
   end if;
   if has_function_privilege('anon', 'public.protect_business_referral()', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.protect_business_referral()', 'EXECUTE') then
