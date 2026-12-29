@@ -7,6 +7,7 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU, toIso } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { applyArabicValidation, clearArabicValidation } from "@/lib/ejda3-ar-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -295,6 +296,8 @@ function RentalPage() {
                   required
                   disabled={loading}
                   value={start}
+                  onInvalid={(event) => applyArabicValidation(event, "بداية التأجير")}
+                  onInput={clearArabicValidation}
                   onChange={(e) => setStart(e.target.value)}
                   min={new Date(Date.now() + 3600000).toISOString().slice(0, 16)}
                   className="mt-2"
@@ -308,6 +311,8 @@ function RentalPage() {
                   required
                   disabled={loading}
                   value={end}
+                  onInvalid={(event) => applyArabicValidation(event, "نهاية التأجير")}
+                  onInput={clearArabicValidation}
                   onChange={(e) => setEnd(e.target.value)}
                   min={start || undefined}
                   className="mt-2"
