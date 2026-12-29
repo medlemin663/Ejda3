@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "purpose": "Evidence-based findings observed from connected provider checks. An open item requires triage; it is not automatically a confirmed exploit.",
-  "lastReviewedAt": "2026-12-29T14:45:00Z",
+  "lastReviewedAt": "2026-12-29T16:21:00Z",
   "findings": [
     {
       "id": "supabase-anon-exec-protect-business-referral",
@@ -111,16 +111,16 @@
     {
       "id": "booking-overlap-not-enforced",
       "title": "تداخل مواعيد الخدمات والحجوزات غير ممنوع بقيد قاعدة البيانات",
-      "description": "الدالتان book_appointment وbook_rental تنشئان الحجوزات دون فحص تعارض الفترة أو قفل المورد. الفهارس no_overlapping_appointments وno_overlapping_rentals فهارس GiST عادية وليست exclusion constraints، لذا لا تمنعان التداخلات المتزامنة. الفحص الحي وجد صفر تداخلات نشطة حالياً.",
+      "description": "إعادة الفحص المباشر في 2026-12-29 أكدت وجود exclusion constraints فعليين في الإنتاج على appointments وrental_bookings، مع صفر تداخلات نشطة. القيود تستخدم نطاق [) وحالات النشاط المتوقعة. لكن أسماء القيود الحية غير مسجلة في supabase_migrations.schema_migrations؛ أضيف finding منفصل لهذا الانجراف. لا يعني الحل تطبيق migration الفرع.",
       "severity": "high",
-      "status": "open",
+      "status": "resolved",
       "source": "Supabase live pg_get_functiondef and pg_indexes inspection",
       "environment": "production",
       "detectedAt": "2026-12-29T14:45:00Z",
-      "updatedAt": "2026-12-29T14:45:00Z",
+      "updatedAt": "2026-12-29T16:21:00Z",
       "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva",
-      "reproduction": "book_appointment and book_rental insert active reservations without conflict checks; pg_indexes confirms the similarly named GiST indexes are non-unique indexes, not exclusion constraints.",
-      "remediation": "Migration 20261229150000_enforce_booking_no_overlap.sql adds exclusion constraints with a preflight guard and removes the redundant plain GiST indexes. Run isolated regression tests and recheck live overlap counts immediately before any separately approved production application.",
+      "reproduction": "pg_constraint.contype='x' يعرض no_overlapping_appointments وno_overlapping_rentals؛ استعلام التداخل النشط يعيد صفراً لكلا الجدولين.",
+      "remediation": "تم تأكيد الحماية الحية. migration الفرع 20261229150000 أصبحت idempotent وتتعرف على القيود القائمة، واختبارها ناجح في CI. سوِّ سجل migration history عبر إجراء معتمد فقط بعد مراجعة المخطط، ولا تعِد تنفيذ DDL على الإنتاج بلا موافقة.",
       "owner": "Booking platform and database engineering"
     },
     {
@@ -152,6 +152,21 @@
       "reproduction": "Netlify getAllEnvVars returned SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY only; client.server.ts requires SUPABASE_SERVICE_ROLE_KEY.",
       "remediation": "Add the correct service role secret through a secure owner-controlled process after approval; never commit it or expose it to VITE_* client variables. Then validate affected server-only features on a deploy preview.",
       "owner": "Platform operations"
+    },
+    {
+      "id": "supabase-booking-constraints-untracked",
+      "title": "قيود منع تداخل الحجوزات موجودة في الإنتاج لكن غير ممثلة في سجل migrations",
+      "description": "وجد الفحص الحي exclusion constraints باسم no_overlapping_appointments وno_overlapping_rentals، بينما سجل supabase_migrations.schema_migrations لا يتضمن migration منشئة لهما. هذا انجراف بين المخطط الفعلي وسجل النشر؛ لا دليل على وجود تداخلات نشطة حالياً.",
+      "severity": "medium",
+      "status": "open",
+      "source": "Supabase live pg_constraint inspection and migration history",
+      "environment": "production",
+      "detectedAt": "2026-12-29T16:21:00Z",
+      "updatedAt": "2026-12-29T16:21:00Z",
+      "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva",
+      "reproduction": "pg_constraint يعرض exclusion constraints على public.appointments وpublic.rental_bookings؛ list_migrations ينتهي عند 20261229114804 ولا يسجل 20261229150000.",
+      "remediation": "لا تعِد تنفيذ إنشاء القيود. راجع مصدر إنشائها وسجل النشر، ثم سوِّ migration history بإجراء Supabase معتمد بعد موافقة مستقلة. migration الفرع أصبحت تتعرف على القيود المكافئة وتختبر ذلك في CI.",
+      "owner": "Database reliability"
     }
   ]
 }
