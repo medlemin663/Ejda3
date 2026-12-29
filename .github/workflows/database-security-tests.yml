@@ -8,7 +8,7 @@ on:
       - ".github/workflows/database-security-tests.yml"
   push:
     branches:
-      - fix/live-db-security-regressions
+      - "fix/**"
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
@@ -39,6 +39,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
       - name: Run isolated PostgreSQL security regression tests
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/security_regression.sql
+      - name: Run business referral trigger hardening tests
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/business_referral_trigger_security.sql
