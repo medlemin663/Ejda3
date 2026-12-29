@@ -1,7 +1,7 @@
 -- Correct only the fixed demo catalog records created by the demo seed migration.
 -- This migration is intentionally not applied by this change set.
--- Existing trip schedules are left untouched because reservations may already reference them;
--- fresh seed installs now receive rounded departure times in the seed migration.
+-- Existing trip schedules are left untouched because reservations may already reference them.
+-- The historical seed migration below is restored byte-for-byte to its production version.
 
 do $correction$
 declare
