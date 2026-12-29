@@ -43,6 +43,8 @@ jobs:
         uses: actions/checkout@v7
       - name: Run isolated PostgreSQL security regression tests
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/security_regression.sql
+      - name: Test demo catalog correction migration
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/demo_catalog_correction.sql
       - name: Run business referral trigger hardening tests
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/business_referral_trigger_security.sql
       - name: Check point transfer lock ordering
