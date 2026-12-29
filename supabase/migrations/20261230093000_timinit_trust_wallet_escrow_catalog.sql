@@ -491,3 +491,82 @@ $$;
 revoke all on function public.get_my_wallet_balances() from public,anon;
 grant execute on function public.get_my_wallet_balances() to authenticated;
 
+
+-- Multi-facet product discovery with optional distance ranking.
+-- Coordinates are only used when the user explicitly supplies them; missing coordinates yield NULL distance.
+create or replace function public.search_catalog_products(
+  p_query text default null,
+  p_category_id uuid default null,
+  p_city text default null,
+  p_neighborhood text default null,
+  p_sale_type text default null,
+  p_condition text default null,
+  p_min_price numeric default null,
+  p_max_price numeric default null,
+  p_delivery_only boolean default false,
+  p_latitude double precision default null,
+  p_longitude double precision default null,
+  p_radius_km double precision default null,
+  p_sort text default 'newest',
+  p_limit integer default 30,
+  p_offset integer default 0
+) returns table(
+  product_id uuid, product_name text, description text, price_mru numeric,
+  condition text, sale_type text, attributes jsonb, image_url text,
+  store_id uuid, store_name text, business_id uuid, business_name text,
+  city text, neighborhood text, market_name text, offers_delivery boolean,
+  delivery_fee_mru numeric, distance_km double precision,
+  average_rating numeric, review_count bigint, category_id uuid, category_name text
+) language sql stable set search_path = public as $$
+  with recursive category_tree as (
+    select c.id from public.categories c where p_category_id is not null and c.id=p_category_id
+    union all
+    select child.id from public.categories child join category_tree parent on child.parent_id=parent.id
+  ), candidates as (
+    select p.id as product_id,p.name as product_name,p.description,p.price_mru,p.condition,p.sale_type,
+      p.attributes,p.image_url,s.id as store_id,s.name as store_name,b.id as business_id,b.name as business_name,
+      coalesce(nullif(p.neighborhood,''),s.neighborhood,b.neighborhood) as neighborhood,
+      coalesce(nullif(p.market_name,''),s.market_name,b.market_name) as market_name,
+      coalesce(nullif(s.city,''),b.city) as city,
+      (p.delivery_available or s.offers_delivery or b.offers_delivery) as offers_delivery,
+      case when p.delivery_available then 0::numeric else coalesce(s.delivery_fee_mru,b.delivery_fee_mru,0) end as delivery_fee_mru,
+      case when p_latitude between -90 and 90 and p_longitude between -180 and 180
+        and s.latitude between -90 and 90 and s.longitude between -180 and 180
+      then 6371 * acos(least(1::double precision,greatest(-1::double precision,
+        cos(radians(p_latitude))*cos(radians(s.latitude))*cos(radians(s.longitude)-radians(p_longitude))
+        + sin(radians(p_latitude))*sin(radians(s.latitude))))) else null end as distance_km,
+      coalesce(r.average_rating,0) as average_rating,coalesce(r.review_count,0) as review_count,
+      c.id as category_id,c.name_ar as category_name
+    from public.products p
+    join public.stores s on s.id=p.store_id and s.is_active
+    join public.businesses b on b.id=s.business_id and b.is_active
+    left join public.categories c on c.id=p.category_id and c.is_active
+    left join public.trust_product_rating_summary r on r.product_id=p.id
+    where p.is_active
+      and (p_query is null or p_query='' or p.name ilike '%'||p_query||'%' or p.description ilike '%'||p_query||'%' or p.attributes::text ilike '%'||p_query||'%')
+      and (p_category_id is null or p.category_id in (select id from category_tree))
+      and (p_city is null or p_city='' or coalesce(nullif(s.city,''),b.city)=p_city)
+      and (p_neighborhood is null or p_neighborhood='' or coalesce(nullif(p.neighborhood,''),s.neighborhood,b.neighborhood)=p_neighborhood)
+      and (p_sale_type is null or p.sale_type=p_sale_type)
+      and (p_condition is null or p.condition=p_condition)
+      and (p_min_price is null or p.price_mru>=p_min_price)
+      and (p_max_price is null or p.price_mru<=p_max_price)
+      and (not p_delivery_only or p.delivery_available or s.offers_delivery or b.offers_delivery)
+  )
+  select product_id,product_name,description,price_mru,condition,sale_type,attributes,image_url,
+    store_id,store_name,business_id,business_name,city,neighborhood,market_name,offers_delivery,
+    delivery_fee_mru,distance_km,average_rating,review_count,category_id,category_name
+  from candidates
+  where p_radius_km is null or (distance_km is not null and distance_km<=p_radius_km)
+  order by
+    case when p_sort='price_asc' then price_mru end asc nulls last,
+    case when p_sort='price_desc' then price_mru end desc nulls last,
+    case when p_sort='nearest' then distance_km end asc nulls last,
+    case when p_sort='rating' then average_rating end desc nulls last,
+    case when p_sort='popular' then review_count end desc nulls last,
+    case when p_sort not in ('price_asc','price_desc','nearest','rating','popular') then product_id end desc
+  limit greatest(1,least(p_limit,100)) offset greatest(0,p_offset);
+$$;
+revoke all on function public.search_catalog_products(text,uuid,text,text,text,text,numeric,numeric,boolean,double precision,double precision,double precision,text,integer,integer) from public;
+grant execute on function public.search_catalog_products(text,uuid,text,text,text,text,numeric,numeric,boolean,double precision,double precision,double precision,text,integer,integer) to anon,authenticated;
+
