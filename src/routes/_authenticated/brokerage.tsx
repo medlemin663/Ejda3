@@ -34,14 +34,13 @@ export const Route = createFileRoute("/_authenticated/brokerage")({
 
 type Listing = {
   id: string;
-  owner_id: string;
-  business_id: string | null;
   title: string;
   description: string;
   category: string;
   city: string;
   status: "open" | "paused" | "closed";
   created_at: string;
+  is_mine: boolean;
 };
 type Agreement = {
   id: string;
@@ -129,25 +128,17 @@ function BrokeragePage() {
       if (authError || !authData.user) throw new Error("يجب تسجيل الدخول لاستخدام الوساطة");
       const userId = authData.user.id;
       const [listingResult, agreementResult, offerResult, promotionResult] = await Promise.all([
-        db
-          .from("brokerage_listings")
-          .select("id,owner_id,business_id,title,description,category,city,status,created_at")
-          .order("created_at", { ascending: false })
-          .limit(100),
+        db.rpc("get_brokerage_listings_for_user"),
         db
           .from("brokerage_agreements")
           .select("*")
           .or(`owner_id.eq.${userId},broker_id.eq.${userId}`)
           .order("created_at", { ascending: false })
           .limit(100),
-        db
-          .from("brokerage_public_offers")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(100),
+        db.rpc("get_my_brokerage_management_offers"),
         db
           .from("brokerage_promotions")
-          .select("*")
+          .select("id,public_offer_id,placement,duration_days,budget_mru,status,starts_at,ends_at,created_at")
           .order("created_at", { ascending: false })
           .limit(50),
       ]);
@@ -290,7 +281,7 @@ function BrokeragePage() {
 
   const { userId, listings, agreements, offers, promotions } = query.data;
   const openListings = listings.filter(
-    (item) => item.status === "open" && item.owner_id !== userId,
+    (item) => item.status === "open" && !item.is_mine,
   );
   const myOffers = offers.filter((item) => item.broker_id === userId || item.owner_id === userId);
   const offerTitle = (id: string) => offers.find((item) => item.id === id)?.title ?? "عرض وساطة";
