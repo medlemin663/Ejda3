@@ -122,7 +122,7 @@ Advisor أكد أن حماية كلمات المرور المخترقة غير �
 - تمكين leaked-password protection: لم ينفذ؛ إعداد خدمة يتطلب مراجعة وموافقة.
 - اختبارات E2E للمال والحجز: لم تكتمل.
 - فحص الاستضافة والنطاق: مكتمل قراءة فقط؛ Netlify production قديم وآخر deploy تم تخطيه بسبب نفاد الرصيد، والنطاق الأساسي يعرض خطأ تحميل. لا نشر أو DNS changes.
-- حدث فشل CI مؤقت بعد تغيير أسماء migrations بسبب مرجع قديم في security_regression.sql؛ تم تصحيحه، وأصبح تشغيل Database security regression tests الأحدث ناجحاً. Verify للتطبيق على آخر commit ما زال قيد التنفيذ عند تحديث هذا التقرير.
+- حدث فشل CI مؤقت بعد تغيير أسماء migrations بسبب مرجع قديم في security_regression.sql؛ تم تصحيحه. Database security regression tests نجح في run 52543650175 على commit b06694f. Verify نجح في run 52543846161 على commit cf53fbb بعد تغييرات الكود؛ التغييرات اللاحقة على الفرع توثيقية فقط، وتشغيل Verify على أحدث commit التوثيقي قيد الانتظار.
 - تطبيق migrations أو النشر: لم ينفذ.
 
 ## بوابات الإغلاق قبل الإنتاج
