@@ -2354,6 +2354,38 @@ export type Database = {
           referral_code: string | null
         }[]
       }
+      get_brokerage_listings_for_user: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          title: string
+          description: string
+          category: string
+          city: string
+          status: string
+          created_at: string
+          is_mine: boolean
+        }[]
+      }
+      get_my_brokerage_management_offers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          agreement_id: string
+          listing_id: string
+          broker_id: string
+          owner_id: string
+          broker_display_name: string
+          title: string
+          description: string
+          category: string
+          city: string
+          display_price_mru: number
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }[]
+      }
       respond_listing_offer: {
         Args: { p_offer_id: string; p_status: string }
         Returns: string
