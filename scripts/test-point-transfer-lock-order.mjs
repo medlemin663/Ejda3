@@ -18,11 +18,9 @@ if (lockPosition < 0 || dailyPosition < 0 || monthlyPosition < 0 || balancePosit
 }
 
 if (
-  !(
-    lockPosition < dailyPosition &&
-    lockPosition < monthlyPosition &&
-    lockPosition < balancePosition
-  )
+  lockPosition >= dailyPosition ||
+  lockPosition >= monthlyPosition ||
+  lockPosition >= balancePosition
 ) {
   throw new Error("Point transfer account locks must precede daily/monthly and balance checks.");
 }
