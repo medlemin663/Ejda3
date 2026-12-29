@@ -111,8 +111,7 @@ function MarketPage() {
     [
       "مرحباً، أود الاستفسار عن طلب من متجر TIMINIT:",
       ...cart.map(
-        (item) =>
-          `- ${item.name} × ${item.quantity}: ${formatMRU(item.price * item.quantity)}`,
+        (item) => `- ${item.name} × ${item.quantity}: ${formatMRU(item.price * item.quantity)}`,
       ),
       `الإجمالي: ${formatMRU(total)}`,
       "هذا استفسار مبدئي عبر واتساب ولا يُعد طلباً مؤكداً داخل المنصة.",
