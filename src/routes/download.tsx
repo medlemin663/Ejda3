@@ -101,10 +101,7 @@ function DownloadPage() {
           </dl>
           <div className="mt-5 rounded-xl bg-muted p-4">
             <p className="text-xs font-bold text-muted-foreground">بصمة التحقق SHA-256</p>
-            <code
-              dir="ltr"
-              className="mt-2 block break-all text-xs leading-6 text-foreground"
-            >
+            <code dir="ltr" className="mt-2 block break-all text-xs leading-6 text-foreground">
               2c644d4cba2c2fc8f741f667dd822c942438dd6074e3a95103d72541fb61da1a
             </code>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
