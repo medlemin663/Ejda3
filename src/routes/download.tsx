@@ -46,7 +46,7 @@ const installSteps = [
 const appFacts = [
   { label: "الحزمة", value: "ink.timinitt.app" },
   { label: "الإصدار", value: "1.0.0" },
-  { label: "أندرويد المطلوب", value: "API 24 فأعلى" },
+  { label: "إصدار أندرويد", value: "7.0 فأعلى" },
   { label: "الموقع المرتبط", value: "https://timinitt.ink" },
 ];
 
@@ -76,7 +76,7 @@ function DownloadPage() {
           </div>
           <p className="mt-4 text-sm leading-7 text-muted-foreground">
             ملف موقّع وجاهز للتثبيت المباشر. الحزمة ink.timinitt.app والإصدار 1.0.0، ويفتح النطاق
-            الحالي https://timinitt.ink دون أي تغيير في DNS.
+            الحالي https://timinitt.ink دون الحاجة إلى تغيير إعدادات هاتفك.
           </p>
           <a
             href={APK_URL}
@@ -99,6 +99,18 @@ function DownloadPage() {
               </div>
             ))}
           </dl>
+          <div className="mt-5 rounded-xl bg-muted p-4">
+            <p className="text-xs font-bold text-muted-foreground">بصمة التحقق SHA-256</p>
+            <code
+              dir="ltr"
+              className="mt-2 block break-all text-xs leading-6 text-foreground"
+            >
+              2c644d4cba2c2fc8f741f667dd822c942438dd6074e3a95103d72541fb61da1a
+            </code>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              استخدم هذه البصمة للتحقق من سلامة الملف بعد تنزيله.
+            </p>
+          </div>
           <ol className="mt-6 space-y-3">
             {installSteps.map((step, index) => (
               <li key={step} className="flex gap-3 text-sm leading-7 text-muted-foreground">
@@ -124,11 +136,11 @@ function DownloadPage() {
           <ul className="mt-6 space-y-3 text-sm leading-7 text-muted-foreground">
             <li className="flex gap-3">
               <CheckCircle2 className="mt-1.5 size-4 shrink-0 text-primary" />
-              <span>أيقونات PNG بمقاسات 192 و512 وmaskable جاهزة في manifest الموقع.</span>
+              <span>أيقونات واضحة ومناسبة لشاشات الهواتف والأجهزة اللوحية.</span>
             </li>
             <li className="flex gap-3">
               <CheckCircle2 className="mt-1.5 size-4 shrink-0 text-primary" />
-              <span>وضع العرض standalone، فلا يحوّل التثبيت المستخدمين قسرًا إلى أي متجر.</span>
+              <span>يفتح كتطبيق مستقل من الشاشة الرئيسية دون الحاجة إلى متجر التطبيقات.</span>
             </li>
             <li className="flex gap-3">
               <CheckCircle2 className="mt-1.5 size-4 shrink-0 text-primary" />
