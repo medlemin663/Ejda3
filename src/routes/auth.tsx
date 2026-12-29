@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { applyArabicValidation, clearArabicValidation } from "@/lib/ejda3-ar-utils";
 import {
   friendlyAuthError,
   isValidMauritanianPhone,
@@ -326,6 +327,8 @@ function AuthPage() {
                   minLength={2}
                   maxLength={100}
                   value={form.fullName}
+                  onInvalid={(event) => applyArabicValidation(event, "الاسم الكامل")}
+                  onInput={clearArabicValidation}
                   onChange={(e) => update("fullName", e.target.value)}
                   className="mt-2 h-11"
                   placeholder="مثال: محمد عبد الله"
@@ -368,6 +371,8 @@ function AuthPage() {
                   dir="ltr"
                   required
                   value={form.phone}
+                  onInvalid={(event) => applyArabicValidation(event, "رقم الهاتف")}
+                  onInput={clearArabicValidation}
                   onChange={(e) => update("phone", e.target.value)}
                   className="mt-2 h-11 text-left"
                   placeholder="+222XXXXXXXX"
@@ -385,6 +390,8 @@ function AuthPage() {
                     pattern="[0-9]{6}"
                     maxLength={6}
                     value={form.otp}
+                    onInvalid={(event) => applyArabicValidation(event, "رمز التحقق")}
+                    onInput={clearArabicValidation}
                     onChange={(e) => update("otp", e.target.value)}
                     className="mt-2 h-11 text-left tracking-[.5em]"
                     placeholder="000000"
@@ -424,6 +431,8 @@ function AuthPage() {
                 type="email"
                 required
                 value={form.email}
+                onInvalid={(event) => applyArabicValidation(event, "البريد الإلكتروني")}
+                onInput={clearArabicValidation}
                 onChange={(e) => update("email", e.target.value)}
                 className="mt-2 h-11 text-left"
                 placeholder="name@example.com"
@@ -452,6 +461,8 @@ function AuthPage() {
                   required
                   minLength={mode === "signup" ? 8 : undefined}
                   value={form.password}
+                  onInvalid={(event) => applyArabicValidation(event, "كلمة المرور")}
+                  onInput={clearArabicValidation}
                   onChange={(e) => update("password", e.target.value)}
                   className="h-11 pl-11 text-left"
                   placeholder="8 أحرف على الأقل"
@@ -475,6 +486,8 @@ function AuthPage() {
                 dir="ltr"
                 required
                 value={form.phone}
+                onInvalid={(event) => applyArabicValidation(event, "رقم الهاتف")}
+                onInput={clearArabicValidation}
                 onChange={(e) => update("phone", e.target.value)}
                 className="mt-2 h-11 text-left"
                 placeholder="+222XXXXXXXX"
