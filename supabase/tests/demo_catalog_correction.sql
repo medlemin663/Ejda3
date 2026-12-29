@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Isolated fixture for the forward-only demo catalog correction.
 begin;
@@ -65,8 +65,8 @@ values
   ('55555555-5555-4555-8555-000000000005', '22222222-2222-4222-8222-000000000002'),
   ('55555555-5555-4555-8555-000000000006', '22222222-2222-4222-8222-000000000002');
 
-\\ir ../migrations/20261229130000_correct_demo_catalog_consistency.sql
-\\ir ../migrations/20261229130000_correct_demo_catalog_consistency.sql
+\ir ../migrations/20261229130000_correct_demo_catalog_consistency.sql
+\ir ../migrations/20261229130000_correct_demo_catalog_consistency.sql
 
 do $assert_demo_catalog$
 begin
