@@ -145,8 +145,25 @@ before insert on public.referral_guard_fixture
 for each row execute function public.protect_business_referral();
 
 insert into auth.users (id, email) values
+  ('11111111-1111-4111-8111-111111111111', 'sender@example.invalid'),
+  ('22222222-2222-4222-8222-222222222222', 'recipient-checker@example.invalid'),
   ('33333333-3333-4333-8333-333333333333', null),
+  ('44444444-4444-4444-8444-444444444444', 'admin@example.invalid'),
   ('55555555-5555-4555-8555-555555555555', 'not-eligible@example.invalid');
+
+create table public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text not null,
+  phone text,
+  referral_code text unique
+);
+
+insert into public.profiles (id, full_name, phone, referral_code) values
+  ('11111111-1111-4111-8111-111111111111', 'Target Recipient', '+22246000001', 'TARGET111'),
+  ('22222222-2222-4222-8222-222222222222', 'Lookup Tester', '+22246000002', 'TESTER222'),
+  ('33333333-3333-4333-8333-333333333333', 'Null Email User', '+22246000003', 'NULL333'),
+  ('44444444-4444-4444-8444-444444444444', 'Platform Admin', '+22246000004', 'ADMIN444'),
+  ('55555555-5555-4555-8555-555555555555', 'Ineligible User', '+22246000005', 'INEL555');
 
 insert into public.user_roles (user_id, role) values
   ('11111111-1111-4111-8111-111111111111', 'customer'),
@@ -175,6 +192,7 @@ values (
 
 \ir ../migrations/20261225164135_live_database_security_regressions.sql
 \ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
+\ir ../migrations/20261229170000_harden_point_recipient_lookup.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
@@ -267,6 +285,44 @@ begin
   end;
 end;
 $place_order_null_items$;
+
+-- DB-08: recipient lookup returns minimal identity data and is rate-limited per account.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+
+do $recipient_lookup_minimization_and_rate_limit$
+declare
+  v_recipient record;
+  i integer;
+begin
+  select * into v_recipient
+  from public.resolve_point_recipient('+22246000001');
+
+  if v_recipient.id <> '11111111-1111-4111-8111-111111111111' then
+    raise exception 'FAIL: recipient lookup did not resolve the expected phone';
+  end if;
+  if v_recipient.full_name <> 'Target Recipient' then
+    raise exception 'FAIL: recipient lookup did not return the expected display name';
+  end if;
+  if v_recipient.referral_code is not null then
+    raise exception 'FAIL: recipient lookup disclosed the recipient referral code';
+  end if;
+
+  for i in 2..10 loop
+    perform * from public.resolve_point_recipient('TARGET111');
+  end loop;
+
+  begin
+    perform * from public.resolve_point_recipient('TARGET111');
+    raise exception 'FAIL: recipient lookup exceeded its rate limit';
+  exception
+    when others then
+      if sqlerrm <> 'Too many recipient lookup attempts' then
+        raise;
+      end if;
+  end;
+end;
+$recipient_lookup_minimization_and_rate_limit$;
 
 -- DB-01: an authenticated user may inspect their own role, not another user's role.
 set local role authenticated;
