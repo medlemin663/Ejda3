@@ -33,7 +33,7 @@ begin
       'service_provider',
       'خدمات تغيير زيوت السيارات وفحصها.',
       'نواكشوط',
-      null,
+      '',
       true
     ),
     (
@@ -44,7 +44,7 @@ begin
       'service_provider',
       'تصوير المناسبات والأعراس وخدمات المونتاج.',
       'نواكشوط',
-      null,
+      '',
       true
     )
   on conflict (id) do nothing;
