@@ -178,6 +178,10 @@ values (
 );
 
 \ir ../migrations/20261225113000_live_database_security_regressions.sql
+\ir ../migrations/20261229160000_revoke_public_trigger_function_execution.sql
+
+-- Trigger execution remains intact after revoking direct API execution.
+insert into public.referral_guard_fixture (id) values (1);
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
 set local role authenticated;
