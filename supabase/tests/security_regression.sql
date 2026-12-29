@@ -137,11 +137,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
-begin
-  return new;
-end;
-$;
+as 'BEGIN RETURN NEW; END;';
 grant execute on function public.protect_business_referral() to anon, authenticated;
 create table public.referral_guard_fixture (id integer primary key);
 create trigger referral_guard_fixture_before_insert
