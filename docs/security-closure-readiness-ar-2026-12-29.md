@@ -1,25 +1,29 @@
 # جاهزية الإغلاق الأمني — Ejda3
 
-**الحالة:** تحسنت بوابات الاختبار وأصبحت نتائج CI مؤكدة على أحدث commit في PR #91، لكن الإغلاق الأمني النهائي ما زال محظورًا. بقيت معالجة ACL لدالة trigger معلّقة كتغيير migration غير مطبق، كما لم تُراجع تنبيهات Dependabot الفردية ولم تكتمل اختبارات الأدوار المسجلة.
+**الحالة:** تحقق متقدم، لكن الإغلاق الأمني النهائي غير مكتمل. جميع GitHub workflows الخمسة نجحت على أحدث commit في PR #91. لا تزال معالجة ACL لدالة trigger معلّقة كتغيير migration غير مطبق، وتنبيهات Dependabot لم تُراجع فرديًا، واختبارات أدوار المستخدمين المسجلين غير مكتملة.
 
 ## مرجع الفحص
 
 - المستودع: `medlemin663/Ejda3`.
 - طلب الدمج: #91، من `fix/security-e2e-migration-registry` إلى `main`.
-- أحدث commit تم فحصه: `14242972164d290fbba95c2dec6fec7ebc4ba5d0`.
-- PR ما زال مفتوحًا وقابلًا للدمج، ولم يُدمج وقت الفحص.
+- أحدث commit تم التحقق منه: `9efc9e739f389b59d1ba99b3d190b62376bea36b`.
+- PR ما زال مفتوحًا وغير مدمج.
 
-## نتائج CI على أحدث commit
+## نتائج GitHub Actions على أحدث commit
 
-تم التحقق من تشغيلات GitHub Actions المرتبطة مباشرة بأحدث commit، وجميع الـ workflows الخمسة اكتملت بنجاح:
+تم استرجاع تشغيلات Actions المرتبطة مباشرة بالـ commit أعلاه؛ جميعها مكتملة وناجحة:
 
-- Browser E2E — run `52579387677` — success.
-- Verify application — run `52579387719` — success.
-- Database security regression tests — run `52579387787` — success.
-- Documentation intelligence — run `52579387655` — success؛ مهمة audit نجحت ومهمة refresh-documentation متخطاة.
-- CI — run `52579387696` — success.
+- Browser E2E — run `52581064766` — success.
+- Verify application — run `52581064759` — success.
+- Database security regression tests — run `52581064796` — success.
+- Documentation intelligence — run `52581064863` — success.
+- CI — run `52581064837` — success.
 
-تم فحص jobs والخطوات الأساسية لـ E2E وVerify وDatabase security regression وDocumentation intelligence، وجميعها ناجحة. لا يُعاد استخدام أرقام تشغيلات commit السابق كدليل على commit الحالي.
+## مزودو الاستضافة
+
+- Vercel check فشل بسبب حد معدل البناء/الترقية (build-rate-limit)، وليس بسبب فشل اختبار التطبيق.
+- Netlify أنشأ Deploy Preview تلقائيًا عند تحديث PR؛ هذا ليس نشرًا إنتاجيًا. لم أشغّل نشرًا يدويًا. لتجنب تكرار ذلك، أُضيفت علامة `[skip netlify]` إلى رسالة تحديث هذا التقرير. يجب إبقاء Netlify خارج مسار النشر حتى موافقة المستخدم.
+- لم يحدث نشر إنتاجي على Netlify أو Vercel أو Cloudflare.
 
 ## سجل Supabase migrations
 
@@ -33,7 +37,7 @@
 - `live_database_security_regressions` — `20261225164135`.
 - `seed_demo_catalog` — `20261229114804`.
 
-فحص Drizzle journal في PR يتحقق من ملفات Drizzle المرآتية، وتتابع journal، ومطابقة الترتيب مع timestamps الخاصة بملفات Supabase. Supabase يظل مصدر الترحيل المعتمد.
+فحص Drizzle journal في PR يتحقق من ملفات Drizzle المرآتية، وتتابع journal، ومطابقة الترتيب مع timestamps الخاصة بملفات Supabase.
 
 **حد التحقق المهم:** سجل Supabase المتاح يعرض أسماء migrations وإصداراتها ولا يعرض SQL التاريخي الذي نُفّذ. لذلك لم تتم مقارنة SQL التاريخي بايتًا ببايت مع الملفات. لا تشغّل `supabase db push` قبل إجراء مقارنة موثوقة للمخطط والآثار الفعلية لكل migration.
 
@@ -43,7 +47,7 @@
 
 `/account`, `/admin`, `/brokerage`, `/moderation-support`, `/notifications`, `/operations`, `/queues`, `/referrals`, `/rewards`, `/security-center`, `/studio`.
 
-نجح workflow الخاص بـ Browser E2E على أحدث commit. تستخدم الاختبارات mock محليًا ومفتاحًا وهميًا ولا تتصل بقاعدة الإنتاج ولا ترسل بيانات اعتماد.
+نجح Browser E2E على أحدث commit. تستخدم الاختبارات mock محليًا ولا تتصل بقاعدة الإنتاج.
 
 **ما لم يغط بعد:** جلسات المستخدم المسجل غير الإداري، وأدوار الإدارة المختلفة، واختبارات رفض الوصول بعد سحب الدور، وتدفقات الكتابة. لا تعتبر حماية الزائر غير المسجل إثباتًا لصحة عزل الأدوار بعد تسجيل الدخول.
 
@@ -57,7 +61,7 @@
 - أظهر تحذيرًا بأن حماية كلمات المرور المسربة في Supabase Auth معطلة.
 - أكد فحص كتالوج PostgreSQL وجود 42 دالة SECURITY DEFINER في schema `public`: واحدة قابلة للاستدعاء من `anon`، و32 من `authenticated`. كما أن 41 لديها `search_path=public, pg_temp`، بينما دالة trigger المشار إليها لديها `search_path=public` فقط.
 
-تمت قراءة تعريف الدالة الحية، وتأكد أنها `SECURITY DEFINER` وأن أدوار API تستطيع استدعاءها مباشرة. أضاف PR migration لسحب EXECUTE من `PUBLIC` و`anon` و`authenticated`، مع اختبار SQL يتحقق من منع الاستدعاء المباشر وبقاء trigger يعمل. **لم تُطبق migration على الإنتاج**؛ لذا ما زال التحذير الحي قائمًا حتى الآن. لا تغيّر ACL للدوال الـ32 الأخرى جماعيًا؛ يلزم تدقيق صلاحيات كل RPC أولًا.
+تمت قراءة تعريف الدالة الحية، وتأكد أنها `SECURITY DEFINER` وأن أدوار API تستطيع استدعاءها مباشرة. أضاف PR migration لسحب EXECUTE من `PUBLIC` و`anon` و`authenticated`، مع اختبار SQL يتحقق من منع الاستدعاء المباشر وبقاء trigger يعمل. **لم تُطبق migration على الإنتاج**؛ لذا ما زال التحذير الحي قائمًا. تمت مراجعة مجموعة من الدوال المالية والإدارية الحساسة، لكن لم يكتمل التدقيق الفردي لكل RPC من مجموعة الـ32. لا تغيّر ACL جماعيًا.
 
 ## الاعتماديات وDependabot
 
@@ -69,7 +73,7 @@
 - لم تُطبق migrations أو SQL على Supabase الإنتاج.
 - لم تتغير إعدادات Supabase Auth.
 - لم يُنشأ مشروع أو فرع Supabase مدفوع.
-- لم يحدث نشر عبر Netlify أو Cloudflare أو Vercel.
+- لم يحدث نشر إنتاجي.
 - استعلامات Supabase في هذه المراجعة كانت للقراءة فقط.
 
 ## قرار الإغلاق والخطوات المتبقية
@@ -83,4 +87,4 @@
 5. مراجعة إعداد حماية كلمات المرور المسربة في Auth وتحديد مسار تمكينها؛ لم يُغيّر الإعداد في هذه الجولة.
 6. مقارنة المخطط الفعلي مع migrations التاريخية قبل أي `db push`.
 
-**الخلاصة:** CI على أحدث commit أخضر، وسجل migrations متطابق من حيث الأسماء والإصدارات مع استثناء migration مستقبلية واحدة. لكن لا تزال هناك نقاط أمنية حية غير معالجة، ولذلك تبقى المنصة في حالة «تحقق متقدم — غير مغلقة أمنيًا».
+**الخلاصة:** GitHub Actions أخضر على أحدث commit، وسجل migrations متطابق من حيث الأسماء والإصدارات مع استثناء migration مستقبلية واحدة. لكن توجد نقاط أمنية حية غير معالجة، ولذلك تبقى المنصة في حالة «تحقق متقدم — غير مغلقة أمنيًا».
