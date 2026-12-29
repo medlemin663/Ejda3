@@ -173,7 +173,7 @@ values (
   '22222222-2222-4222-8222-222222222222'
 );
 
-\ir ../migrations/20261225113000_live_database_security_regressions.sql
+\ir ../migrations/20261225164135_live_database_security_regressions.sql
 \ir ../migrations/20261229160000_revoke_public_trigger_function_execution.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
