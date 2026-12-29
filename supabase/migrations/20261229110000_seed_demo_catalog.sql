@@ -46,7 +46,9 @@ begin
     ('22222222-2222-4222-8222-000000000001', v_owner, 'متجر أمان للتجارة', 'aman-store', 'shop', 'مواد غذائية وإلكترونيات ومستلزمات المنزل بأسعار منافسة، توصيل داخل نواكشوط.', 'نواكشوط', '+222 45 00 00 01', true),
     ('22222222-2222-4222-8222-000000000002', v_owner, 'ورشة النور للصيانة', 'nour-maintenance', 'service_provider', 'صيانة مكيفات وسيارات وسباكة وكهرباء على يد حرفيين معتمدين.', 'نواكشوط', '+222 45 00 00 02', true),
     ('22222222-2222-4222-8222-000000000003', v_owner, 'مؤسسة السالم لتأجير المعدات', 'salem-rental', 'rental', 'تأجير مولدات وآلات بناء ومعدات مناسبات لمدة يوم أو أسبوع أو شهر.', 'نواكشوط', '+222 45 00 00 03', true),
-    ('22222222-2222-4222-8222-000000000004', v_owner, 'شركة بيداية للنقل', 'bidaya-transport', 'transport', 'رحلات بين المدن بحافلات مريحة ومواعيد منتظمة يومياً.', 'نواكشوط', '+222 45 00 00 04', true)
+    ('22222222-2222-4222-8222-000000000004', v_owner, 'شركة بداية للنقل', 'bidaya-transport', 'transport', 'رحلات بين المدن بحافلات مريحة ومواعيد منتظمة يومياً.', 'نواكشوط', '+222 45 00 00 04', true),
+    ('22222222-2222-4222-8222-000000000005', v_owner, 'مركز خدمة السيارات التجريبي', 'demo-auto-care', 'service_provider', 'خدمات تغيير زيوت السيارات وفحصها.', 'نواكشوط', null, true),
+    ('22222222-2222-4222-8222-000000000006', v_owner, 'استوديو تصوير المناسبات التجريبي', 'demo-event-studio', 'service_provider', 'تصوير المناسبات والأعراس وخدمات المونتاج.', 'نواكشوط', null, true)
   on conflict (id) do nothing;
 
   ------------------------------------------------------------------
@@ -54,7 +56,8 @@ begin
   ------------------------------------------------------------------
   insert into public.stores (id, business_id, name, description, city, address, phone, category_id, is_active) values
     ('33333333-3333-4333-8333-000000000001', '22222222-2222-4222-8222-000000000001', 'المتجر الرئيسي - تفتاح', 'فرع العاصمة، حي تفتاح.', 'نواكشوط', 'تفتاح، شارع جمال عبد الناصر', '+222 45 00 00 01', (select id from public.categories where slug = 'food'), true),
-    ('33333333-3333-4333-8333-000000000002', '22222222-2222-4222-8222-000000000001', 'متجر الإلكترونيات - الرياض', 'هواتف وإلكترونيات وسماعات.', 'نواكشوط', 'حي الرياض، سوق الرياض', '+222 45 00 00 05', (select id from public.categories where slug = 'electronics'), true)
+    ('33333333-3333-4333-8333-000000000002', '22222222-2222-4222-8222-000000000001', 'متجر الإلكترونيات - الرياض', 'هواتف وإلكترونيات وسماعات.', 'نواكشوط', 'حي الرياض، سوق الرياض', '+222 45 00 00 05', (select id from public.categories where slug = 'electronics'), true),
+    ('33333333-3333-4333-8333-000000000003', '22222222-2222-4222-8222-000000000001', 'متجر الأزياء التجريبي', 'ملابس وأحذية ومنتجات أزياء.', 'نواكشوط', 'نواكشوط', null, (select id from public.categories where slug = 'fashion'), true)
   on conflict (id) do nothing;
 
   ------------------------------------------------------------------
@@ -70,7 +73,7 @@ begin
     ('44444444-4444-4444-8444-000000000007', '33333333-3333-4333-8333-000000000001', (select id from public.categories where slug = 'home'), 'مروحة كهربائية عمودية', 'مروحة ثلاثية السرعات بارتفاع قابل للتعديل.', 1200, null, 25, null, true),
     ('44444444-4444-4444-8444-000000000008', '33333333-3333-4333-8333-000000000001', (select id from public.categories where slug = 'home'), 'طقم صحون 12 قطعة', 'طقم عشاء من البورسلين، 12 قطعة.', 1800, 2100, 18, null, true),
     ('44444444-4444-4444-8444-000000000009', '33333333-3333-4333-8333-000000000001', (select id from public.categories where slug = 'fashion'), 'ملحفة موريتانية تقليدية', 'ملحفة مصنوعة يدوياً بألوان تقليدية.', 2500, null, 30, null, true),
-    ('44444444-4444-4444-8444-000000000010', '33333333-3333-4333-8333-000000000002', (select id from public.categories where slug = 'fashion'), 'حذاء رياضي مريح', 'حذاء رياضي للمشي اليومي، مقاسات 39 إلى 45.', 1400, 1600, 35, null, true)
+    ('44444444-4444-4444-8444-000000000010', '33333333-3333-4333-8333-000000000003', (select id from public.categories where slug = 'fashion'), 'حذاء رياضي مريح', 'حذاء رياضي للمشي اليومي، مقاسات 39 إلى 45.', 1400, 1600, 35, null, true)
   on conflict (id) do nothing;
 
   ------------------------------------------------------------------
@@ -78,11 +81,11 @@ begin
   ------------------------------------------------------------------
   insert into public.services (id, business_id, category_id, name, description, price_mru, duration_minutes, city, image_url, is_active) values
     ('55555555-5555-4555-8555-000000000001', '22222222-2222-4222-8222-000000000002', (select id from public.categories where slug = 'maintenance'), 'صيانة مكيّف منزلي', 'تنظيف وشحن غاز وفحص شامل للمكيّف سبليت.', 800, 90, 'نواكشوط', null, true),
-    ('55555555-5555-4555-8555-000000000002', '22222222-2222-4222-8222-000000000002', (select id from public.categories where slug = 'maintenance'), 'تغيير زيت السيارة', 'تغيير الزيت والفلتر وفحص المستويات.', 350, 45, 'نواكشوط', null, true),
+    ('55555555-5555-4555-8555-000000000002', '22222222-2222-4222-8222-000000000005', (select id from public.categories where slug = 'maintenance'), 'تغيير زيت السيارة', 'تغيير الزيت والفلتر وفحص المستويات.', 350, 45, 'نواكشوط', null, true),
     ('55555555-5555-4555-8555-000000000003', '22222222-2222-4222-8222-000000000002', (select id from public.categories where slug = 'maintenance'), 'تركيب وصيانة السباكة', 'تركيب حنفيات وأحواض وإصلاح تسريبات المياه.', 500, 60, 'نواكشوط', null, true),
     ('55555555-5555-4555-8555-000000000004', '22222222-2222-4222-8222-000000000002', (select id from public.categories where slug = 'maintenance'), 'تمديدات كهرباء منزلية', 'تمديد وتوصيل الدوائر الكهربائية وتركيب المفاتيح.', 600, 90, 'نواكشوط', null, true),
     ('55555555-5555-4555-8555-000000000005', '22222222-2222-4222-8222-000000000002', (select id from public.categories where slug = 'crafts'), 'صيانة الحاسوب والهواتف', 'تشخيص وإصلاح أعطال الحاسوب والهواتف وتغيير الشاشات.', 700, 60, 'نواكشوط', null, true),
-    ('55555555-5555-4555-8555-000000000006', '22222222-2222-4222-8222-000000000002', (select id from public.categories where slug = 'professional'), 'تصوير المناسبات', 'تصوير صور وفيديو للأعراس والمناسبات مع مونتاج.', 15000, 240, 'نواكشوط', null, true)
+    ('55555555-5555-4555-8555-000000000006', '22222222-2222-4222-8222-000000000006', (select id from public.categories where slug = 'professional'), 'تصوير المناسبات', 'تصوير صور وفيديو للأعراس والمناسبات مع مونتاج.', 15000, 240, 'نواكشوط', null, true)
   on conflict (id) do nothing;
 
   ------------------------------------------------------------------
@@ -120,12 +123,12 @@ begin
   on conflict (id) do nothing;
 
   insert into public.trips (id, route_id, vehicle_id, driver_id, departure_at, arrival_at, price_mru, seats_available, status) values
-    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000001', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', '88888888-8888-4888-8888-000000000001', '99999999-9999-4999-8999-000000000001', now() + interval '20 hours', now() + interval '32 hours', 900, 50, 'scheduled'),
-    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000002', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', '88888888-8888-4888-8888-000000000001', '99999999-9999-4999-8999-000000000001', now() + interval '44 hours', now() + interval '56 hours', 900, 50, 'scheduled'),
-    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000003', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', '88888888-8888-4888-8888-000000000002', '99999999-9999-4999-8999-000000000002', now() + interval '26 hours', now() + interval '37 hours', 1200, 20, 'scheduled'),
-    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000004', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', '88888888-8888-4888-8888-000000000002', '99999999-9999-4999-8999-000000000002', now() + interval '50 hours', now() + interval '61 hours', 1200, 20, 'scheduled'),
-    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000005', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', '88888888-8888-4888-8888-000000000002', '99999999-9999-4999-8999-000000000002', now() + interval '18 hours', now() + interval '24 hours', 350, 20, 'scheduled'),
-    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000006', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', '88888888-8888-4888-8888-000000000001', '99999999-9999-4999-8999-000000000001', now() + interval '42 hours', now() + interval '48 hours', 350, 50, 'scheduled')
+    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000001', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', '88888888-8888-4888-8888-000000000001', '99999999-9999-4999-8999-000000000001', date_trunc('day', now()) + interval '1 day 7 hours', date_trunc('day', now()) + interval '1 day 19 hours', 900, 50, 'scheduled'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000002', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000001', '88888888-8888-4888-8888-000000000001', '99999999-9999-4999-8999-000000000001', date_trunc('day', now()) + interval '2 days 9 hours 30 minutes', date_trunc('day', now()) + interval '2 days 21 hours 30 minutes', 900, 50, 'scheduled'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000003', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', '88888888-8888-4888-8888-000000000002', '99999999-9999-4999-8999-000000000002', date_trunc('day', now()) + interval '1 day 14 hours', date_trunc('day', now()) + interval '2 days 1 hour', 1200, 20, 'scheduled'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000004', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002', '88888888-8888-4888-8888-000000000002', '99999999-9999-4999-8999-000000000002', date_trunc('day', now()) + interval '2 days 14 hours', date_trunc('day', now()) + interval '3 days 1 hour', 1200, 20, 'scheduled'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000005', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', '88888888-8888-4888-8888-000000000002', '99999999-9999-4999-8999-000000000002', date_trunc('day', now()) + interval '1 day 9 hours 30 minutes', date_trunc('day', now()) + interval '1 day 15 hours 30 minutes', 350, 20, 'scheduled'),
+    ('bbbbbbbb-bbbb-4bbb-8bbb-000000000006', 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003', '88888888-8888-4888-8888-000000000001', '99999999-9999-4999-8999-000000000001', date_trunc('day', now()) + interval '2 days 14 hours', date_trunc('day', now()) + interval '2 days 20 hours', 350, 50, 'scheduled')
   on conflict (id) do nothing;
 
 end
