@@ -421,6 +421,7 @@ function MarketPage() {
                         type="button"
                         onClick={() => removeFromCart(item.id)}
                         aria-label={`حذف ${item.name}`}
+                         title="حذف المنتج من السلة"
                       >
                         <Trash2 className="size-4 text-destructive" />
                       </button>
@@ -430,6 +431,8 @@ function MarketPage() {
                         <button
                           type="button"
                           onClick={() => quantity(item.id, 1)}
+                          aria-label={`زيادة كمية ${item.name}`}
+                          title="زيادة الكمية"
                           className="grid size-7 place-items-center rounded-lg bg-card"
                         >
                           <Plus className="size-3" />
@@ -438,6 +441,8 @@ function MarketPage() {
                         <button
                           type="button"
                           onClick={() => quantity(item.id, -1)}
+                          aria-label={`تقليل كمية ${item.name}`}
+                          title="تقليل الكمية"
                           className="grid size-7 place-items-center rounded-lg bg-card"
                         >
                           <Minus className="size-3" />
