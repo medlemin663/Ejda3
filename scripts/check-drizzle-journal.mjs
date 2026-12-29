@@ -27,8 +27,12 @@ for (const file of supabaseFiles) {
     continue;
   }
   const [, timestamp, tag] = match;
-  if (canonicalDateByTag.has(tag)) errors.push(`Duplicate Supabase migration tag: ${tag}.`);
-  if (seenTimestamps.has(timestamp)) errors.push(`Duplicate Supabase migration timestamp: ${timestamp}.`);
+  if (canonicalDateByTag.has(tag)) {
+    errors.push(`Duplicate Supabase migration tag: ${tag}.`);
+  }
+  if (seenTimestamps.has(timestamp)) {
+    errors.push(`Duplicate Supabase migration timestamp: ${timestamp}.`);
+  }
   canonicalDateByTag.set(tag, timestamp);
   seenTimestamps.add(timestamp);
 }
@@ -64,7 +68,10 @@ const expectedOrder = drizzleFiles
     (canonicalDateByTag.get(left) ?? "").localeCompare(canonicalDateByTag.get(right) ?? ""),
   );
 const actualOrder = journal.entries.map((entry) => entry.tag);
-if (actualOrder.length !== expectedOrder.length || actualOrder.some((tag, index) => tag !== expectedOrder[index])) {
+if (
+  actualOrder.length !== expectedOrder.length ||
+  actualOrder.some((tag, index) => tag !== expectedOrder[index])
+) {
   errors.push(
     "Drizzle journal order differs from the timestamps of its matching Supabase migrations.",
   );
