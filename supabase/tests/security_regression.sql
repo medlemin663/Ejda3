@@ -131,6 +131,23 @@ using (owner_id = (select auth.uid()) or broker_id = (select auth.uid()));
 grant usage on schema public, storage to authenticated, anon, service_role;
 grant select on storage.buckets to authenticated, anon, service_role;
 
+-- Reproduce the live trigger-function grant so the migration is regression-tested.
+create function public.protect_business_referral()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+begin
+  return new;
+end;
+$;
+grant execute on function public.protect_business_referral() to anon, authenticated;
+create table public.referral_guard_fixture (id integer primary key);
+create trigger referral_guard_fixture_before_insert
+before insert on public.referral_guard_fixture
+for each row execute function public.protect_business_referral();
+
 insert into auth.users (id, email) values
   ('33333333-3333-4333-8333-333333333333', null),
   ('55555555-5555-4555-8555-555555555555', 'not-eligible@example.invalid');
@@ -360,6 +377,10 @@ begin
   if has_table_privilege('anon', 'public.brokerage_agreements', 'SELECT') then
     raise exception 'FAIL: anon has direct access to private brokerage agreements';
   end if;
+  if has_function_privilege('anon', 'public.protect_business_referral()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.protect_business_referral()', 'EXECUTE') then
+    raise exception 'FAIL: API roles can execute the internal referral trigger function';
+  end if;
 end;
 $anon_check$;
 
@@ -414,6 +435,6 @@ begin
 end;
 $$;
 
-select 'PASS: bootstrap and RPC guards, role privacy (including missing-subject sessions), brokerage visibility, business verification, and storage limits' as result;
+select 'PASS: bootstrap and RPC guards, role privacy, brokerage visibility, business verification, storage limits, and internal trigger ACLs' as result;
 
 rollback;
