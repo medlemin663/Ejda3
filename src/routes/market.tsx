@@ -106,7 +106,10 @@ function MarketPage() {
     selectedStorePhone,
     [
       "مرحباً، أود الاستفسار عن طلب من متجر TIMINIT:",
-      ...cart.map((item) => `- ${item.name} × ${item.quantity}: ${formatMRU(item.price * item.quantity)}`),
+      ...cart.map(
+        (item) =>
+          `- ${item.name} × ${item.quantity}: ${formatMRU(item.price * item.quantity)}`,
+      ),
       `الإجمالي: ${formatMRU(total)}`,
       "هذا استفسار مبدئي عبر واتساب ولا يُعد طلباً مؤكداً داخل المنصة.",
     ].join("\n"),
@@ -409,7 +412,10 @@ function MarketPage() {
             </div>
           )}
         </div>
-        <aside id="market-cart" className="h-fit scroll-mt-24 rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
+        <aside
+          id="market-cart"
+          className="h-fit scroll-mt-24 rounded-2xl border bg-card p-5 lg:sticky lg:top-24"
+        >
           <div className="flex items-center gap-2">
             <ShoppingCart className="text-primary" />
             <h2 className="font-extrabold">سلة المشتريات</h2>
@@ -435,7 +441,7 @@ function MarketPage() {
                         type="button"
                         onClick={() => removeFromCart(item.id)}
                         aria-label={`حذف ${item.name}`}
-                           title="حذف المنتج من السلة"
+                          title="حذف المنتج من السلة"
                       >
                         <Trash2 className="size-4 text-destructive" />
                       </button>
