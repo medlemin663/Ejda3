@@ -431,7 +431,7 @@ function MarketPage() {
                         type="button"
                         onClick={() => removeFromCart(item.id)}
                         aria-label={`حذف ${item.name}`}
-                          title="حذف المنتج من السلة"
+                           title="حذف المنتج من السلة"
                       >
                         <Trash2 className="size-4 text-destructive" />
                       </button>
