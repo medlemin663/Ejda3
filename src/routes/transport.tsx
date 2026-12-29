@@ -16,6 +16,7 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatDate, formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { formatArabicCount } from "@/lib/ejda3-ar-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -245,7 +246,7 @@ function TransportPage() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold">الرحلات القادمة</h2>
           <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-extrabold text-secondary-foreground">
-            {trips.length} رحلة متاحة
+            {formatArabicCount(trips.length, "trip")}
           </span>
         </div>
         {trips.length === 0 ? (
@@ -292,7 +293,7 @@ function TransportPage() {
                     </span>
                     <span className="flex items-center gap-2">
                       <Users className="size-4 text-primary" />
-                      {item.seats_available} مقاعد متاحة
+                      {formatArabicCount(item.seats_available, "seat")}
                     </span>
                   </div>
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
