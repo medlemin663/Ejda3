@@ -18,6 +18,7 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { applyArabicValidation, clearArabicValidation } from "@/lib/ejda3-ar-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -483,6 +484,8 @@ function MarketPage() {
                 required
                 maxLength={500}
                 value={address}
+                onInvalid={(event) => applyArabicValidation(event, "عنوان التسليم")}
+                onInput={clearArabicValidation}
                 onChange={(e) => setAddress(e.target.value)}
                 className="mt-2"
                 placeholder="المدينة، الحي، أقرب معلم"
