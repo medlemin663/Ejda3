@@ -1,0 +1,92 @@
+# تدقيق المنصة وقاعدة البيانات — 29 ديسمبر 2026
+
+## النطاق والمنهج
+
+تمت مراجعة فرع GitHub `fix/ar-accessibility-counts-2026-12-29`، وسجل migrations، ثم إجراء استعلامات قراءة فقط على مشروع Supabase المرتبط. لم تُنفذ أي كتابة أو DDL على قاعدة الإنتاج، ولم تُنشأ بيئة مدفوعة أو يُنفذ نشر.
+
+**المشروع الحي:** PostgreSQL 17.12.0.002، الحالة `ACTIVE_HEALTHY`، المنطقة `eu-north-1`.
+
+## النتائج الحية المؤكدة
+
+| الفحص | النتيجة | التفسير |
+|---|---:|---|
+| جداول public | 51 | كلها مفعّل عليها RLS |
+| جداول public دون RLS | 0 | جيد |
+| دوال SECURITY DEFINER في public | 42 | يتضمن دوال RPC ودوال trigger |
+| قابلة للتنفيذ من anon | 1 | `protect_business_referral()` |
+| قابلة للتنفيذ من authenticated | 32 | تحذير Advisor لا يثبت وحده وجود استغلال |
+| دوال SECURITY DEFINER دون search_path | 0 | جيد |
+| تحذير كلمات مرور مسربة | 1 | الحماية معطلة في Auth |
+| تحذير مفاتيح خارجية غير مفهرسة | 1 | `business_referrals.referrer_business_id` |
+| فهارس غير مستخدمة | 85 | INFO؛ لا تحذف دون بيانات استخدام |
+
+### DB-SEC-01 — دالة trigger مكشوفة كـ SECURITY DEFINER
+
+Supabase Advisor أكد أن `public.protect_business_referral()` قابلة للتنفيذ من `anon` و`authenticated`. الفحص الحي أظهر ACL يتضمن PUBLIC وanon وauthenticated، وأن الدالة SECURITY DEFINER.
+
+مراجعة التعريف أظهرت أن الدالة لا تنفذ إلا حماية حقول الإحالة وتحديث `updated_at`، ولا تحتاج صلاحيات مرتفعة. لذلك أُعدّت migration مقترحة لتحويلها إلى SECURITY INVOKER وسحب EXECUTE من أدوار API، مع اختبار يحافظ على عمل trigger. **لم تطبق على الإنتاج.**
+
+### DB-SEC-02 — تحذيرات 32 دالة SECURITY DEFINER
+
+Supabase Advisor يعرض 32 دالة قابلة للتنفيذ من authenticated. جرى فرز أولي لتعريفاتها الحية: جميعها تحتوي على فحص هوية أو تحقق ملكية؛ دالة `advance_queue` لا تستدعي `auth.uid()` مباشرة، لكنها تتحقق من ملكية النشاط عبر `is_business_owner()` التي تربط النشاط بالمستخدم الحالي. هذا يقلل الاشتباه لكنه لا يغني عن مراجعة منطق كل دالة واختبار إساءة الاستخدام.
+
+الأسماء: `advance_queue`, `book_appointment`, `book_rental`, `book_trip`, `bootstrap_super_admin`, `can_manage_brokerage_public_offer`, `cancel_queue_ticket`, `close_deal_commission`, `create_business_with_referral`, `execute_point_transfer`, `get_brokerage_listing_base_price`, `grant_staff_role`, `has_role`, `hide_notification`, `is_business_owner`, `join_queue`, `mark_all_notifications_read`, `mark_notification_read`, `place_order`, `protect_business_referral`, `record_cash_collection`, `record_cash_refund`, `request_brokerage_promotion`, `request_point_redemption`, `resolve_point_recipient`, `respond_brokerage_proposal`, `respond_listing_offer`, `respond_support_ticket`, `review_point_redemption`, `set_brokerage_offer_active`, `submit_brokerage_proposal`, `transition_operation`.
+
+لا يوصى بسحب EXECUTE جماعياً؛ كثير من هذه الوظائف هي RPC مقصودة للمستخدم المسجل وتطبق التفويض داخل الدالة.
+
+### DB-PERF-01 — فهرس مفتاح أجنبي ناقص
+
+Advisor أكد غياب فهرس على `business_referrals.referrer_business_id`. أضيف اقتراح فهرس جزئي في migration محلية غير مطبقة. لا يُتوقع أن يغير سلوك البيانات.
+
+### DB-AUTH-01 — حماية كلمات المرور المسربة معطلة
+
+Advisor أكد أن حماية كلمات المرور المخترقة غير مفعلة في Supabase Auth. هذا إعداد على مستوى خدمة Auth ولا يمكن تغييره عبر migration SQL. يلزم تفعيله من إعدادات Auth بعد التحقق من متطلبات الخطة وسياسة كلمة المرور وموافقة صاحب المشروع.
+
+## نتائج تحقق إضافية
+
+- سياسة قراءة `brokerage_listings` الحية تربط `agreement.listing_id = brokerage_listings.id` بشكل صحيح؛ ملاحظة DB-02 القديمة لم تعد تنطبق.
+- سياسة تحديث `businesses` الحية لا تفرض `verification_level = 1` في WITH CHECK؛ ملاحظة DB-03 القديمة لم تعد تنطبق.
+- bucket `listing-media` خاص، وحد الرفع 10 MiB، وأنواع MIME محددة إلى JPEG/PNG/WebP/AVIF/GIF؛ ملاحظة غياب قيود الرفع القديمة لم تعد تنطبق.
+- كل جداول public الـ51 لديها RLS؛ لا توجد جداول بلا RLS.
+- فحص الصحة لم يعرض تحذيرات.
+- 85 فهرساً غير مستخدم هي إشارات INFO فقط، ولا يجوز حذفها دون حركة فعلية وتحليل EXPLAIN.
+
+## فجوة مطابقة migrations — مانع نشر
+
+توجد فروق في إصدارات migrations بين سجل الإنتاج وأسماء الملفات في الفرع:
+
+| سجل الإنتاج | ملف الفرع |
+|---|---|
+| `20261225164121` independent_business_referrals | `20261225110000_independent_business_referrals.sql` |
+| `20261225164135` live_database_security_regressions | `20261225113000_live_database_security_regressions.sql` |
+| `20261229114804` seed_demo_catalog | `20261229110000_seed_demo_catalog.sql` |
+
+كما أن `20261229130000_correct_demo_catalog_consistency.sql` موجود في الفرع ولم يظهر في سجل الإنتاج، وهو متوقع لأنه لم يطبق.
+
+لا تُعد تسمية الملفات لتطابق سجل الإنتاج قبل مقارنة محتوى migrations المنشورة الأصلي ومراجعة `supabase_migration_history`. قد يؤدي اختلاف version إلى محاولة Supabase إعادة تطبيق migration موجودة فعلياً. لذلك يبقى أي `db push` أو تطبيق migrations محظوراً حتى إغلاق هذا الاختلاف.
+
+## الحالة التنفيذية
+
+| العمل | الحالة |
+|---|---|
+| فحص حي للـRLS والجداول | مكتمل قراءة فقط |
+| جرد SECURITY DEFINER/ACL/search_path | مكتمل قراءة فقط |
+| فرز أولي لـ32 RPC | مكتمل؛ المراجعة اليدوية التفصيلية والاختبارات السلبية ما زالت مطلوبة |
+| اقتراح hardening لدالة trigger | أضيف migration غير مطبقة |
+| إضافة فهرس FK الناقص | أضيف migration غير مطبقة |
+| اختبار PostgreSQL معزول | أضيف اختبار وجرى ربطه بـCI؛ ينتظر نتيجة GitHub Actions |
+| تنظيف رسائل Lovable | أضيف في عميلَي Supabase |
+| تمكين leaked-password protection | لم ينفذ؛ إعداد خدمة يتطلب مراجعة/موافقة |
+| اختبارات E2E للمال والحجز | لم تكتمل |
+| فحص تشغيل الاستضافة والنطاق | لم ينفذ في هذه الجولة |
+| تطبيق migrations أو النشر | لم ينفذ |
+
+## بوابات الإغلاق قبل الإنتاج
+
+1. اجتياز اختبار PostgreSQL المعزول وVerify.
+2. استرجاع/مطابقة SQL الأصلي لكل migration version مختلف.
+3. مراجعة تفصيلية واختبارات سلبية لكل RPC ذي صلاحية SECURITY DEFINER.
+4. تفعيل حماية كلمات المرور المسربة بعد الموافقة.
+5. اختبارات end-to-end مع حسابات اختبار لعمليات الحجز والتحصيل والاسترداد والعمولات.
+6. اختبار تخزين الملفات والمراقبة والتنبيهات.
+7. موافقة منفصلة وصريحة قبل أي migration على الإنتاج أو نشر.
