@@ -43,7 +43,7 @@ export const Route = createFileRoute("/_authenticated/rewards")({
   component: RewardsPage,
 });
 
-type Recipient = { id: string; full_name: string; referral_code: string } | null;
+type Recipient = { id: string; full_name: string; referral_code: string | null } | null;
 function RewardsPage() {
   const { data: account } = useSuspenseQuery(accountQuery());
   const { data } = useSuspenseQuery(pointsQuery());
@@ -181,7 +181,7 @@ function RewardsPage() {
             <div className="mt-3 flex items-center gap-2 rounded-xl bg-secondary p-3 text-sm text-secondary-foreground">
               <CheckCircle2 className="size-5" />
               <span>
-                المستلم: <b>{recipient.full_name}</b> ({recipient.referral_code})
+                المستلم: <b>{recipient.full_name}</b>
               </span>
             </div>
           )}
