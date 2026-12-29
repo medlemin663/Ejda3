@@ -2351,7 +2351,7 @@ export type Database = {
         Returns: {
           full_name: string
           id: string
-          referral_code: string
+          referral_code: string | null
         }[]
       }
       respond_listing_offer: {
