@@ -45,6 +45,8 @@ jobs:
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/security_regression.sql
       - name: Test appointment and rental overlap constraints
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/booking_overlap_constraints.sql
+      - name: Test migration against pre-existing booking constraints
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/booking_overlap_existing_constraints.sql
       - name: Test demo catalog correction migration
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/demo_catalog_correction.sql
       - name: Run business referral trigger hardening tests
