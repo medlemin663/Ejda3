@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { applyArabicValidation, clearArabicValidation } from "@/lib/ejda3-ar-utils";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
@@ -296,6 +297,8 @@ function ServicesPage() {
                 required
                 disabled={loading}
                 value={date}
+                onInvalid={(event) => applyArabicValidation(event, "موعد الخدمة")}
+                onInput={clearArabicValidation}
                 onChange={(e) => setDate(e.target.value)}
                 min={new Date(Date.now() + 3600000).toISOString().slice(0, 16)}
                 className="mt-2 h-11"
