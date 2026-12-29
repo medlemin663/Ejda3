@@ -141,7 +141,7 @@ try {
   holder = psql(
     [
       "-c",
-      `begin; select user_id from public.loyalty_accounts where user_id = '${sender}' for update; select pg_sleep(3); commit;`,
+      `begin; select user_id from public.loyalty_accounts where user_id = '${sender}' for update; select pg_sleep(8); commit;`,
     ],
     "point-transfer-lock-holder",
   );
@@ -200,7 +200,7 @@ try {
     [
       "-At",
       "-c",
-      "select coalesce(sum(points), 0) from public.point_transfers where sender_id = '${sender}'",
+      `select coalesce(sum(points), 0) from public.point_transfers where sender_id = '${sender}'`,
     ],
     "point-transfer-assertion",
   );
