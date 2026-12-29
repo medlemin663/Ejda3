@@ -158,7 +158,7 @@ function DiscoverPage() {
           >
             <Icon className="size-6 text-primary" />
             <div className="mt-3 font-extrabold">{label}</div>
-            <div className="mt-1 text-xs text-muted-foreground">{total} نتيجة ظاهرة</div>
+            <div className="mt-1 text-xs text-muted-foreground">{formatArabicCount(total, "result")}</div>
           </Link>
         ))}
       </div>
@@ -168,7 +168,7 @@ function DiscoverPage() {
           <h2 className="mt-1 text-xl font-extrabold">{q ? `نتائج «${q}»` : "العروض المتاحة"}</h2>
         </div>
         <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-extrabold text-secondary-foreground">
-          {count} نتيجة معروضة
+          {formatArabicCount(count, "result")}
         </span>
       </div>
       {count === 0 ? (
