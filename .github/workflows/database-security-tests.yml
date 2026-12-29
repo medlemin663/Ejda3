@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
+      - "scripts/test-point-transfer-*.mjs"
       - ".github/workflows/database-security-tests.yml"
   push:
     branches:
