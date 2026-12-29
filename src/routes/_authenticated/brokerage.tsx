@@ -138,7 +138,9 @@ function BrokeragePage() {
         db.rpc("get_my_brokerage_management_offers"),
         db
           .from("brokerage_promotions")
-          .select("id,public_offer_id,placement,duration_days,budget_mru,status,starts_at,ends_at,created_at")
+          .select(
+            "id,public_offer_id,placement,duration_days,budget_mru,status,starts_at,ends_at,created_at",
+          )
           .order("created_at", { ascending: false })
           .limit(50),
       ]);
@@ -280,9 +282,7 @@ function BrokeragePage() {
     );
 
   const { userId, listings, agreements, offers, promotions } = query.data;
-  const openListings = listings.filter(
-    (item) => item.status === "open" && !item.is_mine,
-  );
+  const openListings = listings.filter((item) => item.status === "open" && !item.is_mine);
   const myOffers = offers.filter((item) => item.broker_id === userId || item.owner_id === userId);
   const offerTitle = (id: string) => offers.find((item) => item.id === id)?.title ?? "عرض وساطة";
 
