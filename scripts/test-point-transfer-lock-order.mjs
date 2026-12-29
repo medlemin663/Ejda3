@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(
-  new URL("../supabase/migrations/20261229141000_serialize_point_transfer_limits.sql", import.meta.url),
+  new URL(
+    "../supabase/migrations/20261229141000_serialize_point_transfer_limits.sql",
+    import.meta.url,
+  ),
   "utf8",
 );
 
@@ -14,7 +17,13 @@ if (lockPosition < 0 || dailyPosition < 0 || monthlyPosition < 0 || balancePosit
   throw new Error("Point transfer migration is missing a required lock or limit check.");
 }
 
-if (!(lockPosition < dailyPosition && lockPosition < monthlyPosition && lockPosition < balancePosition)) {
+if (
+  !(
+    lockPosition < dailyPosition &&
+    lockPosition < monthlyPosition &&
+    lockPosition < balancePosition
+  )
+) {
   throw new Error("Point transfer account locks must precede daily/monthly and balance checks.");
 }
 
