@@ -2,23 +2,21 @@
 
 ## النطاق والمنهج
 
-تمت مراجعة فرع GitHub `fix/ar-accessibility-counts-2026-12-29`، وسجل migrations، ثم إجراء استعلامات قراءة فقط على مشروع Supabase المرتبط. لم تُنفذ أي كتابة أو DDL على قاعدة الإنتاج، ولم تُنشأ بيئة مدفوعة أو يُنفذ نشر.
+تمت مراجعة فرع GitHub `fix/ar-accessibility-counts-2026-12-29` وسجل migrations، ثم إجراء استعلامات قراءة فقط على مشروع Supabase المرتبط. لم تُنفذ أي كتابة أو DDL على قاعدة الإنتاج، ولم تُنشأ بيئة مدفوعة أو يُنفذ نشر.
 
 **المشروع الحي:** PostgreSQL 17.12.0.002، الحالة `ACTIVE_HEALTHY`، المنطقة `eu-north-1`.
 
 ## النتائج الحية المؤكدة
 
-| الفحص | النتيجة | التفسير |
-|---|---:|---|
-| جداول public | 51 | كلها مفعّل عليها RLS |
-| جداول public دون RLS | 0 | جيد |
-| دوال SECURITY DEFINER في public | 42 | يتضمن دوال RPC ودوال trigger |
-| قابلة للتنفيذ من anon | 1 | `protect_business_referral()` |
-| قابلة للتنفيذ من authenticated | 32 | تحذير Advisor لا يثبت وحده وجود استغلال |
-| دوال SECURITY DEFINER دون search_path | 0 | جيد |
-| تحذير كلمات مرور مسربة | 1 | الحماية معطلة في Auth |
-| تحذير مفاتيح خارجية غير مفهرسة | 1 | `business_referrals.referrer_business_id` |
-| فهارس غير مستخدمة | 85 | INFO؛ لا تحذف دون بيانات استخدام |
+- جداول public: **51**؛ جميعها مفعّل عليها RLS.
+- جداول public دون RLS: **0**.
+- دوال SECURITY DEFINER في public: **42**.
+- دوال SECURITY DEFINER القابلة للتنفيذ من anon: **1**.
+- دوال SECURITY DEFINER القابلة للتنفيذ من authenticated: **32**.
+- دوال SECURITY DEFINER دون search_path: **0**.
+- تحذير كلمات مرور مسربة: **1**؛ الحماية معطلة في Auth.
+- تحذير مفاتيح خارجية غير مفهرسة: **1**؛ `business_referrals.referrer_business_id`.
+- فهارس غير مستخدمة: **85**؛ مستوى INFO، ولا تحذف دون بيانات استخدام.
 
 ### DB-SEC-01 — دالة trigger مكشوفة كـ SECURITY DEFINER
 
@@ -30,7 +28,40 @@ Supabase Advisor أكد أن `public.protect_business_referral()` قابلة ل�
 
 Supabase Advisor يعرض 32 دالة قابلة للتنفيذ من authenticated. جرى فرز أولي لتعريفاتها الحية: جميعها تحتوي على فحص هوية أو تحقق ملكية؛ دالة `advance_queue` لا تستدعي `auth.uid()` مباشرة، لكنها تتحقق من ملكية النشاط عبر `is_business_owner()` التي تربط النشاط بالمستخدم الحالي. هذا يقلل الاشتباه لكنه لا يغني عن مراجعة منطق كل دالة واختبار إساءة الاستخدام.
 
-الأسماء: `advance_queue`, `book_appointment`, `book_rental`, `book_trip`, `bootstrap_super_admin`, `can_manage_brokerage_public_offer`, `cancel_queue_ticket`, `close_deal_commission`, `create_business_with_referral`, `execute_point_transfer`, `get_brokerage_listing_base_price`, `grant_staff_role`, `has_role`, `hide_notification`, `is_business_owner`, `join_queue`, `mark_all_notifications_read`, `mark_notification_read`, `place_order`, `protect_business_referral`, `record_cash_collection`, `record_cash_refund`, `request_brokerage_promotion`, `request_point_redemption`, `resolve_point_recipient`, `respond_brokerage_proposal`, `respond_listing_offer`, `respond_support_ticket`, `review_point_redemption`, `set_brokerage_offer_active`, `submit_brokerage_proposal`, `transition_operation`.
+الأسماء التي شملها الفرز:
+
+- `advance_queue`
+- `book_appointment`
+- `book_rental`
+- `book_trip`
+- `bootstrap_super_admin`
+- `can_manage_brokerage_public_offer`
+- `cancel_queue_ticket`
+- `close_deal_commission`
+- `create_business_with_referral`
+- `execute_point_transfer`
+- `get_brokerage_listing_base_price`
+- `grant_staff_role`
+- `has_role`
+- `hide_notification`
+- `is_business_owner`
+- `join_queue`
+- `mark_all_notifications_read`
+- `mark_notification_read`
+- `place_order`
+- `protect_business_referral`
+- `record_cash_collection`
+- `record_cash_refund`
+- `request_brokerage_promotion`
+- `request_point_redemption`
+- `resolve_point_recipient`
+- `respond_brokerage_proposal`
+- `respond_listing_offer`
+- `respond_support_ticket`
+- `review_point_redemption`
+- `set_brokerage_offer_active`
+- `submit_brokerage_proposal`
+- `transition_operation`
 
 لا يوصى بسحب EXECUTE جماعياً؛ كثير من هذه الوظائف هي RPC مقصودة للمستخدم المسجل وتطبق التفويض داخل الدالة.
 
@@ -55,11 +86,9 @@ Advisor أكد أن حماية كلمات المرور المخترقة غير �
 
 توجد فروق في إصدارات migrations بين سجل الإنتاج وأسماء الملفات في الفرع:
 
-| سجل الإنتاج | ملف الفرع |
-|---|---|
-| `20261225164121` independent_business_referrals | `20261225110000_independent_business_referrals.sql` |
-| `20261225164135` live_database_security_regressions | `20261225113000_live_database_security_regressions.sql` |
-| `20261229114804` seed_demo_catalog | `20261229110000_seed_demo_catalog.sql` |
+- سجل الإنتاج `20261225164121` — independent_business_referrals؛ ملف الفرع `20261225110000_independent_business_referrals.sql`.
+- سجل الإنتاج `20261225164135` — live_database_security_regressions؛ ملف الفرع `20261225113000_live_database_security_regressions.sql`.
+- سجل الإنتاج `20261229114804` — seed_demo_catalog؛ ملف الفرع `20261229110000_seed_demo_catalog.sql`.
 
 كما أن `20261229130000_correct_demo_catalog_consistency.sql` موجود في الفرع ولم يظهر في سجل الإنتاج، وهو متوقع لأنه لم يطبق.
 
@@ -67,23 +96,21 @@ Advisor أكد أن حماية كلمات المرور المخترقة غير �
 
 ## الحالة التنفيذية
 
-| العمل | الحالة |
-|---|---|
-| فحص حي للـRLS والجداول | مكتمل قراءة فقط |
-| جرد SECURITY DEFINER/ACL/search_path | مكتمل قراءة فقط |
-| فرز أولي لـ32 RPC | مكتمل؛ المراجعة اليدوية التفصيلية والاختبارات السلبية ما زالت مطلوبة |
-| اقتراح hardening لدالة trigger | أضيف migration غير مطبقة |
-| إضافة فهرس FK الناقص | أضيف migration غير مطبقة |
-| اختبار PostgreSQL معزول | أضيف اختبار وجرى ربطه بـCI؛ ينتظر نتيجة GitHub Actions |
-| تنظيف رسائل Lovable | أضيف في عميلَي Supabase |
-| تمكين leaked-password protection | لم ينفذ؛ إعداد خدمة يتطلب مراجعة/موافقة |
-| اختبارات E2E للمال والحجز | لم تكتمل |
-| فحص تشغيل الاستضافة والنطاق | لم ينفذ في هذه الجولة |
-| تطبيق migrations أو النشر | لم ينفذ |
+- فحص حي للـRLS والجداول: مكتمل قراءة فقط.
+- جرد SECURITY DEFINER/ACL/search_path: مكتمل قراءة فقط.
+- فرز أولي لـ32 RPC: مكتمل؛ المراجعة اليدوية التفصيلية والاختبارات السلبية ما زالت مطلوبة.
+- اقتراح hardening لدالة trigger: أضيف migration غير مطبقة.
+- إضافة فهرس FK الناقص: أضيف migration غير مطبقة.
+- اختبار PostgreSQL معزول: أضيف اختبار وربط بـCI؛ نتيجة الاختبار الأخيرة ناجحة.
+- تنظيف رسائل Lovable: أضيف في عميلَي Supabase.
+- تمكين leaked-password protection: لم ينفذ؛ إعداد خدمة يتطلب مراجعة وموافقة.
+- اختبارات E2E للمال والحجز: لم تكتمل.
+- فحص تشغيل الاستضافة والنطاق: لم ينفذ في هذه الجولة.
+- تطبيق migrations أو النشر: لم ينفذ.
 
 ## بوابات الإغلاق قبل الإنتاج
 
-1. اجتياز اختبار PostgreSQL المعزول وVerify.
+1. اجتياز Verify واختبارات PostgreSQL المعزولة.
 2. استرجاع/مطابقة SQL الأصلي لكل migration version مختلف.
 3. مراجعة تفصيلية واختبارات سلبية لكل RPC ذي صلاحية SECURITY DEFINER.
 4. تفعيل حماية كلمات المرور المسربة بعد الموافقة.
