@@ -138,16 +138,20 @@ function SupportPage() {
             </div>
           </a>
           <a
-            href="mailto:Medlemin065@gmail.com"
+            href="#support-form"
             className="flex items-center gap-3 rounded-2xl bg-primary-foreground/10 p-4"
           >
             <Mail />
             <div className="min-w-0">
-              <span className="block text-xs text-primary-foreground/65">البريد الإلكتروني</span>
-              <b className="block truncate text-sm">Medlemin065@gmail.com</b>
+              <span className="block text-xs text-primary-foreground/65">تذكرة دعم</span>
+              <b className="block truncate text-sm">إرسال طلب أو شكوى</b>
             </div>
           </a>
         </div>
+        <p className="mt-4 text-xs leading-6 text-primary-foreground/80">
+          يمكنك إرسال طلب الدعم في أي وقت عبر النموذج. تختلف مدة الرد حسب نوع الطلب وحجم الوارد،
+          ولا نعرض زمناً مضموناً للاستجابة حالياً.
+        </p>
       </div>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_400px]">
         <section>
@@ -171,7 +175,7 @@ function SupportPage() {
             </p>
           </div>
         </section>
-        <form onSubmit={submit} className="surface-card h-fit rounded-2xl p-5">
+        <form id="support-form" onSubmit={submit} className="surface-card h-fit rounded-2xl p-5">
           <Send className="text-primary" />
           <h2 className="mt-3 text-xl font-extrabold">شكوى أو طلب دعم</h2>
           <div className="mt-4 space-y-4">
