@@ -1,11 +1,12 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { MapPin, Search, ShieldCheck, Wrench, X } from "lucide-react";
+import { MapPin, MessageCircle, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU, toIso } from "@/lib/format";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -52,6 +53,17 @@ function RentalPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const item = data.rentals.find((x) => x.id === selected);
+  const whatsappBookingUrl = item
+    ? buildWhatsAppUrl(
+        item.businesses?.phone,
+        [
+          `مرحباً، أرغب في الاستفسار عن حجز: ${item.name}`,
+          `بداية التأجير: ${start || "لم تحدد بعد"}`,
+          `نهاية التأجير: ${end || "لم تحدد بعد"}`,
+          "أرجو تأكيد التوفر والشروط. هذه رسالة استفسار وليست حجزاً مؤكداً.",
+        ].join("\n"),
+      )
+    : null;
   const rentals = [...data.rentals]
     .filter((entry) => !filters.city || entry.city === filters.city)
     .sort((a, b) => {
@@ -309,7 +321,18 @@ function RentalPage() {
                 يحتسب النظام المدة الفعلية، وأي يوم بدأ يُحتسب يوماً كاملاً.
               </p>
             </div>
-            <Button type="submit" disabled={loading} className="mt-5 h-11 w-full">
+            {whatsappBookingUrl && (
+              <a
+                href={whatsappBookingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-primary px-4 py-2 text-sm font-bold text-primary hover:bg-primary/5"
+              >
+                <MessageCircle className="size-4" />
+                استفسر عن الحجز عبر واتساب
+              </a>
+            )}
+            <Button type="submit" disabled={loading} className="mt-3 h-11 w-full">
               {loading ? "جارٍ التحقق من التوفر..." : "تأكيد حجز التأجير"}
             </Button>
           </form>
