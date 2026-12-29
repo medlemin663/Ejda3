@@ -13,14 +13,10 @@ const approvalB = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
 function psql(args, applicationName) {
   return new Promise((resolve) => {
-    const child = spawn(
-      "psql",
-      [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", ...args],
-      {
-        env: { ...process.env, PGAPPNAME: applicationName },
-        stdio: ["ignore", "pipe", "pipe"],
-      },
-    );
+    const child = spawn("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", ...args], {
+      env: { ...process.env, PGAPPNAME: applicationName },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8").on("data", (chunk) => (stdout += chunk));
@@ -208,7 +204,9 @@ try {
     throw new Error(`Unexpected committed transfer total: ${totals.stdout} ${totals.stderr}`);
   }
 
-  console.log("Point transfer concurrency regression: passed (one transfer accepted, one limit-rejected).");
+  console.log(
+    "Point transfer concurrency regression: passed (one transfer accepted, one limit-rejected).",
+  );
 } finally {
   if (holder) await holder;
   const cleanupResult = await psql(["-c", cleanup], "point-transfer-cleanup");
