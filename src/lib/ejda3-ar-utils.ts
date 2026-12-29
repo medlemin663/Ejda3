@@ -1,0 +1,50 @@
+/**
+ * Arabic count formatting shared by marketplace, discovery and transport screens.
+ */
+export type ArabicCountKind = "trip" | "seat" | "result";
+
+const FORMS: Record<ArabicCountKind, {
+  zero: string;
+  one: string;
+  two: string;
+  few: (count: number) => string;
+  many: (count: number) => string;
+  other: (count: number) => string;
+}> = {
+  trip: {
+    zero: "لا توجد رحلات متاحة",
+    one: "رحلة واحدة متاحة",
+    two: "رحلتان متاحتان",
+    few: (n) => `${n} رحلات متاحة`,
+    many: (n) => `${n} رحلة متاحة`,
+    other: (n) => `${n} رحلة متاحة`,
+  },
+  seat: {
+    zero: "لا توجد مقاعد متاحة",
+    one: "مقعد واحد متاح",
+    two: "مقعدان متاحان",
+    few: (n) => `${n} مقاعد متاحة`,
+    many: (n) => `${n} مقعداً متاحاً`,
+    other: (n) => `${n} مقعد متاح`,
+  },
+  result: {
+    zero: "لا توجد نتائج ظاهرة",
+    one: "نتيجة واحدة ظاهرة",
+    two: "نتيجتان ظاهرتان",
+    few: (n) => `${n} نتائج ظاهرة`,
+    many: (n) => `${n} نتيجة ظاهرة`,
+    other: (n) => `${n} نتيجة ظاهرة`,
+  },
+};
+
+export function formatArabicCount(count: number, kind: ArabicCountKind): string {
+  const n = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
+  const forms = FORMS[kind];
+  if (n === 0) return forms.zero;
+  if (n === 1) return forms.one;
+  if (n === 2) return forms.two;
+  const mod100 = n % 100;
+  if (mod100 >= 3 && mod100 <= 10) return forms.few(n);
+  if (mod100 >= 11 && mod100 <= 99) return forms.many(n);
+  return forms.other(n);
+}
