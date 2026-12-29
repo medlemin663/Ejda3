@@ -16,8 +16,11 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatDate, formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { applyArabicValidation, clearArabicValidation } from "@/lib/ejda3-ar-utils";
-import { formatArabicCount } from "@/lib/ejda3-ar-utils";
+import {
+  applyArabicValidation,
+  clearArabicValidation,
+  formatArabicCount,
+} from "@/lib/ejda3-ar-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
