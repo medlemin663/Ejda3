@@ -37,6 +37,7 @@
     "npm": ">=10.0.0"
   },
   "overrides": {
+    "esbuild": "0.25.12",
     "rolldown": "1.6.0",
     "shell-quote": ">=1.11.0",
     "cross-spawn": "7.1.2",
@@ -44,7 +45,7 @@
     "parse5": "^8.1.1",
     "minimatch": "^11.0.8",
     "file-type": "^21.3.1",
-    "glob": "^13.0.7"
+    "glob": "^14.0.6"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
