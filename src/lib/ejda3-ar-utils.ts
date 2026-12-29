@@ -1,7 +1,7 @@
 /**
  * Arabic count formatting shared by marketplace, discovery and transport screens.
  */
-export type ArabicCountKind = "trip" | "seat" | "result";
+export type ArabicCountKind = "trip" | "seat" | "result" | "product";
 
 const FORMS: Record<
   ArabicCountKind,
@@ -37,6 +37,14 @@ const FORMS: Record<
     few: (n) => `${n} نتائج ظاهرة`,
     many: (n) => `${n} نتيجة ظاهرة`,
     other: (n) => `${n} نتيجة ظاهرة`,
+  },
+  product: {
+    zero: "لا توجد منتجات في السلة",
+    one: "منتج واحد",
+    two: "منتجان",
+    few: (n) => `${n} منتجات`,
+    many: (n) => `${n} منتجاً`,
+    other: (n) => `${n} منتج`,
   },
 };
 
