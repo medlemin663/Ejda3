@@ -160,7 +160,7 @@ values (
   '22222222-2222-4222-8222-222222222222'
 );
 
-\ir ../migrations/20261225113000_live_database_security_regressions.sql
+\ir ../migrations/20261225164135_live_database_security_regressions.sql
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
 set local role authenticated;
