@@ -56,24 +56,9 @@ create table if not exists public.trust_reviews (
 );
 alter table public.trust_reviews enable row level security;
 revoke all on public.trust_reviews from anon;
-grant select, insert on public.trust_reviews to authenticated;
+grant select on public.trust_reviews to authenticated;
 grant all on public.trust_reviews to service_role;
 create policy trust_reviews_public_read on public.trust_reviews for select to anon, authenticated using (moderation_status = 'published');
-create policy trust_reviews_insert_own on public.trust_reviews for insert to authenticated with check (
-  reviewer_id = (select auth.uid())
-  and moderation_status = 'published'
-  and verified_transaction = true
-  and exists (
-    select 1 from public.operations o
-    where o.id = operation_id and o.customer_id = (select auth.uid()) and o.status = 'completed'
-      and ((business_id is not null and o.business_id = business_id)
-        or (product_id is not null and exists (
-          select 1 from public.orders ord join public.order_items oi on oi.order_id = ord.id
-          where ord.customer_id = (select auth.uid()) and ord.status = 'completed'
-            and oi.product_id = product_id
-        )))
-  )
-);
 create index if not exists trust_reviews_business_idx on public.trust_reviews(business_id, created_at desc) where moderation_status = 'published';
 create index if not exists trust_reviews_product_idx on public.trust_reviews(product_id, created_at desc) where moderation_status = 'published';
 
@@ -315,3 +300,146 @@ where (child.slug in ('homes','shops-property','land') and parent.slug='real-est
 comment on table public.trust_reviews is 'Reviews are tied to completed operations; verified_transaction is not user-editable.';
 comment on table public.escrow_cases is 'Funds remain held until a verified provider settlement and a documented two-party or dispute resolution.';
 comment on table public.wallet_journal_entries is 'Append-only double-entry wallet journal. Correct errors with reversing transactions, never deletes.';
+
+-- Verified review submission is server-validated; clients cannot set the verified flag directly.
+create or replace function public.submit_trust_review(
+  p_operation_id uuid, p_business_id uuid, p_product_id uuid,
+  p_rating smallint, p_title text default '', p_body text default ''
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare v_actor uuid := auth.uid(); v_operation public.operations%rowtype; v_review uuid;
+begin
+  if v_actor is null then raise exception 'Authentication required'; end if;
+  if p_rating < 1 or p_rating > 5 or (p_business_id is null) = (p_product_id is null) then raise exception 'Invalid review'; end if;
+  select * into v_operation from public.operations where id=p_operation_id and customer_id=v_actor and status='completed' for share;
+  if not found then raise exception 'Only completed purchases can be reviewed'; end if;
+  if p_business_id is not null and v_operation.business_id is distinct from p_business_id then raise exception 'Business does not match completed operation'; end if;
+  if p_product_id is not null then
+    if v_operation.operation_type <> 'order' or not exists (
+      select 1 from public.orders ord join public.order_items oi on oi.order_id=ord.id
+      where ord.id=v_operation.source_id and ord.customer_id=v_actor and ord.status='completed' and oi.product_id=p_product_id
+    ) then raise exception 'Product is not part of the completed order'; end if;
+  end if;
+  insert into public.trust_reviews(operation_id,reviewer_id,business_id,product_id,rating,title,body,verified_transaction)
+  values(p_operation_id,v_actor,p_business_id,p_product_id,p_rating,left(coalesce(p_title,''),120),left(coalesce(p_body,''),2000),true)
+  returning id into v_review;
+  return v_review;
+end;
+$$;
+revoke all on function public.submit_trust_review(uuid,uuid,uuid,smallint,text,text) from public,anon;
+grant execute on function public.submit_trust_review(uuid,uuid,uuid,smallint,text,text) to authenticated;
+
+-- Create escrow case only after verified funding journal transaction exists.
+create or replace function public.create_escrow_case_after_funding()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare v_operation public.operations%rowtype;
+begin
+  if new.kind <> 'escrow_fund' then return new; end if;
+  select * into v_operation from public.operations where id=new.operation_id;
+  if not found then raise exception 'Operation not found'; end if;
+  insert into public.escrow_cases(operation_id,amount_mru,buyer_id,seller_business_id,status)
+  values(v_operation.id,v_operation.amount_mru,v_operation.customer_id,v_operation.business_id,'held')
+  on conflict(operation_id) do nothing;
+  insert into public.escrow_events(escrow_id,event_type,note)
+  select id,'funded','تأكيد التحصيل من مزود الدفع: ' || coalesce(new.external_reference,'')
+  from public.escrow_cases where operation_id=new.operation_id
+  and not exists(select 1 from public.escrow_events where escrow_id=public.escrow_cases.id and event_type='funded');
+  return new;
+end;
+$$;
+drop trigger if exists wallet_funding_creates_escrow on public.wallet_journal_transactions;
+create trigger wallet_funding_creates_escrow after insert on public.wallet_journal_transactions
+for each row execute function public.create_escrow_case_after_funding();
+
+-- Verified top-up posting; service role only, idempotent by provider reference.
+create or replace function public.post_verified_wallet_topup(
+  p_user_id uuid,p_amount_mru numeric,p_external_reference text,p_idempotency_key text
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare v_available uuid;v_clearing uuid;v_tx uuid;v_ref text;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
+  if p_amount_mru<=0 or p_amount_mru>1000000000 or length(trim(coalesce(p_external_reference,'')))<4 or length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Invalid top-up'; end if;
+  v_ref:='TOPUP-'||p_idempotency_key;
+  select id into v_tx from public.wallet_journal_transactions where reference=v_ref;
+  if v_tx is not null then return v_tx; end if;
+  select id into v_available from public.wallet_accounts where owner_id=p_user_id and bucket='available';
+  select id into v_clearing from public.wallet_accounts where code='WALLET-PLATFORM-CLEARING';
+  if v_available is null or v_clearing is null then raise exception 'Wallet account not found'; end if;
+  insert into public.wallet_journal_transactions(reference,kind,description,external_reference)
+  values(v_ref,'top_up','شحن رصيد مؤكد من مزود الدفع',left(p_external_reference,160)) returning id into v_tx;
+  insert into public.wallet_journal_entries(transaction_id,account_id,debit_mru) values(v_tx,v_clearing,p_amount_mru);
+  insert into public.wallet_journal_entries(transaction_id,account_id,credit_mru) values(v_tx,v_available,p_amount_mru);
+  insert into public.notifications(user_id,title,body,kind,category,priority)
+  values(p_user_id,'تم شحن المحفظة','تمت إضافة '||p_amount_mru::text||' MRU إلى رصيدك المتاح.','wallet','financial','important');
+  return v_tx;
+end;
+$$;
+revoke all on function public.post_verified_wallet_topup(uuid,numeric,text,text) from public,anon,authenticated;
+grant execute on function public.post_verified_wallet_topup(uuid,numeric,text,text) to service_role;
+
+-- Release and refund require an externally verified payout; both are idempotent and blocked during disputes.
+create or replace function public.settle_escrow_release(
+  p_escrow_id uuid,p_external_reference text,p_idempotency_key text
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare v_e public.escrow_cases%rowtype;v_seller uuid;v_held uuid;v_tx uuid;v_ref text;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
+  if length(trim(coalesce(p_external_reference,'')))<4 or length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Verified payout reference required'; end if;
+  select * into v_e from public.escrow_cases where id=p_escrow_id for update;
+  if not found or v_e.status<>'both_confirmed' then raise exception 'Both parties must confirm before release'; end if;
+  v_ref:='ESC-REL-'||p_idempotency_key;
+  select id into v_tx from public.wallet_journal_transactions where reference=v_ref;
+  if v_tx is not null then return v_tx; end if;
+  select id into v_held from public.wallet_accounts where owner_id=v_e.buyer_id and bucket='held';
+  insert into public.wallet_accounts(owner_id,code,name,bucket)
+  values((select owner_id from public.businesses where id=v_e.seller_business_id),
+    'WALLET-'||replace((select owner_id::text from public.businesses where id=v_e.seller_business_id),'-','')||'-AVAILABLE',
+    'رصيد التاجر المتاح','available') on conflict(code) do nothing;
+  select id into v_seller from public.wallet_accounts where owner_id=(select owner_id from public.businesses where id=v_e.seller_business_id) and bucket='available';
+  if v_held is null or v_seller is null then raise exception 'Wallet accounts not initialized'; end if;
+  insert into public.wallet_journal_transactions(reference,operation_id,kind,description,external_reference)
+  values(v_ref,v_e.operation_id,'escrow_release','إفراج عن المبلغ بعد تأكيد الطرفين',left(p_external_reference,160)) returning id into v_tx;
+  insert into public.wallet_journal_entries(transaction_id,account_id,debit_mru) values(v_tx,v_held,v_e.amount_mru);
+  insert into public.wallet_journal_entries(transaction_id,account_id,credit_mru) values(v_tx,v_seller,v_e.amount_mru);
+  update public.escrow_cases set status='released',updated_at=now() where id=p_escrow_id;
+  insert into public.escrow_events(escrow_id,event_type,note) values(p_escrow_id,'released',left(p_external_reference,160));
+  return v_tx;
+end;
+$$;
+revoke all on function public.settle_escrow_release(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.settle_escrow_release(uuid,text,text) to service_role;
+
+create or replace function public.settle_escrow_refund(
+  p_escrow_id uuid,p_external_reference text,p_idempotency_key text
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare v_e public.escrow_cases%rowtype;v_held uuid;v_clearing uuid;v_tx uuid;v_ref text;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
+  if length(trim(coalesce(p_external_reference,'')))<4 or length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Verified refund reference required'; end if;
+  select * into v_e from public.escrow_cases where id=p_escrow_id for update;
+  if not found or v_e.status not in ('disputed','refund_pending') then raise exception 'A documented refund decision is required'; end if;
+  v_ref:='ESC-REF-'||p_idempotency_key;
+  select id into v_tx from public.wallet_journal_transactions where reference=v_ref;
+  if v_tx is not null then return v_tx; end if;
+  select id into v_held from public.wallet_accounts where owner_id=v_e.buyer_id and bucket='held';
+  select id into v_clearing from public.wallet_accounts where code='WALLET-PLATFORM-CLEARING';
+  if v_held is null or v_clearing is null then raise exception 'Wallet accounts not initialized'; end if;
+  insert into public.wallet_journal_transactions(reference,operation_id,kind,description,external_reference)
+  values(v_ref,v_e.operation_id,'escrow_refund','استرجاع موثق إلى مزود الدفع',left(p_external_reference,160)) returning id into v_tx;
+  insert into public.wallet_journal_entries(transaction_id,account_id,debit_mru) values(v_tx,v_held,v_e.amount_mru);
+  insert into public.wallet_journal_entries(transaction_id,account_id,credit_mru) values(v_tx,v_clearing,v_e.amount_mru);
+  update public.escrow_cases set status='refunded',updated_at=now() where id=p_escrow_id;
+  insert into public.escrow_events(escrow_id,event_type,note) values(p_escrow_id,'refunded',left(p_external_reference,160));
+  update public.operations set status='refunded',financial_status='closed',updated_at=now() where id=v_e.operation_id;
+  return v_tx;
+end;
+$$;
+revoke all on function public.settle_escrow_refund(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.settle_escrow_refund(uuid,text,text) to service_role;
+
+create or replace view public.trust_business_rating_summary with (security_invoker=true) as
+select business_id,round(avg(rating)::numeric,2) as average_rating,count(*)::bigint as review_count
+from public.trust_reviews where business_id is not null and moderation_status='published' group by business_id;
+create or replace view public.trust_product_rating_summary with (security_invoker=true) as
+select product_id,round(avg(rating)::numeric,2) as average_rating,count(*)::bigint as review_count
+from public.trust_reviews where product_id is not null and moderation_status='published' group by product_id;
+grant select on public.trust_business_rating_summary,public.trust_product_rating_summary to anon,authenticated;
