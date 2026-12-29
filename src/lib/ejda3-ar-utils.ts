@@ -3,14 +3,17 @@
  */
 export type ArabicCountKind = "trip" | "seat" | "result";
 
-const FORMS: Record<ArabicCountKind, {
-  zero: string;
-  one: string;
-  two: string;
-  few: (count: number) => string;
-  many: (count: number) => string;
-  other: (count: number) => string;
-}> = {
+const FORMS: Record<
+  ArabicCountKind,
+  {
+    zero: string;
+    one: string;
+    two: string;
+    few: (count: number) => string;
+    many: (count: number) => string;
+    other: (count: number) => string;
+  }
+> = {
   trip: {
     zero: "لا توجد رحلات متاحة",
     one: "رحلة واحدة متاحة",
