@@ -66,16 +66,16 @@
     {
       "id": "supabase-migration-version-drift",
       "title": "اختلاف إصدارات migrations بين سجل الإنتاج والفرع",
-      "description": "توجد ثلاثة إصدارات في سجل Supabase الحي تختلف عن إصدارات ملفات الفرع للترحيلات ذات الأسماء نفسها: independent_business_referrals وlive_database_security_regressions وseed_demo_catalog. لا يمكن افتراض تطابق SQL اعتماداً على الاسم وحده.",
-      "severity": "high",
-      "status": "open",
+      "description": "تمت مطابقة إصدارات migrations الثلاثة مع سجل الإنتاج. أعيدت الملفات الأصلية المطابقة إلى أرقام الإصدارات المسجلة، ونقلت تغييرات seed إلى migration مستقلة لاحقة غير مطبقة. أضيف اختبار PostgreSQL معزول لتصحيح الكتالوج. الإغلاق يخص انجراف الملفات فقط ولا يعني تطبيق migrations الجديدة على الإنتاج.",
+      "severity": "info",
+      "status": "resolved",
       "source": "Supabase migration history compared with Git branch tree",
       "environment": "production",
       "detectedAt": "2026-12-29T14:00:00Z",
-      "updatedAt": "2026-12-29T14:00:00Z",
+      "updatedAt": "2026-12-29T14:42:00Z",
       "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva",
       "reproduction": "Live versions 20261225164121, 20261225164135, 20261229114804; branch files use 20261225110000, 20261225113000, 20261229110000.",
-      "remediation": "استرجع SQL الأصلي المنشور أو قارن المخطط والوظائف والسياسات كاملة. لا تعِد تسمية أو تدفع migrations قبل إثبات التطابق.",
+      "remediation": "تم استرجاع محتوى الملفات التاريخية المطابق للأصل تحت إصدارات الإنتاج، ونقل التصحيحات إلى migration forward-only. يبقى تطبيقها على الإنتاج مشروطاً بموافقة صريحة واختبارات CI ناجحة.",
       "owner": "Database release engineering"
     },
     {
