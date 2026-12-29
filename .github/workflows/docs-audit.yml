@@ -55,7 +55,7 @@ jobs:
       - name: Verify generated audit is reproducible
         run: bun run docs:audit:check
       - name: Open or update documentation refresh PR
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: automation/docs-audit-refresh
