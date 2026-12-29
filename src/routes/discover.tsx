@@ -12,6 +12,7 @@ import { useState } from "react";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU, formatDate } from "@/lib/format";
+import { formatArabicCount } from "@/lib/ejda3-ar-utils";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 
