@@ -159,7 +159,9 @@ function DiscoverPage() {
           >
             <Icon className="size-6 text-primary" />
             <div className="mt-3 font-extrabold">{label}</div>
-            <div className="mt-1 text-xs text-muted-foreground">{formatArabicCount(total, "result")}</div>
+            <div className="mt-1 text-xs text-muted-foreground">
+              {formatArabicCount(total, "result")}
+            </div>
           </Link>
         ))}
       </div>
