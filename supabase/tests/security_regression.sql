@@ -465,7 +465,7 @@ end;
 $$;
 
 -- Agreement terms remain visible only to the owner and the named broker.
-do $
+do $$
 declare visible_count integer;
 begin
   select count(*) into visible_count
@@ -476,7 +476,7 @@ begin
     raise exception 'FAIL: unrelated user can read private brokerage agreement terms';
   end if;
 end;
-$;
+$$;
 
 -- DB-09: customer-facing brokerage reads cannot reveal the original owner's identity.
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
