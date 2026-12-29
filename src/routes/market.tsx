@@ -98,8 +98,18 @@ function MarketPage() {
   });
   const favoriteSet = new Set(favoriteIds);
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const storeName =
-    selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
+  const selectedStore = data.products.find((item) => item.store_id === storeId)?.stores;
+  const storeName = selectedStoreName ?? selectedStore?.name;
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const whatsappOrderUrl = buildWhatsAppUrl(
+    selectedStore?.phone,
+    [
+      "مرحباً، أود الاستفسار عن طلب من متجر TIMINIT:",
+      ...cart.map((item) => `- ${item.name} × ${item.quantity}: ${formatMRU(item.price * item.quantity)}`),
+      `الإجمالي: ${formatMRU(total)}`,
+      "هذا استفسار مبدئي عبر واتساب ولا يُعد طلباً مؤكداً داخل المنصة.",
+    ].join("\n"),
+  );
   const products = [...data.products]
     .filter((item) => !filters.city || item.stores?.city === filters.city)
     .sort((a, b) => {
@@ -222,7 +232,7 @@ function MarketPage() {
         description="منتجات من محلات موريتانية، بمخزون وأسعار واضحة وطلبات قابلة للمتابعة."
         icon={ShoppingBag}
       />
-      <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
+      <div className="section-shell grid gap-8 py-8 pb-28 lg:grid-cols-[1fr_340px] lg:pb-8">
         <div>
           <form
             className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
@@ -395,7 +405,7 @@ function MarketPage() {
             </div>
           )}
         </div>
-        <aside className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
+        <aside id="market-cart" className="h-fit scroll-mt-24 rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
           <div className="flex items-center gap-2">
             <ShoppingCart className="text-primary" />
             <h2 className="font-extrabold">سلة المشتريات</h2>
@@ -421,7 +431,7 @@ function MarketPage() {
                         type="button"
                         onClick={() => removeFromCart(item.id)}
                         aria-label={`حذف ${item.name}`}
-                         title="حذف المنتج من السلة"
+                          title="حذف المنتج من السلة"
                       >
                         <Trash2 className="size-4 text-destructive" />
                       </button>
@@ -474,13 +484,37 @@ function MarketPage() {
                 className="mt-2"
                 placeholder="المدينة، الحي، أقرب معلم"
               />
-              <Button disabled={loading} className="mt-4 w-full">
+              {whatsappOrderUrl && (
+                <a
+                  href={whatsappOrderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-primary px-4 py-2 text-sm font-bold text-primary hover:bg-primary/5"
+                >
+                  <MessageCircle className="size-4" />
+                  إتمام التنسيق عبر واتساب
+                </a>
+              )}
+              <Button disabled={loading} className="mt-3 w-full">
                 {loading ? "جارٍ تأكيد الطلب..." : "تأكيد الطلب"}
               </Button>
             </form>
           )}
         </aside>
       </div>
+      {cart.length > 0 && (
+        <a
+          href="#market-cart"
+          aria-live="polite"
+          className="fixed inset-x-4 bottom-20 z-40 flex items-center justify-between gap-3 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground shadow-xl lg:hidden"
+        >
+          <span className="flex items-center gap-2">
+            <ShoppingCart className="size-5" />
+            السلة · {cartCount} منتج
+          </span>
+          <span dir="rtl">{formatMRU(total)}</span>
+        </a>
+      )}
     </>
   );
 }
