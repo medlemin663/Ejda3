@@ -18,7 +18,11 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { applyArabicValidation, clearArabicValidation } from "@/lib/ejda3-ar-utils";
+import {
+  applyArabicValidation,
+  clearArabicValidation,
+  formatArabicCount,
+} from "@/lib/ejda3-ar-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -420,7 +424,7 @@ function MarketPage() {
             <ShoppingCart className="text-primary" />
             <h2 className="font-extrabold">سلة المشتريات</h2>
             <span className="mr-auto rounded-full bg-secondary px-2 py-0.5 text-xs font-bold">
-              {cart.reduce((sum, item) => sum + item.quantity, 0)}
+              {formatArabicCount(cartCount, "product")}
             </span>
           </div>
           {cart.length === 0 ? (
@@ -522,7 +526,7 @@ function MarketPage() {
         >
           <span className="flex items-center gap-2">
             <ShoppingCart className="size-5" />
-            السلة · {cartCount} منتج
+            السلة · {formatArabicCount(cartCount, "product")}
           </span>
           <span dir="rtl">{formatMRU(total)}</span>
         </a>
