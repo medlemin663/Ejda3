@@ -16,6 +16,7 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatDate, formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { applyArabicValidation, clearArabicValidation } from "@/lib/ejda3-ar-utils";
 import { formatArabicCount } from "@/lib/ejda3-ar-utils";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
@@ -367,6 +368,8 @@ function TransportPage() {
                 minLength={2}
                 maxLength={120}
                 value={name}
+                onInvalid={(event) => applyArabicValidation(event, "اسم المسافر")}
+                onInput={clearArabicValidation}
                 onChange={(event) => setName(event.target.value)}
                 className="mt-2"
                 placeholder="الاسم كما في وثيقة السفر"
@@ -382,6 +385,8 @@ function TransportPage() {
                 min={1}
                 max={100}
                 value={seat}
+                onInvalid={(event) => applyArabicValidation(event, "رقم المقعد")}
+                onInput={clearArabicValidation}
                 onChange={(event) => setSeat(event.target.value)}
                 className="mt-2"
               />
