@@ -51,3 +51,32 @@ export function formatArabicCount(count: number, kind: ArabicCountKind): string 
   if (mod100 >= 11 && mod100 <= 99) return forms.many(n);
   return forms.other(n);
 }
+
+type ArabicValidationEvent = {
+  currentTarget: HTMLInputElement | HTMLTextAreaElement;
+};
+
+export function applyArabicValidation(event: ArabicValidationEvent, label: string): void {
+  const target = event.currentTarget;
+  const validity = target.validity;
+  const message = validity.valueMissing
+    ? `${label} مطلوب.`
+    : validity.typeMismatch
+      ? `أدخل ${label} بصيغة صحيحة.`
+      : validity.patternMismatch
+        ? `تحقق من صيغة ${label}.`
+        : validity.tooShort
+          ? `${label} قصير جداً.`
+          : validity.tooLong
+            ? `${label} طويل جداً.`
+            : validity.rangeUnderflow
+              ? `${label} يجب أن يكون أكبر.`
+              : validity.rangeOverflow
+                ? `${label} يتجاوز الحد المسموح.`
+                : `تحقق من ${label}.`;
+  target.setCustomValidity(message);
+}
+
+export function clearArabicValidation(event: ArabicValidationEvent): void {
+  event.currentTarget.setCustomValidity("");
+}
