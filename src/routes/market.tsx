@@ -64,6 +64,7 @@ function MarketPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
+  const [selectedStorePhone, setSelectedStorePhone] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
@@ -98,11 +99,10 @@ function MarketPage() {
   });
   const favoriteSet = new Set(favoriteIds);
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const selectedStore = data.products.find((item) => item.store_id === storeId)?.stores;
-  const storeName = selectedStoreName ?? selectedStore?.name;
+  const storeName = selectedStoreName;
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const whatsappOrderUrl = buildWhatsAppUrl(
-    selectedStore?.phone,
+    selectedStorePhone,
     [
       "مرحباً، أود الاستفسار عن طلب من متجر TIMINIT:",
       ...cart.map((item) => `- ${item.name} × ${item.quantity}: ${formatMRU(item.price * item.quantity)}`),
@@ -125,7 +125,7 @@ function MarketPage() {
     price_mru: number;
     stock: number;
     store_id: string;
-    stores?: { name: string } | null;
+    stores?: { name: string; phone?: string | null } | null;
   }) {
     const price = Number(product.price_mru);
     const stock = Number(product.stock);
@@ -159,6 +159,7 @@ function MarketPage() {
     if (switchingStore) toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
     setStoreId(product.store_id);
     setSelectedStoreName(product.stores?.name ?? "متجر");
+    setSelectedStorePhone(product.stores?.phone ?? null);
   }
   function quantity(id: string, delta: number) {
     setCart((old) =>
@@ -173,6 +174,7 @@ function MarketPage() {
     if (cart.length === 1 && cart[0]?.id === id) {
       setStoreId(null);
       setSelectedStoreName(null);
+      setSelectedStorePhone(null);
     }
     setCart((old) => old.filter((item) => item.id !== id));
   }
@@ -212,6 +214,7 @@ function MarketPage() {
       setCart([]);
       setStoreId(null);
       setSelectedStoreName(null);
+      setSelectedStorePhone(null);
       setAddress("");
       toast.success("تم إنشاء طلبك بنجاح");
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
