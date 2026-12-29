@@ -174,7 +174,7 @@ values (
 );
 
 \ir ../migrations/20261225164135_live_database_security_regressions.sql
-\ir ../migrations/20261229160000_revoke_public_trigger_function_execution.sql
+\ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
