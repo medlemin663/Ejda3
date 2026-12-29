@@ -43,3 +43,5 @@ jobs:
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/security_regression.sql
       - name: Run business referral trigger hardening tests
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/business_referral_trigger_security.sql
+      - name: Check point transfer lock ordering
+        run: node scripts/test-point-transfer-lock-order.mjs
