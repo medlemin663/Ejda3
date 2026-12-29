@@ -122,6 +122,36 @@
       "reproduction": "book_appointment and book_rental insert active reservations without conflict checks; pg_indexes confirms the similarly named GiST indexes are non-unique indexes, not exclusion constraints.",
       "remediation": "Migration 20261229150000_enforce_booking_no_overlap.sql adds exclusion constraints with a preflight guard and removes the redundant plain GiST indexes. Run isolated regression tests and recheck live overlap counts immediately before any separately approved production application.",
       "owner": "Booking platform and database engineering"
+    },
+    {
+      "id": "netlify-production-deploy-stale",
+      "title": "نشر Netlify الإنتاجي متأخر والنطاق الأساسي يعرض خطأ تحميل",
+      "description": "Netlify production deploy الحالي يعود إلى 2026-12-22 على commit 91d85c4. أحدث محاولة نشر production في 2026-12-29 تم تخطيها بسبب account credit usage exceeded. فحص حي للنطاق timinitt.ink ولـmain--ejda30.netlify.app يعرض رسالة تعذر تحميل الصفحة رغم HTTP 200؛ بينما branch preview الأقدم يعرض التطبيق والكتالوج. لم يتم أي نشر أو تعديل DNS.",
+      "severity": "high",
+      "status": "open",
+      "source": "Netlify project/deploy API and live page scrape",
+      "environment": "production",
+      "detectedAt": "2026-12-29T14:45:00Z",
+      "updatedAt": "2026-12-29T14:45:00Z",
+      "evidenceUrl": "https://app.netlify.com/projects/ejda30",
+      "reproduction": "Current production deploy 6b29c11712edb796006ca54d published 2026-12-22; production deploy 6b33a6d1dfa954d17ea4e76e skipped for account credit usage exceeded; public root renders the TIMINIT load error.",
+      "remediation": "After Netlify credit is available and explicit approval is given, inspect the current build/runtime error and deploy the verified branch. Recheck timinitt.ink and www DNS/domain mapping. Do not deploy while credits are unavailable.",
+      "owner": "Release engineering"
+    },
+    {
+      "id": "netlify-missing-service-role-env",
+      "title": "Netlify missing server-side Supabase service role configuration",
+      "description": "Netlify project environment variable inventory contains SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY but no SUPABASE_SERVICE_ROLE_KEY. The server-only Supabase admin client requires this key; operations that use supabaseAdmin, including point approval creation and signed media URLs, can fail or fall back. The secret was not copied or changed.",
+      "severity": "medium",
+      "status": "open",
+      "source": "Netlify project environment variable inventory and src/integrations/supabase/client.server.ts",
+      "environment": "production",
+      "detectedAt": "2026-12-29T14:45:00Z",
+      "updatedAt": "2026-12-29T14:45:00Z",
+      "evidenceUrl": "https://app.netlify.com/projects/ejda30",
+      "reproduction": "Netlify getAllEnvVars returned SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY only; client.server.ts requires SUPABASE_SERVICE_ROLE_KEY.",
+      "remediation": "Add the correct service role secret through a secure owner-controlled process after approval; never commit it or expose it to VITE_* client variables. Then validate affected server-only features on a deploy preview.",
+      "owner": "Platform operations"
     }
   ]
 }
