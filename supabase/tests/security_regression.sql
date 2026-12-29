@@ -309,6 +309,20 @@ begin
 end;
 $$;
 
+-- Agreement terms remain visible only to the owner and the named broker.
+do $$
+declare visible_count integer;
+begin
+  select count(*) into visible_count
+  from public.brokerage_agreements
+  where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+  if visible_count <> 0 then
+    raise exception 'FAIL: unrelated user can read private brokerage agreement terms';
+  end if;
+end;
+$$;
+
 -- DB-03: business owner may edit ordinary fields, but not self-assign a higher trust level.
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 update public.businesses
@@ -342,6 +356,9 @@ do $anon_check$
 begin
   if has_function_privilege('anon', 'public.has_role(uuid, public.app_role)', 'EXECUTE') then
     raise exception 'FAIL: anon can execute the role lookup RPC';
+  end if;
+  if has_table_privilege('anon', 'public.brokerage_agreements', 'SELECT') then
+    raise exception 'FAIL: anon has direct access to private brokerage agreements';
   end if;
 end;
 $anon_check$;

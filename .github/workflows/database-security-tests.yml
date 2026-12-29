@@ -8,6 +8,7 @@ on:
       - ".github/workflows/database-security-tests.yml"
   push:
     branches:
+      - main
       - fix/live-db-security-regressions
     paths:
       - "supabase/migrations/**"
