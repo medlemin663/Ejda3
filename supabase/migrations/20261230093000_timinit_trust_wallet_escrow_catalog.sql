@@ -443,3 +443,51 @@ create or replace view public.trust_product_rating_summary with (security_invoke
 select product_id,round(avg(rating)::numeric,2) as average_rating,count(*)::bigint as review_count
 from public.trust_reviews where product_id is not null and moderation_status='published' group by product_id;
 grant select on public.trust_business_rating_summary,public.trust_product_rating_summary to anon,authenticated;
+
+-- Provision available and held wallet buckets automatically for future accounts.
+create or replace function public.create_wallet_accounts_for_profile()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.wallet_accounts(owner_id,code,name,bucket) values
+    (new.id,'WALLET-'||replace(new.id::text,'-','')||'-AVAILABLE','الرصيد المتاح — '||coalesce(nullif(new.full_name,''),'مستخدم'),'available'),
+    (new.id,'WALLET-'||replace(new.id::text,'-','')||'-HELD','الرصيد المعلق — '||coalesce(nullif(new.full_name,''),'مستخدم'),'held')
+  on conflict(code) do nothing;
+  return new;
+end;
+$$;
+drop trigger if exists profiles_create_wallet_accounts on public.profiles;
+create trigger profiles_create_wallet_accounts after insert on public.profiles
+for each row execute function public.create_wallet_accounts_for_profile();
+
+-- Enforce double-entry equality at transaction commit, after all entries have been inserted.
+create or replace function public.assert_wallet_journal_balanced()
+returns trigger language plpgsql set search_path = public as $$
+declare v_transaction_id uuid;v_debits numeric(14,2);v_credits numeric(14,2);
+begin
+  v_transaction_id:=coalesce(new.transaction_id,old.transaction_id);
+  select coalesce(sum(debit_mru),0),coalesce(sum(credit_mru),0)
+  into v_debits,v_credits from public.wallet_journal_entries where transaction_id=v_transaction_id;
+  if v_debits<=0 or v_debits<>v_credits then
+    raise exception 'Wallet journal transaction % is not balanced (debits %, credits %)',v_transaction_id,v_debits,v_credits;
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists wallet_journal_balanced_deferred on public.wallet_journal_entries;
+create constraint trigger wallet_journal_balanced_deferred
+after insert on public.wallet_journal_entries
+deferrable initially deferred for each row execute function public.assert_wallet_journal_balanced();
+
+create or replace function public.get_my_wallet_balances()
+returns table(available_mru numeric,held_mru numeric,total_mru numeric)
+language sql stable security definer set search_path = public as $$
+  select
+    coalesce(sum(e.credit_mru-e.debit_mru) filter(where a.bucket='available'),0)::numeric,
+    coalesce(sum(e.credit_mru-e.debit_mru) filter(where a.bucket='held'),0)::numeric,
+    coalesce(sum(e.credit_mru-e.debit_mru) filter(where a.bucket in ('available','held')),0)::numeric
+  from public.wallet_accounts a left join public.wallet_journal_entries e on e.account_id=a.id
+  where a.owner_id=(select auth.uid());
+$$;
+revoke all on function public.get_my_wallet_balances() from public,anon;
+grant execute on function public.get_my_wallet_balances() to authenticated;
+
