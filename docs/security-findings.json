@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "purpose": "Evidence-based findings observed from connected provider checks. An open item requires triage; it is not automatically a confirmed exploit.",
-  "lastReviewedAt": "2026-12-29T14:00:00Z",
+  "lastReviewedAt": "2026-12-29T14:05:00Z",
   "findings": [
     {
       "id": "supabase-anon-exec-protect-business-referral",
@@ -77,6 +77,36 @@
       "reproduction": "Live versions 20261225164121, 20261225164135, 20261229114804; branch files use 20261225110000, 20261225113000, 20261229110000.",
       "remediation": "استرجع SQL الأصلي المنشور أو قارن المخطط والوظائف والسياسات كاملة. لا تعِد تسمية أو تدفع migrations قبل إثبات التطابق.",
       "owner": "Database release engineering"
+    },
+    {
+      "id": "point-transfer-limit-concurrency-race",
+      "title": "تجاوز محتمل لحدود تحويل النقاط بسبب التزامن",
+      "description": "مراجعة تعريف public.execute_point_transfer الحي أظهرت أن مجموع التحويلات اليومية والشهرية كان يُحسب قبل قفل حساب المرسل. عمليتان متزامنتان بموافقات مختلفتين قد تقرآن الإجمالي نفسه ثم تنفذا بعد انتظار القفل، ما قد يسمح بتجاوز الحد المهيأ. أضيفت migration تنقل القفل قبل حساب الإجماليات.",
+      "severity": "high",
+      "status": "open",
+      "source": "Live PostgreSQL function review",
+      "environment": "production",
+      "detectedAt": "2026-12-29T14:05:00Z",
+      "updatedAt": "2026-12-29T14:05:00Z",
+      "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva",
+      "reproduction": "public.execute_point_transfer(uuid,text): daily/monthly SUM queries preceded the SELECT ... FOR UPDATE loop locking loyalty_accounts.",
+      "remediation": "Apply migration 20261229141000_serialize_point_transfer_limits.sql only after isolated concurrency tests and explicit production approval. Re-run negative and concurrent transfer tests.",
+      "owner": "Database security and finance"
+    },
+    {
+      "id": "point-recipient-lookup-data-exposure",
+      "title": "RPC البحث عن مستلم النقاط يعيد بيانات تعريفية",
+      "description": "public.resolve_point_recipient(text) تسمح لأي مستخدم مسجل بالبحث بمعرّف أو هاتف أو referral_code وتعيد id وfull_name وreferral_code. الوظيفة تتطلب auth.uid()، لكن لا يظهر حد محاولات أو تقييد معدل في الدالة نفسها؛ ينبغي تقييم قابلية تعداد الحسابات قبل الإطلاق العام.",
+      "severity": "medium",
+      "status": "open",
+      "source": "Live PostgreSQL function review",
+      "environment": "production",
+      "detectedAt": "2026-12-29T14:05:00Z",
+      "updatedAt": "2026-12-29T14:05:00Z",
+      "evidenceUrl": "https://supabase.com/dashboard/project/jlnkknirtzpegoeoefva",
+      "reproduction": "pg_get_functiondef('public.resolve_point_recipient(text)') returns profile id, full_name and referral_code for exact phone/referral-code/UUID matches.",
+      "remediation": "Review the product requirement, minimize returned fields, add abuse/rate controls at a trusted server boundary, and test enumeration resistance. Do not change the RPC contract without client review.",
+      "owner": "Identity and privacy"
     }
   ]
 }
