@@ -98,8 +98,14 @@ with check (owner_id = (select auth.uid()) and verification_level = 1);
 create table public.brokerage_listings (
   id uuid primary key,
   owner_id uuid not null,
+  business_id uuid,
   title text not null,
-  status text not null
+  description text not null default '',
+  category text not null default '',
+  city text not null default '',
+  status text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create table public.brokerage_agreements (
@@ -109,9 +115,50 @@ create table public.brokerage_agreements (
   broker_id uuid not null
 );
 
+create table public.brokerage_public_offers (
+  id uuid primary key,
+  agreement_id uuid not null,
+  listing_id uuid not null,
+  broker_id uuid not null,
+  owner_id uuid not null,
+  broker_display_name text not null,
+  title text not null,
+  description text not null default '',
+  category text not null,
+  city text not null,
+  display_price_mru numeric not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.brokerage_promotions (
+  id uuid primary key,
+  public_offer_id uuid not null,
+  requested_by uuid not null,
+  placement text not null,
+  duration_days integer not null,
+  budget_mru numeric not null default 0,
+  status text not null,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  reviewed_by uuid,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
 alter table public.brokerage_listings enable row level security;
 alter table public.brokerage_agreements enable row level security;
+alter table public.brokerage_public_offers enable row level security;
+alter table public.brokerage_promotions enable row level security;
 grant select on public.brokerage_listings, public.brokerage_agreements to authenticated;
+grant select on public.brokerage_public_offers, public.brokerage_promotions to anon, authenticated;
+create policy "Customers see active brokerage offers"
+on public.brokerage_public_offers for select to anon, authenticated
+using (is_active or broker_id = (select auth.uid()) or owner_id = (select auth.uid()));
+create policy "Customers see active promotions"
+on public.brokerage_promotions for select to anon, authenticated
+using (status = 'active' or requested_by = (select auth.uid()));
 
 create policy "Owners and signed-in brokers read open listings"
 on public.brokerage_listings for select to authenticated
@@ -190,9 +237,44 @@ values (
   '22222222-2222-4222-8222-222222222222'
 );
 
+insert into public.brokerage_public_offers (
+  id, agreement_id, listing_id, broker_id, owner_id, broker_display_name,
+  title, description, category, city, display_price_mru, is_active
+) values (
+  'ffffffff-ffff-4fff-8fff-ffffffffffff',
+  'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+  'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  '22222222-2222-4222-8222-222222222222',
+  '11111111-1111-4111-8111-111111111111',
+  'Display Broker',
+  'Customer-facing offer',
+  'Public description',
+  'other',
+  'Nouakchott',
+  125000,
+  true
+);
+
+insert into public.brokerage_promotions (
+  id, public_offer_id, requested_by, placement, duration_days, budget_mru,
+  status, starts_at, ends_at, reviewed_by
+) values (
+  '99999999-9999-4999-8999-999999999999',
+  'ffffffff-ffff-4fff-8fff-ffffffffffff',
+  '22222222-2222-4222-8222-222222222222',
+  'featured',
+  7,
+  500,
+  'active',
+  now() - interval '1 day',
+  now() + interval '6 days',
+  '44444444-4444-4444-8444-444444444444'
+);
+
 \ir ../migrations/20261225164135_live_database_security_regressions.sql
 \ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
 \ir ../migrations/20261229184216_harden_point_recipient_lookup.sql
+\ir ../migrations/20261229233000_brokerage_customer_privacy.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
@@ -383,7 +465,7 @@ end;
 $$;
 
 -- Agreement terms remain visible only to the owner and the named broker.
-do $$
+do $
 declare visible_count integer;
 begin
   select count(*) into visible_count
@@ -394,7 +476,63 @@ begin
     raise exception 'FAIL: unrelated user can read private brokerage agreement terms';
   end if;
 end;
-$$;
+$;
+
+-- DB-09: customer-facing brokerage reads cannot reveal the original owner's identity.
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+
+do $brokerage_customer_privacy$
+declare
+  visible_count integer;
+  listing_row record;
+begin
+  if has_column_privilege('authenticated', 'public.brokerage_listings', 'owner_id', 'SELECT') then
+    raise exception 'FAIL: authenticated customers can select brokerage listing owner_id';
+  end if;
+  if has_column_privilege('authenticated', 'public.brokerage_public_offers', 'owner_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'broker_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'listing_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'agreement_id', 'SELECT') then
+    raise exception 'FAIL: authenticated customers can select private brokerage offer identifiers';
+  end if;
+  if has_column_privilege('authenticated', 'public.brokerage_promotions', 'requested_by', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_promotions', 'reviewed_by', 'SELECT') then
+    raise exception 'FAIL: authenticated customers can identify promotion requester or reviewer';
+  end if;
+
+  select * into listing_row
+  from public.get_brokerage_listings_for_user()
+  where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+
+  if not found or listing_row.is_mine then
+    raise exception 'FAIL: broker listing discovery did not return safe listing context';
+  end if;
+
+  select count(*) into visible_count
+  from public.get_my_brokerage_management_offers()
+  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+    and owner_id = '11111111-1111-4111-8111-111111111111';
+
+  if visible_count <> 1 then
+    raise exception 'FAIL: a brokerage participant cannot read private offer context';
+  end if;
+end;
+$brokerage_customer_privacy$;
+
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', true);
+
+do $brokerage_private_offers_are_party_scoped$
+declare visible_count integer;
+begin
+  select count(*) into visible_count
+  from public.get_my_brokerage_management_offers()
+  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+
+  if visible_count <> 0 then
+    raise exception 'FAIL: unrelated user can read private brokerage offer context';
+  end if;
+end;
+$brokerage_private_offers_are_party_scoped$;
 
 -- DB-03: business owner may edit ordinary fields, but not self-assign a higher trust level.
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
@@ -432,6 +570,13 @@ begin
   end if;
   if has_table_privilege('anon', 'public.brokerage_agreements', 'SELECT') then
     raise exception 'FAIL: anon has direct access to private brokerage agreements';
+  end if;
+  if has_column_privilege('anon', 'public.brokerage_public_offers', 'owner_id', 'SELECT')
+    or has_column_privilege('anon', 'public.brokerage_public_offers', 'listing_id', 'SELECT')
+    or has_column_privilege('anon', 'public.brokerage_public_offers', 'agreement_id', 'SELECT')
+    or has_column_privilege('anon', 'public.brokerage_promotions', 'requested_by', 'SELECT')
+    or has_column_privilege('anon', 'public.brokerage_promotions', 'reviewed_by', 'SELECT') then
+    raise exception 'FAIL: anon can read private brokerage owner or promotion identity fields';
   end if;
   if has_function_privilege('anon', 'public.protect_business_referral()', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.protect_business_referral()', 'EXECUTE') then
@@ -491,6 +636,6 @@ begin
 end;
 $$;
 
-select 'PASS: bootstrap and RPC guards, role privacy, brokerage visibility, business verification, storage limits, and internal trigger ACLs' as result;
+select 'PASS: bootstrap and RPC guards, role privacy, brokerage customer privacy, business verification, storage limits, and internal trigger ACLs' as result;
 
 rollback;
