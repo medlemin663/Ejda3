@@ -18,9 +18,9 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "X-Content-Type-Options": "nosniff",
   // Send only the origin on cross-origin navigation; full URL same-origin.
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  // Deny powerful browser features the app does not use. Camera/mic/location
-  // are left untouched on purpose: they must be granted per-feature by the
-  // browser prompt, and `interest-cohort` is omitted (deprecated).
+  // Deny powerful browser features the current app does not use, including
+  // camera, microphone and geolocation. If a future feature needs one, update
+  // this policy deliberately and test its permission flow before release.
   "Permissions-Policy":
     "accelerometer=(), autoplay=(), browsing-topics=(), camera=(), clipboard-read=(), clipboard-write=(self), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(self), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(self), xr-spatial-tracking=()",
   // Isolate the browsing context from cross-origin windows.
