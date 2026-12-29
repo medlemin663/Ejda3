@@ -109,6 +109,27 @@ describe("auth page surface", () => {
     expect(source).toContain("data.user?.identities?.length === 0");
     expect(source).toContain("هذا البريد مسجّل مسبقاً");
   });
+
+  it("labels external auth providers as pending activation", async () => {
+    const fs = await import("node:fs");
+    const source = fs.readFileSync("src/routes/auth.tsx", "utf8");
+    expect(source).toContain("EXTERNAL_AUTH_PENDING_LABEL");
+    expect(source).toContain("قيد التفعيل");
+    // The pending label must sit next to both external entry points.
+    expect(source).toContain("الدخول عبر Google");
+    expect(source).toContain("هذه القناة");
+  });
+
+  it("links support, rewards and notifications from the app shell", async () => {
+    const fs = await import("node:fs");
+    const shell = fs.readFileSync("src/components/AppShell.tsx", "utf8");
+    expect(shell).toContain('to="/support"');
+    expect(shell).toContain('to="/rewards"');
+    expect(shell).toContain('to="/notifications"');
+    expect(shell).toContain("الدعم والمساعدة");
+    expect(shell).toContain("المكافآت والنقاط");
+    expect(shell).toContain("الإشعارات");
+  });
 });
 
 describe("protected route resolution", () => {

@@ -143,6 +143,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ArrowLeft className="size-4 opacity-50" />
             </Link>
             <Link
+              to="/support"
+              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+            >
+              <span>الدعم والمساعدة</span>
+              <ArrowLeft className="size-4 opacity-50" />
+            </Link>
+            <Link
+              to="/rewards"
+              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+            >
+              <span>المكافآت والنقاط</span>
+              <ArrowLeft className="size-4 opacity-50" />
+            </Link>
+            <Link
+              to="/notifications"
+              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+            >
+              <span>الإشعارات</span>
+              <ArrowLeft className="size-4 opacity-50" />
+            </Link>
+            <Link
               to="/legal"
               className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
             >
@@ -209,6 +230,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
               <Link to="/queues" className="hover:text-background">
                 الطوابير الرقمية
+              </Link>
+              <Link to="/support" className="hover:text-background">
+                الدعم والمساعدة
+              </Link>
+              <Link to="/rewards" className="hover:text-background">
+                المكافآت والنقاط
+              </Link>
+              <Link to="/notifications" className="hover:text-background">
+                الإشعارات
               </Link>
               <Link to="/legal" className="hover:text-background">
                 الشروط والخصوصية
