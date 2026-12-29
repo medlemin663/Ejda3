@@ -58,6 +58,12 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+// Google OAuth and phone OTP need external provider credentials (Google
+// client secret, SMS/WhatsApp provider) configured in Supabase before they
+// can work end-to-end. Keep the entry points visible and functional, but
+// label them honestly so users are not misled into thinking they are live.
+const EXTERNAL_AUTH_PENDING_LABEL = "قيد التفعيل";
+
 type Mode = "login" | "signup" | "phone" | "forgot";
 
 function AuthPage() {
@@ -275,6 +281,9 @@ function AuthPage() {
             >
               <Phone className="size-4" />
               رقم الهاتف
+              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+                {EXTERNAL_AUTH_PENDING_LABEL}
+              </span>
             </button>
           </div>
         )}
@@ -296,7 +305,14 @@ function AuthPage() {
                 G
               </span>
               Google
+              <span className="mr-2 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
+                {EXTERNAL_AUTH_PENDING_LABEL}
+              </span>
             </Button>
+            <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">
+              الدخول عبر Google {EXTERNAL_AUTH_PENDING_LABEL} — يحتاج إعداد مزوّد خارجي في Supabase.
+              استخدم البريد الإلكتروني وكلمة المرور في الوقت الحالي.
+            </p>
           </div>
         )}
         <form onSubmit={submit} className="mt-6 space-y-4">
@@ -395,7 +411,8 @@ function AuthPage() {
               </div>
               <p className="rounded-xl bg-accent p-3 text-xs leading-6 text-accent-foreground">
                 سيُرسل الرمز عبر {phoneChannel === "whatsapp" ? "WhatsApp" : "SMS"}. يجب إعداد مزوّد
-                الهاتف والقناة المختارة في Supabase.
+                الهاتف والقناة المختارة في Supabase. هذه القناة {EXTERNAL_AUTH_PENDING_LABEL} حالياً
+                — الدخول بالبريد الإلكتروني وكلمة المرور متاح الآن.
               </p>
             </>
           ) : (
