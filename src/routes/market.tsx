@@ -620,7 +620,9 @@ function MarketPage() {
                 variant="outline"
                 disabled={filters.page <= 1}
                 onClick={() =>
-                  navigateRoute({ search: { ...filters, page: Math.max(1, filters.page - 1) } })
+                  navigateRoute({
+                    search: { ...filters, page: Math.max(1, filters.page - 1) },
+                  })
                 }
               >
                 السابق
