@@ -386,12 +386,12 @@ function AccountPage() {
         >
           <Bell className="text-primary" /> الإشعارات والتذكيرات
         </Link>
-        <Link
-          to="/wallet"
+        <a
+          href="/wallet"
           className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
         >
           <Wallet className="text-primary" /> المحفظة وكشف الحساب
-        </Link>
+        </a>
         <Link
           to="/queues"
           className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
