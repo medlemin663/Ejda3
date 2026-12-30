@@ -329,7 +329,7 @@ function MarketPage() {
           </form>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
+            البحث يأتي من الكتالوج (حتى 30 منتجاً)، وتُطبّق المدينة ونطاق السعر وحالة التوفر والفرز على النتائج.
           </p>
           {products.length === 0 ? (
             <EmptyState
