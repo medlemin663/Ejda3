@@ -33,6 +33,9 @@ const catalogInput = z.object({
   categoryId: z.string().uuid().optional(),
   city: z.string().trim().max(80).optional().default(""),
   neighborhood: z.string().trim().max(80).optional().default(""),
+  latitude: z.number().finite().min(-90).max(90).optional(),
+  longitude: z.number().finite().min(-180).max(180).optional(),
+  radiusKm: z.number().finite().min(1).max(100).optional(),
   deliveryOnly: z.boolean().optional().default(false),
   condition: z.enum(["new", "used", "refurbished"]).optional(),
   saleType: z.enum(["sale", "rent", "exchange", "service"]).optional(),
@@ -45,7 +48,7 @@ const catalogInput = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
   marketSort: z
-    .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular"])
+    .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular", "nearest"])
     .optional()
     .default("newest"),
   page: z.number().int().min(1).max(100000).optional().default(1),
@@ -112,7 +115,9 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
                     ? "popular"
                     : input.marketSort === "name"
                       ? "name"
-                      : "newest";
+                      : input.marketSort === "nearest"
+                        ? "nearest"
+                        : "newest";
           const { data: rows, error } = await rpcDb.rpc("search_catalog_products", {
             p_query: search || null,
             p_category_id: input.categoryId || null,
@@ -123,9 +128,9 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             p_min_price: input.minPrice ?? null,
             p_max_price: input.maxPrice ?? null,
             p_delivery_only: input.deliveryOnly,
-            p_latitude: null,
-            p_longitude: null,
-            p_radius_km: null,
+            p_latitude: input.latitude ?? null,
+            p_longitude: input.longitude ?? null,
+            p_radius_km: input.radiusKm ?? null,
             p_sort: sort,
             p_limit: 25,
             p_offset: (input.page - 1) * 24,
