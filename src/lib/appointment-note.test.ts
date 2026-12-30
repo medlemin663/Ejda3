@@ -8,7 +8,7 @@ import {
 describe("service appointment note prompts", () => {
   it("appends a prompt on a new line without replacing customer text", () => {
     expect(appendAppointmentNote("أحتاج إصلاح المكيف", "يرجى التواصل معي قبل الوصول")).toBe(
-      "أحتاج إصلاح المكيف\\nيرجى التواصل معي قبل الوصول",
+      "أحتاج إصلاح المكيف\nيرجى التواصل معي قبل الوصول",
     );
   });
 
@@ -25,7 +25,7 @@ describe("service appointment note prompts", () => {
   });
 
   it("respects the configured character limit", () => {
-    expect(appendAppointmentNote("abc", "123456", 6)).toBe("abc\\n12");
+    expect(appendAppointmentNote("abc", "123456", 6)).toBe("abc\n12");
     expect(appendAppointmentNote("abcdef", "x", 6)).toBe("abcdef");
     expect(appendAppointmentNote("abc", "x", 0)).toBe("");
   });
