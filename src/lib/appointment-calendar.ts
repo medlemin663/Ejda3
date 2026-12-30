@@ -9,7 +9,10 @@ export type AppointmentCalendarInviteInput = {
 };
 
 function toCalendarUtc(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  return date
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
 }
 
 function escapeCalendarText(value: string): string {
@@ -24,9 +27,7 @@ function escapeCalendarText(value: string): string {
  * Creates a tentative calendar event for a successfully submitted appointment.
  * A calendar file is a personal reminder only; TIMINIT remains the source of booking status.
  */
-export function buildAppointmentCalendarInvite(
-  input: AppointmentCalendarInviteInput,
-): string {
+export function buildAppointmentCalendarInvite(input: AppointmentCalendarInviteInput): string {
   const {
     uid,
     serviceName,
@@ -45,11 +46,7 @@ export function buildAppointmentCalendarInvite(
   if (!(createdAt instanceof Date) || !Number.isFinite(createdAt.getTime())) {
     throw new Error("Calendar invite creation time is invalid");
   }
-  if (
-    !Number.isSafeInteger(durationMinutes) ||
-    durationMinutes <= 0 ||
-    durationMinutes > 10080
-  ) {
+  if (!Number.isSafeInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > 10080) {
     throw new Error("Calendar invite duration is invalid");
   }
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
