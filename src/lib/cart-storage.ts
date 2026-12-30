@@ -7,13 +7,17 @@ const USER_KEY = (userId: string) => `${KEY}:user:${userId}`;
 const cartSchema = z.object({
   storeId: z.string().min(1),
   storeName: z.string(),
-  items: z.array(z.object({
-    id: z.string().min(1),
-    name: z.string(),
-    price: z.number().nonnegative(),
-    quantity: z.number().int().positive(),
-    stock: z.number().int().positive(),
-  })).min(1),
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string(),
+        price: z.number().nonnegative(),
+        quantity: z.number().int().positive(),
+        stock: z.number().int().positive(),
+      }),
+    )
+    .min(1),
 });
 
 export type SavedCart = z.infer<typeof cartSchema>;
