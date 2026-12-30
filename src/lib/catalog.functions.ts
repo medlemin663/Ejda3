@@ -39,6 +39,7 @@ const catalogInput = z.object({
   from: z.string().trim().max(80).optional().default(""),
   to: z.string().trim().max(80).optional().default(""),
   departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  marketSort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
 });
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
@@ -74,7 +75,15 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
           if (input.saleType) query = query.eq("sale_type", input.saleType);
           if (input.minPrice !== undefined) query = query.gte("price_mru", input.minPrice);
           if (input.maxPrice !== undefined) query = query.lte("price_mru", input.maxPrice);
-          return query.order("created_at", { ascending: false }).limit(100);
+          const orderColumn =
+            input.marketSort === "price-asc" || input.marketSort === "price-desc"
+              ? "price_mru"
+              : input.marketSort === "name"
+                ? "name"
+                : "created_at";
+          return query
+            .order(orderColumn, { ascending: input.marketSort !== "price-desc" })
+            .limit(100);
         })()
       : Promise.resolve({ data: [], error: null }),
     include("services")
