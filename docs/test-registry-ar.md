@@ -103,3 +103,11 @@
 يشغّل الأمر `bun run docs:audit` جرداً ثابتاً للمستودع، ويولد `docs/generated/repository-inventory.json` و`docs/generated/platform-audit.md`. ويقارن `bun run docs:audit:check` الناتج بالنسخة المحفوظة. تقرير CI يرفع كـartifact، كما أن التشغيل اليومي/اليدوي يقترح تحديثاً عبر PR منفصل. راجع [شرح التوثيق الذاتي](self-updating-audit-ar.md).
 
 هذا الجرد لا يعوض اختبارات السلوك أو RLS أو SQL أو التحقق الحي. لا تقرأ مؤشرات المطابقة الاسمية على أنها code coverage.
+
+
+## 10. دفعة قاعدة بيانات الشحن — 2026-12-30
+
+- Migration المقترحة: `20261230120000_timinit_parcel_shipping_foundation.sql`.
+- تشمل تعرفة الناقلين، طلبات الشحن، سجل الأحداث، RLS، وRPC إنشاء الطلب وتحديث الحالة والتتبع العام المحدود.
+- SQL/PostgreSQL integration وRLS tests: **Not Run**؛ لم تتوفر بيئة PostgreSQL معزولة في هذه الجلسة. لم تُطبق migration على Supabase production.
+- واجهة طلب الشحنة وربط RPC بالواجهة: لم تنفذ في هذه الدفعة.
