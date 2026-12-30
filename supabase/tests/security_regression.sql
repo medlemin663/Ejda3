@@ -379,6 +379,7 @@ insert into public.brokerage_promotions (
 \ir ../migrations/20261229184216_harden_point_recipient_lookup.sql
 \ir ../migrations/20261229233000_brokerage_customer_privacy.sql
 \ir ../migrations/20261230093000_timinit_trust_wallet_escrow_catalog.sql
+\ir ../migrations/20261230110000_expand_mauritania_catalog_taxonomy.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
@@ -938,9 +939,6 @@ $wallet_escrow_review_checks$;
 
 select 'PASS: brokerage privacy, balanced wallet journal, two-party escrow release, dispute refund, verified reviews, and catalog search' as result;
 
-rollback;
-
-
 -- Phase 2 Mauritania catalogue taxonomy: parent/child links and typed attributes.
 do $taxonomy$
 begin
@@ -986,3 +984,7 @@ begin
   end if;
 end
 $taxonomy$;
+
+
+rollback;
+
