@@ -469,8 +469,8 @@ function AccountPage() {
             </div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            يشمل التصدير آخر {data.operations.length} عملية محمّلة لحسابك (بحد أقصى 50)، ولا يتضمن بيانات
-            حسابات أو عملاء آخرين.
+            يشمل التصدير آخر {data.operations.length} عملية محمّلة لحسابك (بحد أقصى 50)، ولا يتضمن
+            بيانات حسابات أو عملاء آخرين.
           </p>
           {data.operations.length === 0 ? (
             <div className="mt-4">
