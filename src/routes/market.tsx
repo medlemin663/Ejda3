@@ -30,6 +30,8 @@ export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
+    neighborhood: z.string().trim().max(80).optional().default(""),
+    deliveryOnly: z.boolean().optional().default(false),
     category: z.string().uuid().optional().default(""),
     condition: z
       .enum(["new", "used", "refurbished"])
@@ -51,12 +53,17 @@ export const Route = createFileRoute("/market")({
       .regex(/^\d{0,12}$/)
       .optional()
       .default(""),
-    sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
+    sort: z
+      .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular"])
+      .optional()
+      .default("newest"),
   }),
   loaderDeps: ({ search }) => ({
     q: search.q,
     category: search.category,
     city: search.city,
+    neighborhood: search.neighborhood,
+    deliveryOnly: search.deliveryOnly,
     condition: search.condition,
     saleType: search.saleType,
     minPrice: search.minPrice,
@@ -68,6 +75,8 @@ export const Route = createFileRoute("/market")({
       catalogQuery(deps.q, "market", {
         categoryId: deps.category || undefined,
         city: deps.city || undefined,
+        neighborhood: deps.neighborhood || undefined,
+        deliveryOnly: deps.deliveryOnly,
         condition: deps.condition || undefined,
         saleType: deps.saleType || undefined,
         minPrice: deps.minPrice ? Number(deps.minPrice) : undefined,
@@ -104,6 +113,8 @@ function MarketPage() {
     catalogQuery(filters.q, "market", {
       categoryId: filters.category || undefined,
       city: filters.city || undefined,
+      neighborhood: filters.neighborhood || undefined,
+      deliveryOnly: filters.deliveryOnly,
       condition: filters.condition || undefined,
       saleType: filters.saleType || undefined,
       minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
@@ -287,6 +298,8 @@ function MarketPage() {
                 search: {
                   q: String(form.get("q") ?? "").trim(),
                   city: String(form.get("city") ?? ""),
+                  neighborhood: String(form.get("neighborhood") ?? ""),
+                  deliveryOnly: form.get("deliveryOnly") === "on",
                   category: String(form.get("category") ?? ""),
                   condition: String(form.get("condition") ?? "") as typeof filters.condition,
                   saleType: String(form.get("saleType") ?? "") as typeof filters.saleType,
@@ -329,6 +342,17 @@ function MarketPage() {
               </select>
             </div>
             <div>
+              <Label htmlFor="market-neighborhood">الحي أو السوق</Label>
+              <Input
+                id="market-neighborhood"
+                name="neighborhood"
+                defaultValue={filters.neighborhood}
+                maxLength={80}
+                placeholder="اسم الحي أو السوق"
+                className="mt-2"
+              />
+            </div>
+            <div>
               <Label htmlFor="market-sort">ترتيب حسب</Label>
               <select
                 id="market-sort"
@@ -344,7 +368,19 @@ function MarketPage() {
                 <option value="price-asc">السعر: الأقل أولاً</option>
                 <option value="price-desc">السعر: الأعلى أولاً</option>
                 <option value="name">الاسم</option>
+                <option value="rating">الأعلى تقييماً</option>
+                <option value="popular">الأكثر تقييماً</option>
               </select>
+            </div>
+            <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
+              <input
+                id="market-delivery-only"
+                name="deliveryOnly"
+                type="checkbox"
+                defaultChecked={filters.deliveryOnly}
+                className="size-4 accent-primary"
+              />
+              <Label htmlFor="market-delivery-only">المنتجات المتاحة للتوصيل فقط</Label>
             </div>
             <div>
               <Label htmlFor="market-category">التصنيف</Label>
@@ -424,6 +460,8 @@ function MarketPage() {
               </Button>
               {(filters.q ||
                 filters.city ||
+                filters.neighborhood ||
+                filters.deliveryOnly ||
                 filters.category ||
                 filters.condition ||
                 filters.saleType ||
@@ -438,6 +476,8 @@ function MarketPage() {
                       search: {
                         q: "",
                         city: "",
+                        neighborhood: "",
+                        deliveryOnly: false,
                         category: "",
                         condition: "",
                         saleType: "",
@@ -455,7 +495,7 @@ function MarketPage() {
           </form>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            تطبق فلاتر التصنيف والمدينة والحالة ونوع المعاملة ونطاق السعر على الخادم قبل عرض النتائج.
+تطبق فلاتر التصنيف والمدينة والحي والتوصيل والحالة ونوع المعاملة ونطاق السعر والفرز بالتقييم على الخادم.
           </p>
           {products.length === 0 ? (
             <EmptyState
