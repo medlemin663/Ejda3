@@ -40,16 +40,16 @@ export function LanguageSwitcher() {
 
   return (
     <select
-        aria-label="لغة المنصة"
-        value={locale}
-        onChange={(event) => changeLocale(event.target.value)}
-        className="h-9 max-w-[118px] rounded-lg border border-border bg-card px-2 text-xs font-bold text-foreground"
-      >
-        {TIMINIT_LOCALES.map((item) => (
-          <option key={item.code} value={item.code}>
-            {item.label}
-          </option>
-        ))}
+      aria-label="لغة المنصة"
+      value={locale}
+      onChange={(event) => changeLocale(event.target.value)}
+      className="h-9 max-w-[118px] rounded-lg border border-border bg-card px-2 text-xs font-bold text-foreground"
+    >
+      {TIMINIT_LOCALES.map((item) => (
+        <option key={item.code} value={item.code}>
+          {item.label}
+        </option>
+      ))}
     </select>
   );
 }
