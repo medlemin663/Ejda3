@@ -22,9 +22,7 @@ describe("getAppointmentEndTime", () => {
     expect(getAppointmentEndTime("2027-01-10T09:30:00.000Z", -10)).toBeNull();
     expect(getAppointmentEndTime("2027-01-10T09:30:00.000Z", 1.5)).toBeNull();
     expect(getAppointmentEndTime("2027-01-10T09:30:00.000Z", Number.NaN)).toBeNull();
-    expect(
-      getAppointmentEndTime("2027-01-10T09:30:00.000Z", Number.POSITIVE_INFINITY),
-    ).toBeNull();
+    expect(getAppointmentEndTime("2027-01-10T09:30:00.000Z", Number.POSITIVE_INFINITY)).toBeNull();
   });
 
   it("rejects dates whose calculated end exceeds the supported date range", () => {
