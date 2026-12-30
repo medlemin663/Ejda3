@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-
-function normalizeCatalogSearch(value: string): string {
-  return value.replace(/[%,_*()."\\]/g, " ").replace(/\s+/g, " ").trim();
-}
+import { normalizeCatalogSearch } from "@/lib/catalog-search";
 
 describe("catalog search normalization", () => {
   it("preserves Arabic and Latin search terms", () => {
