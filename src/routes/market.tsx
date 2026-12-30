@@ -254,10 +254,16 @@ function MarketPage() {
       <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
         <div>
           <form
-            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 xl:grid-cols-4 sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
+              const minPrice = String(form.get("minPrice") ?? "");
+              const maxPrice = String(form.get("maxPrice") ?? "");
+              if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+                toast.error("الحد الأدنى للسعر لا يمكن أن يتجاوز الحد الأعلى");
+                return;
+              }
               navigateRoute({
                 search: {
                   q: String(form.get("q") ?? "").trim(),
@@ -265,8 +271,8 @@ function MarketPage() {
                   category: String(form.get("category") ?? ""),
                   condition: String(form.get("condition") ?? ""),
                   saleType: String(form.get("saleType") ?? ""),
-                  minPrice: String(form.get("minPrice") ?? ""),
-                  maxPrice: String(form.get("maxPrice") ?? ""),
+                  minPrice,
+                  maxPrice,
                   sort: filters.sort,
                 },
               });
@@ -288,6 +294,7 @@ function MarketPage() {
               <Label htmlFor="market-city">المدينة</Label>
               <select
                 id="market-city"
+                name="city"
                 value={filters.city}
                 onChange={(event) =>
                   navigateRoute({ search: { ...filters, city: event.target.value } })
@@ -324,9 +331,17 @@ function MarketPage() {
               <Label htmlFor="market-category">التصنيف</Label>
               <select id="market-category" name="category" defaultValue={filters.category} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
                 <option value="">كل التصنيفات</option>
-                {data.categories.filter((category) => category.sector === "market").map((category) => (
-                  <option key={category.id} value={category.id}>{category.name_ar}</option>
-                ))}
+                {data.categories
+                  .filter(
+                    (category) =>
+                      category.sector === "market" &&
+                      !data.categories.some((child) => child.parent_id === category.id),
+                  )
+                  .map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name_ar}
+                    </option>
+                  ))}
               </select>
             </div>
             <div>
