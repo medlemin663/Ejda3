@@ -56,7 +56,7 @@ create table if not exists public.trust_reviews (
 );
 alter table public.trust_reviews enable row level security;
 revoke all on public.trust_reviews from anon;
-grant select on public.trust_reviews to authenticated;
+grant select on public.trust_reviews to anon, authenticated;
 grant all on public.trust_reviews to service_role;
 create policy trust_reviews_public_read on public.trust_reviews for select to anon, authenticated using (moderation_status = 'published');
 create index if not exists trust_reviews_business_idx on public.trust_reviews(business_id, created_at desc) where moderation_status = 'published';
@@ -102,7 +102,7 @@ grant select on public.wallet_accounts, public.wallet_journal_transactions, publ
 grant all on public.wallet_accounts, public.wallet_journal_transactions, public.wallet_journal_entries to service_role;
 create policy wallet_accounts_owner_read on public.wallet_accounts for select to authenticated using (owner_id = (select auth.uid()));
 create policy wallet_transactions_owner_read on public.wallet_journal_transactions for select to authenticated using (
-  exists (select 1 from public.wallet_journal_entries e join public.wallet_accounts a on a.id = e.account_id where e.transaction_id = id and a.owner_id = (select auth.uid()))
+  exists (select 1 from public.wallet_journal_entries e join public.wallet_accounts a on a.id = e.account_id where e.transaction_id = public.wallet_journal_transactions.id and a.owner_id = (select auth.uid()))
 );
 create policy wallet_entries_owner_read on public.wallet_journal_entries for select to authenticated using (
   exists (select 1 from public.wallet_accounts a where a.id = account_id and a.owner_id = (select auth.uid()))
