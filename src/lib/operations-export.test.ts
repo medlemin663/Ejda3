@@ -46,7 +46,7 @@ describe("buildOperationsCsv", () => {
       },
     ]);
     expect(csv).toContain("\"'=HYPERLINK");
-    expect(csv).toContain('"\'+SUM');
+    expect(csv).toContain("\"'+SUM");
     expect(csv).toContain("\"'@malicious\"");
     expect(csv).toContain("\"'-1+1\"");
   });
