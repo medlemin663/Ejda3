@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, Wallet } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDate, formatMRU } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
