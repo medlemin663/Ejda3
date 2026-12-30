@@ -242,8 +242,8 @@ export function normalizeShipmentTrackingEvents(value: unknown): ShipmentTrackin
   return value.flatMap((item): ShipmentTrackingEvent[] => {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
-    const status = row.status;
-    const createdAt = row.created_at;
+    const status = row["status"];
+    const createdAt = row["created_at"];
     if (
       typeof status !== "string" ||
       !Object.prototype.hasOwnProperty.call(shipmentStatusLabels, status) ||
