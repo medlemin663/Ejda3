@@ -92,7 +92,14 @@ function StudioPage() {
   );
   const categoryAttributeSchema = (selectedCategory?.attributes_schema ?? {}) as Record<
     string,
-    { type?: string; options?: string[]; label_ar?: string; min?: number; max?: number; required?: boolean }
+    {
+      type?: string;
+      options?: string[];
+      label_ar?: string;
+      min?: number;
+      max?: number;
+      required?: boolean;
+    }
   >;
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
@@ -640,7 +647,9 @@ function StudioPage() {
                   <div>
                     <Label>حالة المنتج</Label>
                     <Select name="condition" defaultValue="new">
-                      <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="new">جديد</SelectItem>
                         <SelectItem value="used">مستعمل</SelectItem>
@@ -676,7 +685,9 @@ function StudioPage() {
                               </SelectTrigger>
                               <SelectContent>
                                 {(definition.options ?? []).map((option) => (
-                                  <SelectItem key={option} value={option}>{option}</SelectItem>
+                                  <SelectItem key={option} value={option}>
+                                    {option}
+                                  </SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -694,7 +705,13 @@ function StudioPage() {
                             <Input
                               id={`attribute-${key}`}
                               name={`attribute_${key}`}
-                              type={definition.type === "number" ? "number" : definition.type === "date" ? "date" : "text"}
+                              type={
+                                definition.type === "number"
+                                  ? "number"
+                                  : definition.type === "date"
+                                    ? "date"
+                                    : "text"
+                              }
                               min={definition.min}
                               max={definition.max}
                               required={definition.required}
