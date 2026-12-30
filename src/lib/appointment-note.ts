@@ -22,5 +22,5 @@ export function appendAppointmentNote(
   const available = Math.max(0, maxLength - existing.length - separator.length);
   if (available === 0) return existing;
   const clipped = addition.slice(0, available);
-  return clipped ? \`${existing}${separator}${clipped}\` : existing;
+  return clipped ? existing + separator + clipped : existing;
 }
