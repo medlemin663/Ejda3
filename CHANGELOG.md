@@ -11,6 +11,10 @@
 ## [Unreleased]
 
 ### Added
+- Added a typed, searchable candidate directory for the 63 district names supplied for Mauritania. It is explicitly marked unverified and is not seeded into the database or presented as an official administrative source.
+
+
+### Added
 - Added typed metadata for the eight specialized marketplaces, including multilingual labels, priority feature summaries, and structured listing fields. This is a domain contract only; no specialized-market UI, storage, or district data has been published yet.
 
 
