@@ -130,3 +130,54 @@ export function estimateShipmentFee(
 
   return { chargeableWeightKg, estimatedFeeMru, rateCard };
 }
+
+export type ShipmentHandoffMode = "door" | "office";
+export type ShipmentServiceLevel = "standard" | "urgent";
+
+export type ShipmentRequestDetails = {
+  senderName: string;
+  senderPhone: string;
+  recipientName: string;
+  recipientPhone: string;
+  originLandmark: string;
+  destinationLandmark: string;
+  contentsDescription: string;
+  pickupMode: ShipmentHandoffMode;
+  deliveryMode: ShipmentHandoffMode;
+  serviceLevel: ShipmentServiceLevel;
+};
+
+export type ShipmentRequestIssue =
+  | "sender_name_required"
+  | "sender_phone_invalid"
+  | "recipient_name_required"
+  | "recipient_phone_invalid"
+  | "origin_landmark_required"
+  | "destination_landmark_required"
+  | "contents_description_required"
+  | "invalid_pickup_mode"
+  | "invalid_delivery_mode"
+  | "invalid_service_level";
+
+function isValidContactPhone(value: string): boolean {
+  const compact = value.replace(/[\s()-]/g, "");
+  return /^\+?[0-9]{7,20}$/.test(compact);
+}
+
+/** Validates shipment form details; persistence and authorization remain server-side. */
+export function validateShipmentRequestDetails(
+  details: ShipmentRequestDetails,
+): ShipmentRequestIssue[] {
+  const issues: ShipmentRequestIssue[] = [];
+  if (!details.senderName.trim()) issues.push("sender_name_required");
+  if (!isValidContactPhone(details.senderPhone)) issues.push("sender_phone_invalid");
+  if (!details.recipientName.trim()) issues.push("recipient_name_required");
+  if (!isValidContactPhone(details.recipientPhone)) issues.push("recipient_phone_invalid");
+  if (!details.originLandmark.trim()) issues.push("origin_landmark_required");
+  if (!details.destinationLandmark.trim()) issues.push("destination_landmark_required");
+  if (!details.contentsDescription.trim()) issues.push("contents_description_required");
+  if (!["door", "office"].includes(details.pickupMode)) issues.push("invalid_pickup_mode");
+  if (!["door", "office"].includes(details.deliveryMode)) issues.push("invalid_delivery_mode");
+  if (!["standard", "urgent"].includes(details.serviceLevel)) issues.push("invalid_service_level");
+  return issues;
+}

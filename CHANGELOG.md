@@ -11,6 +11,10 @@
 ## [Unreleased]
 
 ### Added
+- Added client-side validation contracts for shipment sender/recipient contacts, address landmarks, contents description, handoff modes, and standard/urgent service selection. This is validation logic only; it does not persist shipments or authorize delivery actions.
+
+
+### Added
 - Added a typed, searchable candidate directory for the 63 district names supplied for Mauritania. It is explicitly marked unverified and is not seeded into the database or presented as an official administrative source.
 
 

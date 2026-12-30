@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   estimateShipmentFee,
   validateShipmentInput,
+  validateShipmentRequestDetails,
   type ShipmentEstimateInput,
   type ShipmentRateCard,
 } from "./transport-shipping";
@@ -78,5 +79,52 @@ describe("shipment tariff estimate", () => {
     const estimateRateCards = [{ ...rateCard, baseFeeMru: 1, perKgMru: 1 }];
     const estimate = estimateShipmentFee(estimateInput, estimateRateCards);
     expect(estimate?.estimatedFeeMru).toBe(120);
+  });
+});
+
+describe("shipment request details", () => {
+  const details = {
+    senderName: "مرسل تجريبي",
+    senderPhone: "+222 12345678",
+    recipientName: "مستلم تجريبي",
+    recipientPhone: "12345678",
+    originLandmark: "قرب السوق",
+    destinationLandmark: "بجانب المستشفى",
+    contentsDescription: "ملابس",
+    pickupMode: "office" as const,
+    deliveryMode: "door" as const,
+    serviceLevel: "standard" as const,
+  };
+
+  it("accepts valid sender, recipient, landmark and handoff details", () => {
+    expect(validateShipmentRequestDetails(details)).toEqual([]);
+  });
+
+  it("requires recipient contacts and both address landmarks", () => {
+    expect(
+      validateShipmentRequestDetails({
+        ...details,
+        recipientName: " ",
+        recipientPhone: "invalid",
+        originLandmark: "",
+        destinationLandmark: " ",
+      }),
+    ).toEqual([
+      "recipient_name_required",
+      "recipient_phone_invalid",
+      "origin_landmark_required",
+      "destination_landmark_required",
+    ]);
+  });
+
+  it("rejects unknown handoff or service levels", () => {
+    expect(
+      validateShipmentRequestDetails({
+        ...details,
+        pickupMode: "unknown" as "office",
+        deliveryMode: "unknown" as "door",
+        serviceLevel: "express" as "standard",
+      }),
+    ).toEqual(["invalid_pickup_mode", "invalid_delivery_mode", "invalid_service_level"]);
   });
 });
