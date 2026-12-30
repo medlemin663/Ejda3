@@ -121,7 +121,7 @@ function ShippingPage() {
     }
     setTrackingLoading(true);
     try {
-      const { data, error } = await supabase.rpc("get_shipment_tracking", { p_tracking_code: value });
+      const { data, error } = await callShipmentRpc("get_shipment_tracking", { p_tracking_code: value });
       if (error) throw error;
       const first = Array.isArray(data) ? data[0] : null;
       setTracking((first as unknown as TrackingResult | null) ?? null);
