@@ -31,10 +31,26 @@ export const Route = createFileRoute("/market")({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
     category: z.string().uuid().optional().default(""),
-    condition: z.enum(["new", "used", "refurbished"]).or(z.literal("")).optional().default(""),
-    saleType: z.enum(["sale", "rent", "exchange", "service"]).or(z.literal("")).optional().default(""),
-    minPrice: z.string().regex(/^\d{0,12}$/).optional().default(""),
-    maxPrice: z.string().regex(/^\d{0,12}$/).optional().default(""),
+    condition: z
+      .enum(["new", "used", "refurbished"])
+      .or(z.literal(""))
+      .optional()
+      .default(""),
+    saleType: z
+      .enum(["sale", "rent", "exchange", "service"])
+      .or(z.literal(""))
+      .optional()
+      .default(""),
+    minPrice: z
+      .string()
+      .regex(/^\d{0,12}$/)
+      .optional()
+      .default(""),
+    maxPrice: z
+      .string()
+      .regex(/^\d{0,12}$/)
+      .optional()
+      .default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
   }),
   loaderDeps: ({ search }) => ({
@@ -135,11 +151,11 @@ function MarketPage() {
   const storeName =
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
   const products = [...data.products].sort((a, b) => {
-      if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
-      if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
-      if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
-      return 0;
-    });
+    if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
+    if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
+    if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
+    return 0;
+  });
 
   function add(product: {
     id: string;
@@ -332,20 +348,31 @@ function MarketPage() {
             </div>
             <div>
               <Label htmlFor="market-category">التصنيف</Label>
-              <select id="market-category" name="category" defaultValue={filters.category} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
+              <select
+                id="market-category"
+                name="category"
+                defaultValue={filters.category}
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
                 <option value="">كل التصنيفات</option>
                 {data.categories
                   .filter((category) => category.sector === "market")
                   .map((category) => (
                     <option key={category.id} value={category.id}>
-                      {category.parent_id ? "— " : ""}{category.name_ar}
+                      {category.parent_id ? "— " : ""}
+                      {category.name_ar}
                     </option>
                   ))}
               </select>
             </div>
             <div>
               <Label htmlFor="market-condition">حالة المنتج</Label>
-              <select id="market-condition" name="condition" defaultValue={filters.condition} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
+              <select
+                id="market-condition"
+                name="condition"
+                defaultValue={filters.condition}
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
                 <option value="">كل الحالات</option>
                 <option value="new">جديد</option>
                 <option value="used">مستعمل</option>
@@ -354,7 +381,12 @@ function MarketPage() {
             </div>
             <div>
               <Label htmlFor="market-sale-type">نوع المعاملة</Label>
-              <select id="market-sale-type" name="saleType" defaultValue={filters.saleType} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
+              <select
+                id="market-sale-type"
+                name="saleType"
+                defaultValue={filters.saleType}
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
                 <option value="">الكل</option>
                 <option value="sale">بيع</option>
                 <option value="rent">تأجير</option>
@@ -364,21 +396,57 @@ function MarketPage() {
             </div>
             <div>
               <Label htmlFor="market-min-price">السعر من (MRU)</Label>
-              <Input id="market-min-price" name="minPrice" type="number" min="0" step="1" defaultValue={filters.minPrice} className="mt-2" />
+              <Input
+                id="market-min-price"
+                name="minPrice"
+                type="number"
+                min="0"
+                step="1"
+                defaultValue={filters.minPrice}
+                className="mt-2"
+              />
             </div>
             <div>
               <Label htmlFor="market-max-price">السعر إلى (MRU)</Label>
-              <Input id="market-max-price" name="maxPrice" type="number" min="0" step="1" defaultValue={filters.maxPrice} className="mt-2" />
+              <Input
+                id="market-max-price"
+                name="maxPrice"
+                type="number"
+                min="0"
+                step="1"
+                defaultValue={filters.maxPrice}
+                className="mt-2"
+              />
             </div>
             <div className="flex gap-2">
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(filters.q || filters.city || filters.category || filters.condition || filters.saleType || filters.minPrice || filters.maxPrice || filters.sort !== "newest") && (
+              {(filters.q ||
+                filters.city ||
+                filters.category ||
+                filters.condition ||
+                filters.saleType ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.sort !== "newest") && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigateRoute({ search: { q: "", city: "", category: "", condition: "", saleType: "", minPrice: "", maxPrice: "", sort: "newest" } })}
+                  onClick={() =>
+                    navigateRoute({
+                      search: {
+                        q: "",
+                        city: "",
+                        category: "",
+                        condition: "",
+                        saleType: "",
+                        minPrice: "",
+                        maxPrice: "",
+                        sort: "newest",
+                      },
+                    })
+                  }
                 >
                   <X className="size-4" /> مسح
                 </Button>
