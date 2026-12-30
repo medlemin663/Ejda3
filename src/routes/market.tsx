@@ -107,7 +107,10 @@ function MarketPage() {
   }, [userId]);
   useEffect(() => {
     if (cartOwner !== userId) return;
-    saveCart(storeId ? { storeId, storeName: selectedStoreName ?? "متجر", items: cart } : null, userId);
+    saveCart(
+      storeId ? { storeId, storeName: selectedStoreName ?? "متجر", items: cart } : null,
+      userId,
+    );
   }, [cartOwner, userId, cart, storeId, selectedStoreName]);
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
