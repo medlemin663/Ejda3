@@ -7,8 +7,7 @@ export type AppointmentWaitlistInput = {
 };
 
 export type AppointmentWaitlistIssue =
-  | "service_required" | "invalid_date" | "date_in_past" | "invalid_time_window"
-  | "note_too_long";
+  "service_required" | "invalid_date" | "date_in_past" | "invalid_time_window" | "note_too_long";
 
 export function validateAppointmentWaitlistInput(
   input: AppointmentWaitlistInput,
