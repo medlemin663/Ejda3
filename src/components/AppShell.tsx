@@ -116,9 +116,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="section-shell grid grid-cols-2 gap-2 border-t py-4 sm:grid-cols-3 xl:hidden"
             aria-label="قائمة الخدمات"
           >
-            <div className="col-span-2 flex justify-end border-b pb-2 sm:col-span-3">
-              <LanguageSwitcher />
-            </div>
             {primaryNavigation.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
