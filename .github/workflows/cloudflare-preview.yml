@@ -2,7 +2,7 @@ name: Cloudflare Worker Preview
 
 on:
   pull_request:
-    branches: [main, 'fix/**', 'feat/**', 'audit/**']
+    branches: [main, "fix/**", "feat/**", "audit/**"]
     types: [opened, synchronize, reopened]
 
 permissions:
