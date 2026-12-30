@@ -29,7 +29,7 @@ describe("buildAppointmentCalendarInvite", () => {
       serviceName: "خدمة،;\\متعددة\nالأسطر",
       city: "نواكشوط, عرفات",
     });
-    expect(invite).toContain("SUMMARY:طلب موعد: خدمة،\\,\\;\\\\متعددة\\nالأسطر");
+    expect(invite).toContain("SUMMARY:طلب موعد: خدمة،\\;\\\\متعددة\\nالأسطر");
     expect(invite).toContain("LOCATION:نواكشوط\\, عرفات");
   });
 
