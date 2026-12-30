@@ -22,9 +22,9 @@ export const Route = createFileRoute("/services")({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "duration"]).optional().default("newest"),
-    minPrice: z.string().regex(/^\\d{0,9}$/).optional().default(""),
-    maxPrice: z.string().regex(/^\\d{0,9}$/).optional().default(""),
-    maxDuration: z.string().regex(/^\\d{0,5}$/).optional().default(""),
+    minPrice: z.string().regex(/^\d{0,9}$/).optional().default(""),
+    maxPrice: z.string().regex(/^\d{0,9}$/).optional().default(""),
+    maxDuration: z.string().regex(/^\d{0,5}$/).optional().default(""),
   }),
   loaderDeps: ({ search }) => ({ q: search.q }),
   loader: ({ context, deps }) =>
