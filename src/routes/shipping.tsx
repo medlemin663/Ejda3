@@ -108,6 +108,7 @@ function ShippingPage() {
       }
       toast.success("تم تسجيل طلب الشحن");
       formElement.reset();
+      setTracking(null);
       setTimeline([]);
       navigate({ to: "/shipping", search: { tracking: "" } });
       if (typeof data === "string") {
@@ -149,6 +150,8 @@ function ShippingPage() {
       toast.error("أدخل رقم التتبع");
       return;
     }
+    setTracking(null);
+    setTimeline([]);
     setTrackingLoading(true);
     try {
       const { data, error } = await callShipmentRpc("get_shipment_tracking", {
