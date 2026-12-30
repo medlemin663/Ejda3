@@ -1,6 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Building2, ClipboardList, Package, Plus, Power, RefreshCw, Truck } from "lucide-react";
+import {
+  AlertCircle,
+  Building2,
+  ClipboardList,
+  Package,
+  Plus,
+  Power,
+  RefreshCw,
+  Truck,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,28 +19,69 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMRU } from "@/lib/format";
-import { getAllowedShipmentStatusTransitions, shipmentStatusLabels, type ShipmentStatus } from "@/lib/transport-shipping";
+import {
+  getAllowedShipmentStatusTransitions,
+  shipmentStatusLabels,
+  type ShipmentStatus,
+} from "@/lib/transport-shipping";
 import { callShipmentRpc } from "@/lib/shipment-rpc";
 
-export const Route = createFileRoute("/_authenticated/carrier-operations")({ component: CarrierOperationsPage });
+export const Route = createFileRoute("/_authenticated/carrier-operations")({
+  component: CarrierOperationsPage,
+});
 
-type BusinessRow = { id: string; name: string; city: string };
-type CarrierCompany = { id: string; business_id: string; is_active: boolean; businessName: string; city: string };
+type BusinessRow = {
+  id: string;
+  name: string;
+  city: string;
+};
+type CarrierCompany = {
+  id: string;
+  business_id: string;
+  is_active: boolean;
+  businessName: string;
+  city: string;
+};
 type RateCard = {
-  id: string; carrier_company_id: string; origin: string; destination: string;
+  id: string;
+  carrier_company_id: string;
+  origin: string;
+  destination: string;
   package_type: "envelope" | "parcel" | "goods";
-  base_fee_mru: number | string; per_kg_mru: number | string; minimum_fee_mru: number | string;
-  maximum_weight_kg: number | string; volumetric_divisor_cm3_per_kg: number | string | null;
-  is_active: boolean; valid_until: string | null; created_at: string;
+  base_fee_mru: number | string;
+  per_kg_mru: number | string;
+  minimum_fee_mru: number | string;
+  maximum_weight_kg: number | string;
+  volumetric_divisor_cm3_per_kg: number | string | null;
+  is_active: boolean;
+  valid_until: string | null;
+  created_at: string;
 };
 type Shipment = {
-  id: string; tracking_code: string; status: ShipmentStatus; origin: string; destination: string;
-  package_type: string; actual_weight_kg: number | string; estimated_fee_mru: number | string | null;
-  service_level: string; created_at: string; updated_at: string;
+  id: string;
+  tracking_code: string;
+  status: ShipmentStatus;
+  origin: string;
+  destination: string;
+  package_type: string;
+  actual_weight_kg: number | string;
+  estimated_fee_mru: number | string | null;
+  service_level: string;
+  created_at: string;
+  updated_at: string;
 };
-type CompanyWorkspace = CarrierCompany & { rates: RateCard[]; shipments: Shipment[] };
-type Workspace = { companies: CompanyWorkspace[]; schemaReady: boolean };
-type LooseResult = { data: unknown; error: { message: string } | null };
+type CompanyWorkspace = CarrierCompany & {
+  rates: RateCard[];
+  shipments: Shipment[];
+};
+type Workspace = {
+  companies: CompanyWorkspace[];
+  schemaReady: boolean;
+};
+type LooseResult = {
+  data: unknown;
+  error: { message: string } | null;
+};
 type LooseQuery = PromiseLike<LooseResult> & {
   select(columns?: string): LooseQuery;
   eq(column: string, value: string | number | boolean): LooseQuery;
@@ -39,14 +89,26 @@ type LooseQuery = PromiseLike<LooseResult> & {
   insert(values: Record<string, unknown>): LooseQuery;
   update(values: Record<string, unknown>): LooseQuery;
 };
-const looseDb = supabase as unknown as { from: (table: string) => LooseQuery };
-function rows<T>(value: unknown): T[] { return Array.isArray(value) ? (value as T[]) : []; }
-function isMissingShippingSchema(message: string): boolean {
-  return /shipment_rate_cards|shipment_requests|schema cache|does not exist|could not find the table/i.test(message);
+const looseDb = supabase as unknown as {
+  from: (table: string) => LooseQuery;
+};
+
+function rows<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
 }
-function formNumber(value: FormDataEntryValue | null): number { return Number(String(value ?? "").trim()); }
+function isMissingShippingSchema(message: string): boolean {
+  return /shipment_rate_cards|shipment_requests|schema cache|does not exist|could not find the table/i.test(
+    message,
+  );
+}
+function formNumber(value: FormDataEntryValue | null): number {
+  return Number(String(value ?? "").trim());
+}
 function dateLabel(value: string): string {
-  return new Date(value).toLocaleString("ar-MR", { dateStyle: "medium", timeStyle: "short" });
+  return new Date(value).toLocaleString("ar-MR", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 function money(value: number | string | null): string {
   return value === null ? "بانتظار التسعير" : formatMRU(Number(value));
@@ -56,39 +118,66 @@ async function loadCarrierWorkspace(): Promise<Workspace> {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError) throw authError;
   if (!auth.user) throw new Error("يجب تسجيل الدخول");
-  const { data: businesses, error: businessError } = await supabase.from("businesses")
-    .select("id,name,city").eq("owner_id", auth.user.id).eq("business_type", "transport");
+
+  const { data: businesses, error: businessError } = await supabase
+    .from("businesses")
+    .select("id,name,city")
+    .eq("owner_id", auth.user.id)
+    .eq("business_type", "transport");
   if (businessError) throw businessError;
+
   const companies: CarrierCompany[] = [];
   for (const business of (businesses ?? []) as BusinessRow[]) {
-    const { data, error } = await supabase.from("transport_companies")
-      .select("id,business_id,is_active").eq("business_id", business.id).maybeSingle();
+    const { data, error } = await supabase
+      .from("transport_companies")
+      .select("id,business_id,is_active")
+      .eq("business_id", business.id)
+      .maybeSingle();
     if (error) throw error;
-    if (data) companies.push({
-      ...(data as { id: string; business_id: string; is_active: boolean }),
-      businessName: business.name, city: business.city,
-    });
+    if (data) {
+      companies.push({
+        ...(data as { id: string; business_id: string; is_active: boolean }),
+        businessName: business.name,
+        city: business.city,
+      });
+    }
   }
   if (!companies.length) return { companies: [], schemaReady: true };
+
   const workspaces: CompanyWorkspace[] = [];
   for (const company of companies) {
     const [rateResult, shipmentResult] = await Promise.all([
-      looseDb.from("shipment_rate_cards")
-        .select("id,carrier_company_id,origin,destination,package_type,base_fee_mru,per_kg_mru,minimum_fee_mru,maximum_weight_kg,volumetric_divisor_cm3_per_kg,is_active,valid_until,created_at")
-        .eq("carrier_company_id", company.id).order("created_at", { ascending: false }),
-      looseDb.from("shipment_requests")
-        .select("id,tracking_code,status,origin,destination,package_type,actual_weight_kg,estimated_fee_mru,service_level,created_at,updated_at")
-        .eq("carrier_company_id", company.id).order("created_at", { ascending: false }),
+      looseDb
+        .from("shipment_rate_cards")
+        .select(
+          "id,carrier_company_id,origin,destination,package_type,base_fee_mru,per_kg_mru,minimum_fee_mru,maximum_weight_kg,volumetric_divisor_cm3_per_kg,is_active,valid_until,created_at",
+        )
+        .eq("carrier_company_id", company.id)
+        .order("created_at", { ascending: false }),
+      looseDb
+        .from("shipment_requests")
+        .select(
+          "id,tracking_code,status,origin,destination,package_type,actual_weight_kg,estimated_fee_mru,service_level,created_at,updated_at",
+        )
+        .eq("carrier_company_id", company.id)
+        .order("created_at", { ascending: false }),
     ]);
     const missing = rateResult.error ?? shipmentResult.error;
-    if (missing && isMissingShippingSchema(missing.message)) return { companies: [], schemaReady: false };
+    if (missing && isMissingShippingSchema(missing.message)) {
+      return { companies: [], schemaReady: false };
+    }
     if (rateResult.error) throw rateResult.error;
     if (shipmentResult.error) throw shipmentResult.error;
-    workspaces.push({ ...company, rates: rows<RateCard>(rateResult.data), shipments: rows<Shipment>(shipmentResult.data) });
+    workspaces.push({
+      ...company,
+      rates: rows<RateCard>(rateResult.data),
+      shipments: rows<Shipment>(shipmentResult.data),
+    });
   }
   return { companies: workspaces, schemaReady: true };
 }
 
+// prettier-ignore
 function CarrierOperationsPage() {
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
