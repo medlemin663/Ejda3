@@ -335,14 +335,10 @@ function MarketPage() {
               <select id="market-category" name="category" defaultValue={filters.category} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
                 <option value="">كل التصنيفات</option>
                 {data.categories
-                  .filter(
-                    (category) =>
-                      category.sector === "market" &&
-                      !data.categories.some((child) => child.parent_id === category.id),
-                  )
+                  .filter((category) => category.sector === "market")
                   .map((category) => (
                     <option key={category.id} value={category.id}>
-                      {category.name_ar}
+                      {category.parent_id ? "— " : ""}{category.name_ar}
                     </option>
                   ))}
               </select>
