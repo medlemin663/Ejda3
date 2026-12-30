@@ -234,7 +234,7 @@ function SupportPage() {
             <div>
               <h2 className="text-2xl font-extrabold">طلباتي السابقة</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {ticketCounts.total} طلب · {ticketCounts.active} نشط · {ticketCounts.resolved} محلول أو مغلق
+                {ticketCounts.total} طلب من آخر 50 · {ticketCounts.active} نشط · {ticketCounts.resolved} محلول أو مغلق
               </p>
             </div>
             <Button
