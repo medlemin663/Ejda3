@@ -10,12 +10,14 @@ import {
   Phone,
   Send,
   ShieldCheck,
+  Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { createSupportTicket } from "@/lib/support.functions";
 import { supportTicketsQuery } from "@/lib/queries";
 import { formatDate } from "@/lib/format";
+import { filterSupportTickets, getSupportTicketCounts } from "@/lib/support-ticket-filters";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -65,6 +67,9 @@ const faqs = [
 function SupportPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [ticketQuery, setTicketQuery] = useState("");
+  const [ticketStatus, setTicketStatus] = useState<"all" | "active" | "resolved">("all");
+  const [ticketCategory, setTicketCategory] = useState("all");
   const [form, setForm] = useState<{
     category: SupportCategory;
     subject: string;
@@ -79,6 +84,12 @@ function SupportPage() {
     return () => data.subscription.unsubscribe();
   }, []);
   const { data: tickets = [] } = useQuery({ ...supportTicketsQuery(), enabled: signedIn });
+  const visibleTickets = filterSupportTickets(tickets, {
+    query: ticketQuery,
+    status: ticketStatus,
+    category: ticketCategory,
+  });
+  const ticketCounts = getSupportTicketCounts(tickets);
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (submitting) return;
@@ -219,14 +230,69 @@ function SupportPage() {
       </div>
       {signedIn && (
         <section className="mt-10">
-          <h2 className="text-2xl font-extrabold">طلباتي السابقة</h2>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-extrabold">طلباتي السابقة</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {ticketCounts.total} طلب · {ticketCounts.active} نشط · {ticketCounts.resolved} محلول أو مغلق
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => queryClient.invalidateQueries({ queryKey: ["support-tickets"] })}
+            >
+              تحديث الطلبات
+            </Button>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_180px]">
+            <div className="relative">
+              <Search className="pointer-events-none absolute right-3 top-3 size-4 text-muted-foreground" />
+              <Input
+                aria-label="ابحث في طلبات الدعم"
+                value={ticketQuery}
+                onChange={(event) => setTicketQuery(event.target.value)}
+                placeholder="ابحث بالمرجع أو الموضوع أو التفاصيل..."
+                className="pr-9"
+              />
+            </div>
+            <select
+              aria-label="تصفية حالة الطلب"
+              value={ticketStatus}
+              onChange={(event) => setTicketStatus(event.target.value as typeof ticketStatus)}
+              className="h-10 rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="all">كل الحالات</option>
+              <option value="active">الطلبات النشطة</option>
+              <option value="resolved">المحلولة والمغلقة</option>
+            </select>
+            <select
+              aria-label="تصفية نوع الطلب"
+              value={ticketCategory}
+              onChange={(event) => setTicketCategory(event.target.value)}
+              className="h-10 rounded-md border bg-background px-3 text-sm"
+            >
+              <option value="all">كل الأنواع</option>
+              <option value="support">استفسار</option>
+              <option value="complaint">شكوى</option>
+              <option value="report">بلاغ</option>
+              <option value="dispute">نزاع</option>
+            </select>
+          </div>
           <div className="mt-4 space-y-3">
-            {tickets.map((ticket) => (
+            {visibleTickets.length === 0 ? (
+              <div className="surface-card rounded-2xl p-6 text-sm text-muted-foreground">
+                {tickets.length === 0
+                  ? "لم ترسل أي طلب دعم بعد."
+                  : "لا توجد طلبات تطابق البحث والتصفية الحالية."}
+              </div>
+            ) : visibleTickets.map((ticket) => (
               <article key={ticket.id} className="surface-card rounded-2xl p-5">
                 <div className="flex flex-wrap justify-between gap-2">
                   <h3 className="font-bold">{ticket.subject}</h3>
                   <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                    {ticket.status}
+                    {({ open: "جديد", in_review: "قيد المراجعة", waiting_user: "بانتظارك", resolved: "تم الحل", closed: "مغلق" } as Record<string, string>)[ticket.status] ?? ticket.status}
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">{ticket.message}</p>
