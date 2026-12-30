@@ -20,7 +20,7 @@ export type CatalogFilters = {
   from?: string | undefined;
   to?: string | undefined;
   departureDate?: string | undefined;
-  marketSort?: "newest" | "price-asc" | "price-desc" | "name" | "rating" | "popular" | undefined;
+  marketSort?: "newest" | "price-asc" | "price-desc" | "name" | "rating" | "popular" | "nearest" | undefined;
   page?: number | undefined;
 };
 
