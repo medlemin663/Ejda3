@@ -773,7 +773,9 @@ values
  ('dddddddd-0000-4000-8000-000000000001','TIM-O-TEST-ESCROW','order','cccccccc-0000-4000-8000-000000000001',
   '22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',5000,'pending','pending'),
  ('dddddddd-0000-4000-8000-000000000002','TIM-O-TEST-REVIEW','order','cccccccc-0000-4000-8000-000000000001',
-  '22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',5000,'completed','paid');
+  '22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',5000,'completed','paid'),
+ ('dddddddd-0000-4000-8000-000000000003','TIM-O-TEST-REFUND','order','cccccccc-0000-4000-8000-000000000001',
+  '22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',2500,'pending','pending');
 
 -- Service-role-only payment posting: top-up and escrow funding create balanced journal entries.
 set local role service_role;
@@ -784,6 +786,9 @@ select public.post_verified_wallet_topup(
 );
 select public.post_verified_escrow_funding(
   'dddddddd-0000-4000-8000-000000000001',5000,'TEST-PAYMENT-0001','test-escrow-0001'
+);
+select public.post_verified_escrow_funding(
+  'dddddddd-0000-4000-8000-000000000003',2500,'TEST-PAYMENT-0002','test-escrow-0002'
 );
 reset role;
 
@@ -823,6 +828,28 @@ select public.settle_escrow_release(
 );
 reset role;
 
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+select public.open_escrow_dispute(
+  (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
+  'The delivered item did not match the agreed description.'
+);
+reset role;
+
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select public.authorize_escrow_refund(
+  (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
+  'Dispute reviewed; refund approved after evidence verification.'
+);
+select public.settle_escrow_refund(
+  (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
+  'TEST-REFUND-0001','test-refund-0001'
+);
+set constraints all immediate;
+reset role;
+
 -- Verified review submission is limited to the completed order and purchased product.
 set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated"}',true);
@@ -832,6 +859,7 @@ select public.submit_trust_review(
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   null,5,'موثوق','تمت العملية بنجاح'
 );
+reset role;
 do $wallet_escrow_review_checks$
 declare
   buyer_available numeric;
@@ -861,8 +889,11 @@ begin
   if (select status from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000001') <> 'released' then
     raise exception 'FAIL: escrow did not reach released state';
   end if;
-  if (select count(*) from public.wallet_journal_transactions) <> 3 then
-    raise exception 'FAIL: expected top-up, escrow funding, and escrow release journal transactions';
+  if (select count(*) from public.wallet_journal_transactions) <> 5 then
+    raise exception 'FAIL: expected top-up, two escrow fundings, release, and refund journal transactions';
+  end if;
+  if (select status from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003') <> 'refunded' then
+    raise exception 'FAIL: disputed escrow did not reach refunded state';
   end if;
   if (select count(*) from public.wallet_journal_entries e
       join public.wallet_journal_transactions t on t.id=e.transaction_id
@@ -872,8 +903,7 @@ begin
   end if;
 end;
 $wallet_escrow_review_checks$;
-reset role;
 
-select 'PASS: brokerage and account privacy, balanced wallet journal, two-party escrow release, verified reviews, and catalog search' as result;
+select 'PASS: brokerage privacy, balanced wallet journal, two-party escrow release, dispute refund, verified reviews, and catalog search' as result;
 
 rollback;
