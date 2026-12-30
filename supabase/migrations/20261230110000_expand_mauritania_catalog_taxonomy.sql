@@ -25,7 +25,16 @@ with roots(slug,sector,name_ar,name_fr,name_en,modes,keywords,attrs,sort_order) 
 insert into public.categories(slug,sector,name_ar,name_fr,name_en,transaction_modes,keywords,attributes_schema,sort_order,is_active)
 select r.slug,r.sector,r.name_ar,r.name_fr,r.name_en,r.modes,r.keywords,r.attrs,r.sort_order,true
 from roots r
-where not exists (select 1 from public.categories c where c.slug=r.slug);
+on conflict (slug) do update set
+  sector=excluded.sector,
+  name_ar=excluded.name_ar,
+  name_fr=excluded.name_fr,
+  name_en=excluded.name_en,
+  transaction_modes=excluded.transaction_modes,
+  keywords=excluded.keywords,
+  attributes_schema=excluded.attributes_schema,
+  sort_order=excluded.sort_order,
+  is_active=true;
 
 -- Add useful subcategories under the new roots. Each insert is safe to re-run.
 with children(parent_slug,slug,sector,name_ar,name_fr,name_en,modes,keywords,attrs,sort_order) as (
@@ -65,7 +74,17 @@ insert into public.categories(slug,sector,name_ar,name_fr,name_en,parent_id,tran
 select ch.slug,ch.sector,ch.name_ar,ch.name_fr,ch.name_en,parent.id,ch.modes,ch.keywords,ch.attrs,ch.sort_order,true
 from children ch
 join public.categories parent on parent.slug=ch.parent_slug
-where not exists (select 1 from public.categories existing where existing.slug=ch.slug);
+on conflict (slug) do update set
+  sector=excluded.sector,
+  name_ar=excluded.name_ar,
+  name_fr=excluded.name_fr,
+  name_en=excluded.name_en,
+  parent_id=excluded.parent_id,
+  transaction_modes=excluded.transaction_modes,
+  keywords=excluded.keywords,
+  attributes_schema=excluded.attributes_schema,
+  sort_order=excluded.sort_order,
+  is_active=true;
 
 -- Refresh metadata for categories that may already have existed before this migration.
 update public.categories c
