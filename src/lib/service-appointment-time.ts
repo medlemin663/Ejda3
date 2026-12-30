@@ -1,7 +1,4 @@
-export function getAppointmentEndTime(
-  startsAt: string,
-  durationMinutes: number,
-): Date | null {
+export function getAppointmentEndTime(startsAt: string, durationMinutes: number): Date | null {
   const start = new Date(startsAt);
   if (
     !startsAt.trim() ||
