@@ -522,6 +522,14 @@ begin
   if visible_count <> 1 then
     raise exception 'FAIL: a brokerage participant cannot read private offer context';
   end if;
+
+  select count(*) into visible_count
+  from public.get_active_brokerage_public_offers()
+  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+
+  if visible_count <> 1 then
+    raise exception 'FAIL: active public brokerage offers are not discoverable';
+  end if;
 end;
 $brokerage_customer_privacy$;
 
@@ -591,6 +599,9 @@ begin
   if has_function_privilege('anon', 'public.get_brokerage_listings_for_user()', 'EXECUTE')
     or has_function_privilege('anon', 'public.get_my_brokerage_management_offers()', 'EXECUTE') then
     raise exception 'FAIL: anon can execute private brokerage management RPCs';
+  end if;
+  if not has_function_privilege('anon', 'public.get_active_brokerage_public_offers()', 'EXECUTE') then
+    raise exception 'FAIL: anon cannot discover safe active brokerage offers';
   end if;
   if has_function_privilege('anon', 'public.protect_business_referral()', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.protect_business_referral()', 'EXECUTE') then
