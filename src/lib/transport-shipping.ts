@@ -231,3 +231,27 @@ export function getAllowedShipmentStatusTransitions(
 ): readonly ShipmentStatus[] {
   return allowedShipmentTransitions[current];
 }
+
+export type ShipmentTrackingEvent = {
+  status: ShipmentStatus;
+  created_at: string;
+};
+
+export function normalizeShipmentTrackingEvents(value: unknown): ShipmentTrackingEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item): ShipmentTrackingEvent[] => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const status = row.status;
+    const createdAt = row.created_at;
+    if (
+      typeof status !== "string" ||
+      !Object.prototype.hasOwnProperty.call(shipmentStatusLabels, status) ||
+      typeof createdAt !== "string" ||
+      !Number.isFinite(new Date(createdAt).getTime())
+    ) {
+      return [];
+    }
+    return [{ status: status as ShipmentStatus, created_at: createdAt }];
+  }).sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
