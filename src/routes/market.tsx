@@ -310,6 +310,9 @@ function MarketPage() {
                    latitude: filters.latitude,
                    longitude: filters.longitude,
                    radiusKm: filters.radiusKm,
+                   latitude: filters.latitude,
+                   longitude: filters.longitude,
+                   radiusKm: filters.radiusKm,
                   deliveryOnly: form.get("deliveryOnly") === "on",
                   category: String(form.get("category") ?? ""),
                   condition: String(form.get("condition") ?? "") as typeof filters.condition,
@@ -386,6 +389,7 @@ function MarketPage() {
                 <option value="name">الاسم</option>
                 <option value="rating">الأعلى تقييماً</option>
                 <option value="popular">الأكثر تقييماً</option>
+                <option value="nearest" disabled={!filters.latitude || !filters.longitude}>الأقرب إليك</option>
                 <option value="nearest" disabled={!filters.latitude || !filters.longitude}>الأقرب إليك</option>
               </select>
             </div>
@@ -508,6 +512,9 @@ function MarketPage() {
                         q: "",
                         city: "",
                         neighborhood: "",
+                         latitude: "",
+                         longitude: "",
+                         radiusKm: "10",
                         deliveryOnly: false,
                         category: "",
                         condition: "",
@@ -529,7 +536,7 @@ function MarketPage() {
             تطبق فلاتر التصنيف والمدينة والحي والتوصيل والحالة ونوع المعاملة ونطاق السعر والفرز
             بالتقييم على الخادم.
           </p>
-          {products.length === 0 ? (
+          {data.products.length === 0 ? (
             <EmptyState
               icon={Store}
               title={filters.q || filters.city ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
@@ -636,7 +643,7 @@ function MarketPage() {
               })}
             </div>
           )}
-          {products.length > 0 && (
+          {data.products.length > 0 && (
             <nav
               aria-label="صفحات نتائج السوق"
               className="mt-6 flex items-center justify-center gap-3"
