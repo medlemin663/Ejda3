@@ -12,6 +12,9 @@ export type CatalogFilters = {
   saleType?: "sale" | "rent" | "exchange" | "service";
   minPrice?: number;
   maxPrice?: number;
+  from?: string;
+  to?: string;
+  departureDate?: string;
 };
 
 export const catalogQuery = (
