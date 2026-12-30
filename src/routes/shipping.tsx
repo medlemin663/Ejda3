@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { shipmentStatusLabels, type ShipmentStatus } from "@/lib/transport-shipping";
-import { callShipmentRpc } from "@/lib/shipment-rpc";
+import {\n  callShipmentRpc,\n  getShipmentTimeline,\n  getShipmentTrackingCode,\n  type ShipmentTimelineEvent,\n} from "@/lib/shipment-rpc";
 
 const searchSchema = z.object({
   tracking: z.string().trim().max(40).optional().default(""),
@@ -34,7 +34,7 @@ function ShippingPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const [submitting, setSubmitting] = useState(false);
   const [trackingLoading, setTrackingLoading] = useState(false);
-  const [tracking, setTracking] = useState<TrackingResult | null>(null);
+  const [tracking, setTracking] = useState<TrackingResult | null>(null);\n  const [timeline, setTimeline] = useState<ShipmentTimelineEvent[]>([]);
 
   async function createRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,13 +103,28 @@ function ShippingPage() {
       }
       toast.success("تم تسجيل طلب الشحن");
       formElement.reset();
+      setTimeline([]);
       navigate({ to: "/shipping", search: { tracking: "" } });
       if (typeof data === "string") {
-        const { data: rows } = await callShipmentRpc("get_shipment_tracking", {
-          p_tracking_code: data,
-        });
-        const first = Array.isArray(rows) ? rows[0] : null;
-        if (first) setTracking(first as unknown as TrackingResult);
+        try {
+          const trackingCode = await getShipmentTrackingCode(data);
+          if (trackingCode) {
+            const { data: trackingRows, error: trackingError } = await callShipmentRpc(
+              "get_shipment_tracking",
+              { p_tracking_code: trackingCode },
+            );
+            if (trackingError) throw trackingError;
+            const first = Array.isArray(trackingRows) ? trackingRows[0] : null;
+            if (first) {
+              setTracking(first as unknown as TrackingResult);
+              setTimeline(await getShipmentTimeline(trackingCode));
+              navigate({ to: "/shipping", search: { tracking: trackingCode } });
+            }
+          }
+        } catch (trackingError) {
+          console.error("[TIMINIT shipment tracking after create]", trackingError);
+          toast.info("تم تسجيل الطلب، لكن تعذر جلب رقم التتبع الآن. احتفظ بمرجع الطلب من حسابك.");
+        }
       }
     } catch (error) {
       console.error("[TIMINIT shipment request]", error);
@@ -137,7 +152,17 @@ function ShippingPage() {
       if (error) throw error;
       const first = Array.isArray(data) ? data[0] : null;
       setTracking((first as unknown as TrackingResult | null) ?? null);
-      if (!first) toast.error("لم نعثر على شحنة بهذا الرقم");
+      if (!first) {
+        setTimeline([]);
+        toast.error("لم نعثر على شحنة بهذا الرقم");
+      } else {
+        try {
+          setTimeline(await getShipmentTimeline(value));
+        } catch (timelineError) {
+          console.error("[TIMINIT shipment timeline]", timelineError);
+          setTimeline([]);
+        }
+      }
       navigate({ to: "/shipping", search: { tracking: value } });
     } catch (error) {
       console.error("[TIMINIT shipment tracking]", error);
@@ -216,6 +241,36 @@ function ShippingPage() {
                 <p className="mt-2">الحالة: {status ? shipmentStatusLabels[status] : tracking.status}</p>
                 <p className="mt-1">{tracking.origin} ← {tracking.destination}</p>
                 <p className="mt-1 text-xs text-muted-foreground">آخر تحديث: {new Date(tracking.updated_at).toLocaleString("ar-MR")}</p>
+                {timeline.length > 0 ? (
+                  <div className="mt-4 border-t pt-4">
+                    <h3 className="font-bold">سجل حركة الشحنة</h3>
+                    <ol className="mt-3 space-y-3">
+                      {timeline.map((event) => {
+                        const eventStatus = event.to_status as ShipmentStatus;
+                        return (
+                          <li key={event.id} className="flex gap-3 text-sm">
+                            <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" />
+                            <div className="min-w-0">
+                              <p className="font-semibold">
+                                {shipmentStatusLabels[eventStatus] ?? event.to_status}
+                              </p>
+                              {event.note && (
+                                <p className="mt-1 text-xs text-muted-foreground">{event.note}</p>
+                              )}
+                              <time className="mt-1 block text-[11px] text-muted-foreground">
+                                {new Date(event.created_at).toLocaleString("ar-MR")}
+                              </time>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                ) : (
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    السجل التفصيلي يظهر للمرسل أو الناقل بعد تسجيل الدخول.
+                  </p>
+                )}
               </div>
             )}
             <p className="mt-3 text-xs text-muted-foreground">التتبع العام لا يعرض أسماء أو أرقام هواتف أطراف الشحنة.</p>

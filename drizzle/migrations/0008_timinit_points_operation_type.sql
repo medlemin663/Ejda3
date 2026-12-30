@@ -1,1 +1,0 @@
-alter type public.operation_type add value if not exists 'points_redemption';

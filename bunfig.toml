@@ -1,9 +1,0 @@
-# TIMINIT package manager security
-# Preserve reproducible dependency resolution and lockfile integrity.
-saveTextLockfile = true
-preferFrozenLockfile = true
-
-# Reject packages published less than 24 hours ago.
-minimumReleaseAge = 1440
-
-# Keep registry integrity and security checks enabled.
