@@ -10,6 +10,10 @@
 
 ## [Unreleased]
 
+### Added
+- Added typed metadata for the eight specialized marketplaces, including multilingual labels, priority feature summaries, and structured listing fields. This is a domain contract only; no specialized-market UI, storage, or district data has been published yet.
+
+
 ### النقل وتشغيل الشركات
 
 - توسيع استوديو الأعمال لإدارة سائقي شركات النقل وتعيينهم للرحلات.
