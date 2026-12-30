@@ -128,7 +128,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             p_limit: 25,
             p_offset: (input.page - 1) * 24,
           });
-          if (error) return { data: null, error };
+          if (error) return { data: null, hasMore: false, error };
           const fetchedRows = (rows ?? []) as CatalogSearchRow[];
           const hasMore = fetchedRows.length > 24;
           const searchRows = fetchedRows.slice(0, 24);
@@ -138,7 +138,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             .from("products")
             .select("id,stock,media_urls,stores(phone)")
             .in("id", ids);
-          if (details.error) return { data: null, error: details.error };
+          if (details.error) return { data: null, hasMore: false, error: details.error };
           const detailById = new Map((details.data ?? []).map((item) => [item.id, item]));
           return {
             hasMore,
@@ -173,7 +173,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             error: null,
           };
         })()
-      : Promise.resolve({ data: [], error: null }),
+      : Promise.resolve({ data: [], hasMore: false, error: null }),
     include("services")
       ? db
           .from("services")
