@@ -2403,6 +2403,29 @@ export type Database = {
         }
         Returns: string
       }
+      get_my_wallet_balances: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          available_mru: number
+          held_mru: number
+          total_mru: number
+        }[]
+      }
+      get_my_wallet_statement: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          reference: string
+          operation_reference: string | null
+          kind: string
+          description: string
+          amount_in_mru: number
+          amount_out_mru: number
+          balance_after_mru: number
+          bucket: string
+          created_at: string
+          external_reference: string | null
+        }[]
+      }
       transition_operation: {
         Args: {
           p_note?: string
