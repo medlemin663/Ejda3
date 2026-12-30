@@ -525,10 +525,7 @@ function StudioPage() {
                         description: field(form, "description"),
                       }),
                     "تم إنشاء المتجر",
-                    () => {
-                      form.reset();
-                      setSelectedCategoryId("");
-                    },
+                    () => form.reset(),
                   );
                 }}
               >
@@ -554,21 +551,28 @@ function StudioPage() {
                         toast.error("اختر تصنيفاً للمنتج");
                         return { error: { message: "category_required" } };
                       }
-                      const attributes = Object.fromEntries(
-                        Object.entries(categoryAttributeSchema).flatMap(([key, definition]) => {
-                          const raw = field(form, `attribute_${key}`);
-                          if (!raw) return [];
-                          if (definition.type === "number") {
-                            const value = Number(raw);
-                            if (!Number.isFinite(value) || (definition.min !== undefined && value < definition.min) || (definition.max !== undefined && value > definition.max)) {
-                              throw new Error(`قيمة الخاصية ${definition.label_ar ?? key} غير صالحة`);
-                            }
-                            return [[key, value]];
+                      const attributes = Object.entries(categoryAttributeSchema).reduce<
+                        Record<string, string | number | boolean>
+                      >((result, [key, definition]) => {
+                        const raw = field(form, `attribute_${key}`);
+                        if (!raw) return result;
+                        if (definition.type === "number") {
+                          const value = Number(raw);
+                          if (
+                            !Number.isFinite(value) ||
+                            (definition.min !== undefined && value < definition.min) ||
+                            (definition.max !== undefined && value > definition.max)
+                          ) {
+                            throw new Error(`قيمة الخاصية ${definition.label_ar ?? key} غير صالحة`);
                           }
-                          if (definition.type === "boolean") return [[key, raw === "true"]];
-                          return [[key, raw]];
-                        }),
-                      );
+                          result[key] = value;
+                        } else if (definition.type === "boolean") {
+                          result[key] = raw === "true";
+                        } else {
+                          result[key] = raw;
+                        }
+                        return result;
+                      }, {});
                       const mediaUrls = files?.length
                         ? await uploadListingMedia(files, "products")
                         : [];
@@ -587,7 +591,10 @@ function StudioPage() {
                       });
                     },
                     "تم نشر المنتج",
-                    () => form.reset(),
+                    () => {
+                      form.reset();
+                      setSelectedCategoryId("");
+                    },
                   );
                 }}
               >
