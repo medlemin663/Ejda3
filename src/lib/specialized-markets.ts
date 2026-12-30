@@ -17,7 +17,12 @@ export const specializedMarketDefinitions = [
       { id: "breed", labelAr: "السلالة", type: "text", required: true },
       { id: "age_months", labelAr: "العمر بالأشهر", type: "number", required: true },
       { id: "sex", labelAr: "الجنس", type: "select", required: true },
-      { id: "approx_weight_kg", labelAr: "الوزن التقريبي بالكيلوغرام", type: "number", required: false },
+      {
+        id: "approx_weight_kg",
+        labelAr: "الوزن التقريبي بالكيلوغرام",
+        type: "number",
+        required: false,
+      },
       { id: "health_certificate", labelAr: "شهادة صحية", type: "boolean", required: false },
       { id: "vaccination_date", labelAr: "تاريخ آخر تطعيم", type: "date", required: false },
     ],
@@ -42,7 +47,12 @@ export const specializedMarketDefinitions = [
       { id: "storage_gb", labelAr: "سعة التخزين GB", type: "number", required: false },
       { id: "warranty_months", labelAr: "مدة الضمان بالأشهر", type: "number", required: false },
       { id: "battery_health_percent", labelAr: "صحة البطارية %", type: "number", required: false },
-      { id: "serial_verification_status", labelAr: "حالة التحقق من الرقم التسلسلي", type: "select", required: false },
+      {
+        id: "serial_verification_status",
+        labelAr: "حالة التحقق من الرقم التسلسلي",
+        type: "select",
+        required: false,
+      },
     ],
   },
   {
@@ -126,7 +136,12 @@ export const specializedMarketDefinitions = [
       "تأجير الجرارات",
     ],
     fields: [
-      { id: "agricultural_item_type", labelAr: "نوع المنتج أو المعدة", type: "select", required: true },
+      {
+        id: "agricultural_item_type",
+        labelAr: "نوع المنتج أو المعدة",
+        type: "select",
+        required: true,
+      },
       { id: "planting_season", labelAr: "موسم الزراعة", type: "text", required: false },
       { id: "harvest_date", labelAr: "تاريخ الحصاد", type: "date", required: false },
       { id: "quality_grade", labelAr: "درجة الجودة", type: "select", required: false },
@@ -154,8 +169,18 @@ export const specializedMarketDefinitions = [
       { id: "odometer_km", labelAr: "المسافة المقطوعة كم", type: "number", required: true },
       { id: "fuel_type", labelAr: "نوع الوقود", type: "select", required: true },
       { id: "transmission", labelAr: "ناقل الحركة", type: "select", required: true },
-      { id: "vin_verification_status", labelAr: "حالة التحقق من رقم الهيكل", type: "select", required: false },
-      { id: "ownership_document_status", labelAr: "حالة إثبات الملكية", type: "select", required: false },
+      {
+        id: "vin_verification_status",
+        labelAr: "حالة التحقق من رقم الهيكل",
+        type: "select",
+        required: false,
+      },
+      {
+        id: "ownership_document_status",
+        labelAr: "حالة إثبات الملكية",
+        type: "select",
+        required: false,
+      },
     ],
   },
   {
@@ -184,13 +209,7 @@ export const specializedMarketDefinitions = [
 ] as const;
 
 export type SpecializedMarketId = (typeof specializedMarketDefinitions)[number]["id"];
-export type SpecializedFieldType =
-  | "text"
-  | "number"
-  | "boolean"
-  | "date"
-  | "select"
-  | "multiselect";
+export type SpecializedFieldType = "text" | "number" | "boolean" | "date" | "select" | "multiselect";
 
 export function getSpecializedMarket(id: string) {
   return specializedMarketDefinitions.find((market) => market.id === id) ?? null;

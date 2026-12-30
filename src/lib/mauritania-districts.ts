@@ -25,8 +25,7 @@ export const mauritaniaDistricts = [
 ] as const;
 
 export type MauritaniaRegionName = (typeof mauritaniaDistricts)[number]["region"];
-export type MauritaniaDistrictName =
-  (typeof mauritaniaDistricts)[number]["districts"][number];
+export type MauritaniaDistrictName = (typeof mauritaniaDistricts)[number]["districts"][number];
 
 export function getDistrictsByRegion(region: string): readonly string[] {
   return mauritaniaDistricts.find((entry) => entry.region === region)?.districts ?? [];
