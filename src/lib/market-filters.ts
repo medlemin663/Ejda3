@@ -7,7 +7,7 @@ export type MarketFilterOptions = {
 };
 
 function parsePriceBound(value: string | undefined): number | null {
-  if (!value || !/^\\d{1,10}$/.test(value)) return null;
+  if (!value || !/^\d{1,10}$/.test(value)) return null;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
 }
