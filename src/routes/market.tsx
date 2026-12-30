@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-quer
 import { useEffect, useState } from "react";
 import {
   MapPin,
+  LocateFixed,
   Minus,
   Plus,
   Search,
@@ -32,6 +33,9 @@ export const Route = createFileRoute("/market")({
     page: z.number().int().min(1).max(100000).optional().default(1),
     city: z.string().trim().max(80).optional().default(""),
     neighborhood: z.string().trim().max(80).optional().default(""),
+    latitude: z.string().regex(/^-?\d{1,2}(\.\d{1,6})?$/).optional().default(""),
+    longitude: z.string().regex(/^-?\d{1,3}(\.\d{1,6})?$/).optional().default(""),
+    radiusKm: z.enum(["5", "10", "25", "50"]).optional().default("10"),
     deliveryOnly: z.boolean().optional().default(false),
     category: z.string().uuid().optional().default(""),
     condition: z.enum(["new", "used", "refurbished"]).or(z.literal("")).optional().default(""),
@@ -51,7 +55,7 @@ export const Route = createFileRoute("/market")({
       .optional()
       .default(""),
     sort: z
-      .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular"])
+      .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular", "nearest"])
       .optional()
       .default("newest"),
   }),
@@ -61,6 +65,9 @@ export const Route = createFileRoute("/market")({
     category: search.category,
     city: search.city,
     neighborhood: search.neighborhood,
+    latitude: search.latitude ? Number(search.latitude) : undefined,
+    longitude: search.longitude ? Number(search.longitude) : undefined,
+    radiusKm: search.latitude && search.longitude ? Number(search.radiusKm) : undefined,
     deliveryOnly: search.deliveryOnly,
     condition: search.condition,
     saleType: search.saleType,
@@ -74,6 +81,9 @@ export const Route = createFileRoute("/market")({
         categoryId: deps.category || undefined,
         city: deps.city || undefined,
         neighborhood: deps.neighborhood || undefined,
+        latitude: deps.latitude,
+        longitude: deps.longitude,
+        radiusKm: deps.radiusKm,
         deliveryOnly: deps.deliveryOnly,
         condition: deps.condition || undefined,
         saleType: deps.saleType || undefined,
@@ -113,6 +123,9 @@ function MarketPage() {
       categoryId: filters.category || undefined,
       city: filters.city || undefined,
       neighborhood: filters.neighborhood || undefined,
+      latitude: filters.latitude ? Number(filters.latitude) : undefined,
+      longitude: filters.longitude ? Number(filters.longitude) : undefined,
+      radiusKm: filters.latitude && filters.longitude ? Number(filters.radiusKm) : undefined,
       deliveryOnly: filters.deliveryOnly,
       condition: filters.condition || undefined,
       saleType: filters.saleType || undefined,
@@ -161,12 +174,7 @@ function MarketPage() {
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const storeName =
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
-  const products = [...data.products].sort((a, b) => {
-    if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
-    if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
-    if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
-    return 0;
-  });
+  // Preserve database ordering; sorting one page locally gives misleading global results.
 
   function add(product: {
     id: string;
@@ -377,6 +385,20 @@ function MarketPage() {
                 <option value="popular">الأكثر تقييماً</option>
               </select>
             </div>
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3 sm:col-span-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                if (!navigator.geolocation) { toast.error("المتصفح لا يدعم تحديد الموقع"); return; }
+                navigator.geolocation.getCurrentPosition(
+                  (position) => navigateRoute({ search: { ...filters, latitude: position.coords.latitude.toFixed(6), longitude: position.coords.longitude.toFixed(6), sort: "nearest", page: 1 } }),
+                  () => toast.error("تعذر تحديد موقعك. تحقق من إذن الموقع وحاول مجدداً."),
+                  { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+                );
+              }}><LocateFixed className="size-4" /> استخدم موقعي</Button>
+              <Label htmlFor="market-radius">نطاق البحث</Label>
+              <select id="market-radius" value={filters.radiusKm} onChange={(event) => navigateRoute({ search: { ...filters, radiusKm: event.target.value as typeof filters.radiusKm, page: 1 } })} className="h-9 rounded-md border bg-background px-2 text-sm">
+                <option value="5">5 كم</option><option value="10">10 كم</option><option value="25">25 كم</option><option value="50">50 كم</option>
+              </select>
+            </div>
             <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
               <input
                 id="market-delivery-only"
@@ -515,7 +537,7 @@ function MarketPage() {
             />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {products.map((product) => {
+              {data.products.map((product) => {
                 const imageUrl = product.image_url?.startsWith("https://")
                   ? product.image_url
                   : (product.media_urls?.[0] ?? null);
