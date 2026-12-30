@@ -23,6 +23,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TransportRouteImport } from './routes/transport'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated/wallet'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedBrokerageRouteImport } from './routes/_authenticated/brokerage'
 import { Route as AuthenticatedModerationSupportRouteImport } from './routes/_authenticated/moderation-support'
@@ -103,6 +104,11 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedWalletRoute = AuthenticatedWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -171,6 +177,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof SupportRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/wallet': typeof AuthenticatedWalletRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
   '/moderation-support': typeof AuthenticatedModerationSupportRoute
@@ -196,6 +203,7 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/wallet': typeof AuthenticatedWalletRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
   '/moderation-support': typeof AuthenticatedModerationSupportRoute
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/support': typeof SupportRoute
   '/transport': typeof TransportRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/wallet': typeof AuthenticatedWalletRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/brokerage': typeof AuthenticatedBrokerageRoute
   '/_authenticated/moderation-support': typeof AuthenticatedModerationSupportRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/transport'
     | '/account'
+    | '/wallet'
     | '/admin'
     | '/brokerage'
     | '/moderation-support'
@@ -301,6 +311,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/transport'
     | '/_authenticated/account'
+    | '/_authenticated/wallet'
     | '/_authenticated/admin'
     | '/_authenticated/brokerage'
     | '/_authenticated/moderation-support'
@@ -422,6 +433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TransportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/wallet': {
+      id: '/_authenticated/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof AuthenticatedWalletRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/account': {
       id: '/_authenticated/account'
       path: '/account'
@@ -504,6 +522,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedWalletRoute: typeof AuthenticatedWalletRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedBrokerageRoute: typeof AuthenticatedBrokerageRoute
   AuthenticatedModerationSupportRoute: typeof AuthenticatedModerationSupportRoute
@@ -518,6 +537,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedWalletRoute: AuthenticatedWalletRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedBrokerageRoute: AuthenticatedBrokerageRoute,
   AuthenticatedModerationSupportRoute: AuthenticatedModerationSupportRoute,
