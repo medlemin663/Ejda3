@@ -330,7 +330,15 @@ function MarketPage() {
             title="المنتج غير متاح"
             description="قد يكون المنتج حُذف أو أوقفه المتجر، أو لم يعد الرابط صالحاً."
           />
-          <Button className="mt-4" variant="outline" onClick={() => navigateRoute({ search: { q: filters.q, city: filters.city, sort: filters.sort } })}>
+          <Button
+            className="mt-4"
+            variant="outline"
+            onClick={() =>
+              navigateRoute({
+                search: { q: filters.q, city: filters.city, sort: filters.sort },
+              })
+            }
+          >
             العودة إلى السوق
           </Button>
         </div>
@@ -348,16 +356,26 @@ function MarketPage() {
         <button
           type="button"
           className="mb-5 text-sm font-semibold text-primary underline"
-          onClick={() => navigateRoute({ search: { q: filters.q, city: filters.city, sort: filters.sort } })}
+          onClick={() =>
+            navigateRoute({
+              search: { q: filters.q, city: filters.city, sort: filters.sort },
+            })
+          }
         >
           العودة إلى نتائج السوق
         </button>
         <div className="grid gap-8 rounded-3xl border bg-card p-5 md:grid-cols-2 md:p-8">
           <div className="min-h-64 overflow-hidden rounded-2xl bg-muted">
             {detailImage ? (
-              <img src={detailImage} alt={productDetail.name} className="h-full max-h-[520px] w-full object-contain" />
+              <img
+                src={detailImage}
+                alt={productDetail.name}
+                className="h-full max-h-[520px] w-full object-contain"
+              />
             ) : (
-              <div className="grid min-h-64 place-items-center text-muted-foreground"><ShoppingBag className="size-16" /></div>
+              <div className="grid min-h-64 place-items-center text-muted-foreground">
+                <ShoppingBag className="size-16" />
+              </div>
             )}
           </div>
           <div className="flex flex-col">
@@ -369,10 +387,24 @@ function MarketPage() {
             <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
               <Store className="size-4" />
               {productDetail.stores?.name ?? "متجر TIMINIT"}
-              {productDetail.stores?.city ? <><span>·</span><MapPin className="size-4" />{productDetail.stores.city}</> : null}
+              {productDetail.stores?.city ? (
+                <>
+                  <span>·</span>
+                  <MapPin className="size-4" />
+                  {productDetail.stores.city}
+                </>
+              ) : null}
             </div>
-            <p className="mt-6 text-2xl font-extrabold text-primary">{formatMRU(productDetail.price_mru)}</p>
-            <p className={productDetail.stock > 0 ? "mt-2 text-sm text-emerald-700" : "mt-2 text-sm text-destructive"}>
+            <p className="mt-6 text-2xl font-extrabold text-primary">
+              {formatMRU(productDetail.price_mru)}
+            </p>
+            <p
+              className={
+                productDetail.stock > 0
+                  ? "mt-2 text-sm text-emerald-700"
+                  : "mt-2 text-sm text-destructive"
+              }
+            >
               {productDetail.stock > 0 ? `متوفر: ${productDetail.stock}` : "نفد المخزون حالياً"}
             </p>
             <div className="mt-auto flex flex-wrap gap-3 pt-8">
@@ -380,8 +412,16 @@ function MarketPage() {
                 disabled={productDetail.stock < 1}
                 onClick={() => {
                   add(productDetail);
-                  navigateRoute({ search: { q: filters.q, city: filters.city, sort: filters.sort } });
-                  window.setTimeout(() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+                  navigateRoute({
+                    search: { q: filters.q, city: filters.city, sort: filters.sort },
+                  });
+                  window.setTimeout(
+                    () =>
+                      document
+                        .getElementById("cart")
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                    150,
+                  );
                 }}
               >
                 <ShoppingCart className="size-4" />
@@ -399,7 +439,12 @@ function MarketPage() {
                 أضف إلى السلة
               </Button>
               {detailWhatsapp && (
-                <a href={detailWhatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold">
+                <a
+                  href={detailWhatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold"
+                >
                   <MessageCircle className="size-4" /> استفسر من المتجر
                 </a>
               )}
@@ -566,11 +611,30 @@ function MarketPage() {
               </Button>
             ))}
             <span role="status">{products.length} منتج</span>
-            <div className="mr-auto inline-flex items-center gap-1 rounded-lg border p-1" aria-label="طريقة عرض المنتجات">
-              <Button size="sm" variant={layoutMode === "grid" ? "default" : "ghost"} aria-pressed={layoutMode === "grid"} onClick={() => { setLayoutMode("grid"); writePref("market-layout", "grid"); }}>
+            <div
+              className="mr-auto inline-flex items-center gap-1 rounded-lg border p-1"
+              aria-label="طريقة عرض المنتجات"
+            >
+              <Button
+                size="sm"
+                variant={layoutMode === "grid" ? "default" : "ghost"}
+                aria-pressed={layoutMode === "grid"}
+                onClick={() => {
+                  setLayoutMode("grid");
+                  writePref("market-layout", "grid");
+                }}
+              >
                 <LayoutGrid className="size-4" /> شبكة
               </Button>
-              <Button size="sm" variant={layoutMode === "list" ? "default" : "ghost"} aria-pressed={layoutMode === "list"} onClick={() => { setLayoutMode("list"); writePref("market-layout", "list"); }}>
+              <Button
+                size="sm"
+                variant={layoutMode === "list" ? "default" : "ghost"}
+                aria-pressed={layoutMode === "list"}
+                onClick={() => {
+                  setLayoutMode("list");
+                  writePref("market-layout", "list");
+                }}
+              >
                 <List className="size-4" /> قائمة
               </Button>
             </div>
@@ -590,7 +654,11 @@ function MarketPage() {
               }
             />
           ) : (
-            <div className={layoutMode === "grid" ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-3"}>
+            <div
+              className={
+                layoutMode === "grid" ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-3"
+              }
+            >
               {products.map((product) => {
                 const imageUrl = product.image_url?.startsWith("https://")
                   ? product.image_url
@@ -603,7 +671,10 @@ function MarketPage() {
                     : `مرحباً، متى يتوفر المنتج ${product.name} من جديد؟`,
                 );
                 return (
-                  <article key={product.id} className={`surface-card flex ${layoutMode === "grid" ? "flex-col rounded-2xl p-5" : "flex-row flex-wrap items-center gap-4 rounded-xl p-3 sm:flex-nowrap"}`}>
+                  <article
+                    key={product.id}
+                    className={`surface-card flex ${layoutMode === "grid" ? "flex-col rounded-2xl p-5" : "flex-row flex-wrap items-center gap-4 rounded-xl p-3 sm:flex-nowrap"}`}
+                  >
                     {imageUrl && !saver ? (
                       <a
                         href={imageUrl}
@@ -641,7 +712,13 @@ function MarketPage() {
                       </span>
                     </div>
                     <h2 className="mt-4 text-lg font-bold">
-                      <button type="button" className="text-right hover:text-primary hover:underline" onClick={() => navigateRoute({ search: { ...filters, product: product.id } })}>
+                      <button
+                        type="button"
+                        className="text-right hover:text-primary hover:underline"
+                        onClick={() =>
+                          navigateRoute({ search: { ...filters, product: product.id } })
+                        }
+                      >
                         {product.name}
                       </button>
                     </h2>
@@ -690,10 +767,21 @@ function MarketPage() {
                           {cart.find((item) => item.id === product.id) &&
                             ` (${cart.find((item) => item.id === product.id)?.quantity})`}
                         </Button>
-                        <Button size="sm" variant="secondary" disabled={product.stock < 1} onClick={() => {
-                          add(product);
-                          window.setTimeout(() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
-                        }}>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={product.stock < 1}
+                          onClick={() => {
+                            add(product);
+                            window.setTimeout(
+                              () =>
+                                document
+                                  .getElementById("cart")
+                                  ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                              100,
+                            );
+                          }}
+                        >
                           اشتر الآن
                         </Button>
                         <ShareButton productName={product.name} />
