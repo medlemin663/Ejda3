@@ -15,6 +15,7 @@ export type CatalogFilters = {
   from?: string;
   to?: string;
   departureDate?: string;
+  marketSort?: "newest" | "price-asc" | "price-desc" | "name";
 };
 
 export const catalogQuery = (
