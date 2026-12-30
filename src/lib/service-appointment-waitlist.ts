@@ -19,7 +19,10 @@ export function validateAppointmentWaitlistInput(
 ): AppointmentWaitlistIssue[] {
   const issues: AppointmentWaitlistIssue[] = [];
   if (!input.serviceId.trim() || input.serviceId.length > 100) issues.push("service_required");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.preferredDate) || !Number.isFinite(Date.parse(input.preferredDate + "T00:00:00Z"))) {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(input.preferredDate) ||
+    !Number.isFinite(Date.parse(input.preferredDate + "T00:00:00Z"))
+  ) {
     issues.push("invalid_date");
   } else if (input.preferredDate < today) {
     issues.push("date_in_past");
@@ -45,7 +48,9 @@ export function matchesAppointmentWaitlist(
   request: AppointmentWaitlistInput,
   slot: AppointmentWaitlistCandidate,
 ): boolean {
-  if (request.serviceId !== slot.serviceId || !Number.isFinite(Date.parse(slot.startsAt))) return false;
+  if (request.serviceId !== slot.serviceId || !Number.isFinite(Date.parse(slot.startsAt))) {
+    return false;
+  }
   if (slot.startsAt.slice(0, 10) !== request.preferredDate) return false;
   const time = slot.startsAt.slice(11, 16);
   const from = request.preferredTimeFrom?.trim();
