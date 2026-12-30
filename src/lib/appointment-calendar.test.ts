@@ -34,7 +34,9 @@ describe("buildAppointmentCalendarInvite", () => {
   });
 
   it("rejects invalid dates, identifiers, names, and durations", () => {
-    expect(() => buildAppointmentCalendarInvite({ ...base, startsAt: new Date("invalid") })).toThrow();
+    expect(() =>
+      buildAppointmentCalendarInvite({ ...base, startsAt: new Date("invalid") }),
+    ).toThrow();
     expect(() => buildAppointmentCalendarInvite({ ...base, durationMinutes: 0 })).toThrow();
     expect(() => buildAppointmentCalendarInvite({ ...base, durationMinutes: 1.5 })).toThrow();
     expect(() => buildAppointmentCalendarInvite({ ...base, durationMinutes: 10081 })).toThrow();
