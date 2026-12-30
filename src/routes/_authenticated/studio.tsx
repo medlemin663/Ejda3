@@ -525,7 +525,10 @@ function StudioPage() {
                         description: field(form, "description"),
                       }),
                     "تم إنشاء المتجر",
-                    () => form.reset(),
+                    () => {
+                      form.reset();
+                      setSelectedCategoryId("");
+                    },
                   );
                 }}
               >
