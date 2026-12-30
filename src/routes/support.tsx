@@ -10,6 +10,7 @@ import {
   Phone,
   Send,
   ShieldCheck,
+  Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -65,6 +66,8 @@ const faqs = [
 function SupportPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [ticketSearch, setTicketSearch] = useState("");
+  const [ticketStatus, setTicketStatus] = useState<"all" | "in_review" | "waiting_user" | "resolved" | "closed">("all");
   const [form, setForm] = useState<{
     category: SupportCategory;
     subject: string;
@@ -79,6 +82,34 @@ function SupportPage() {
     return () => data.subscription.unsubscribe();
   }, []);
   const { data: tickets = [] } = useQuery({ ...supportTicketsQuery(), enabled: signedIn });
+  const ticketCounts = {
+    all: tickets.length,
+    in_review: tickets.filter((ticket) => ticket.status === "in_review").length,
+    waiting_user: tickets.filter((ticket) => ticket.status === "waiting_user").length,
+    resolved: tickets.filter((ticket) => ticket.status === "resolved").length,
+    closed: tickets.filter((ticket) => ticket.status === "closed").length,
+  };
+  const normalizedTicketSearch = ticketSearch.trim().toLocaleLowerCase();
+  const visibleTickets = tickets.filter((ticket) => {
+    const matchesStatus = ticketStatus === "all" || ticket.status === ticketStatus;
+    const searchableText = [ticket.reference, ticket.subject, ticket.message]
+      .join(" ")
+      .toLocaleLowerCase();
+    return matchesStatus && (!normalizedTicketSearch || searchableText.includes(normalizedTicketSearch));
+  });
+  const ticketStatusLabels: Record<string, string> = {
+    in_review: "قيد المراجعة",
+    waiting_user: "بانتظار ردك",
+    resolved: "تم الحل",
+    closed: "مغلق",
+  };
+  const ticketFilters = [
+    { value: "all", label: "الكل" },
+    { value: "in_review", label: "قيد المراجعة" },
+    { value: "waiting_user", label: "بانتظارك" },
+    { value: "resolved", label: "تم الحل" },
+    { value: "closed", label: "مغلق" },
+  ] as const;
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     if (submitting) return;
@@ -219,28 +250,75 @@ function SupportPage() {
       </div>
       {signedIn && (
         <section className="mt-10">
-          <h2 className="text-2xl font-extrabold">طلباتي السابقة</h2>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-extrabold">طلباتي السابقة</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                ابحث برقم الطلب أو الموضوع أو التفاصيل، واعرض الطلبات حسب حالتها.
+              </p>
+            </div>
+            <span className="text-xs text-muted-foreground">{tickets.length} طلباً محمّلاً</span>
+          </div>
+          {tickets.length > 0 && (
+            <div className="mt-4 space-y-3">
+              <div className="relative">
+                <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={ticketSearch}
+                  onChange={(event) => setTicketSearch(event.target.value)}
+                  placeholder="ابحث برقم الطلب أو الموضوع..."
+                  aria-label="البحث في طلبات الدعم"
+                  className="pr-9"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2" aria-label="تصفية طلبات الدعم">
+                {ticketFilters.map((filter) => (
+                  <Button
+                    key={filter.value}
+                    type="button"
+                    size="sm"
+                    variant={ticketStatus === filter.value ? "default" : "outline"}
+                    aria-pressed={ticketStatus === filter.value}
+                    onClick={() => setTicketStatus(filter.value)}
+                  >
+                    {filter.label}
+                    <span className="ms-1 rounded-full bg-background/20 px-1.5 text-[11px]">
+                      {filter.value === "all" ? ticketCounts.all : ticketCounts[filter.value]}
+                    </span>
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="mt-4 space-y-3">
-            {tickets.map((ticket) => (
-              <article key={ticket.id} className="surface-card rounded-2xl p-5">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <h3 className="font-bold">{ticket.subject}</h3>
-                  <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                    {ticket.status}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">{ticket.message}</p>
-                <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
-                  {ticket.reference} · {formatDate(ticket.created_at)}
-                </p>
-                {ticket.admin_response && (
-                  <div className="mt-4 rounded-xl bg-secondary p-4 text-sm">
-                    <b>رد فريق الدعم:</b>
-                    <p className="mt-1 leading-7">{ticket.admin_response}</p>
+            {visibleTickets.length === 0 ? (
+              <div className="surface-card rounded-2xl p-6 text-center text-sm text-muted-foreground">
+                {tickets.length === 0
+                  ? "لا توجد طلبات دعم سابقة."
+                  : "لا توجد طلبات تطابق البحث والحالة المحددين. غيّر عوامل التصفية."}
+              </div>
+            ) : (
+              visibleTickets.map((ticket) => (
+                <article key={ticket.id} className="surface-card rounded-2xl p-5">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <h3 className="font-bold">{ticket.subject}</h3>
+                    <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+                      {ticketStatusLabels[ticket.status] ?? "حالة غير معروفة"}
+                    </span>
                   </div>
-                )}
-              </article>
-            ))}
+                  <p className="mt-2 text-sm text-muted-foreground">{ticket.message}</p>
+                  <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
+                    {ticket.reference} · {formatDate(ticket.created_at)}
+                  </p>
+                  {ticket.admin_response && (
+                    <div className="mt-4 rounded-xl border border-primary/20 bg-secondary p-4 text-sm">
+                      <b>رد فريق الدعم:</b>
+                      <p className="mt-1 leading-7">{ticket.admin_response}</p>
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
           </div>
         </section>
       )}
