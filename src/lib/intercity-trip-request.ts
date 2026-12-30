@@ -31,7 +31,7 @@ export function validateIntercityTripRequest(
   if (origin && destination && origin.localeCompare(destination, undefined, { sensitivity: "base" }) === 0) {
     issues.push("same_city");
   }
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(input.travelDate) || !Number.isFinite(Date.parse(input.travelDate + "T00:00:00Z"))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.travelDate) || !Number.isFinite(Date.parse(input.travelDate + "T00:00:00Z"))) {
     issues.push("invalid_date");
   } else if (input.travelDate < today) {
     issues.push("date_in_past");
@@ -41,7 +41,7 @@ export function validateIntercityTripRequest(
   }
   const from = input.preferredDepartureFrom?.trim() ?? "";
   const until = input.preferredDepartureUntil?.trim() ?? "";
-  if ((from || until) && (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(from) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(until) || from >= until)) {
+  if ((from || until) && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(from) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(until) || from >= until)) {
     issues.push("invalid_time_window");
   }
   if ((input.note?.length ?? 0) > 500) issues.push("note_too_long");
