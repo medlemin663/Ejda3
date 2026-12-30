@@ -5,6 +5,7 @@ import { MapPin, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { calculateRentalEstimate } from "@/lib/rental-pricing";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
@@ -52,6 +53,15 @@ function RentalPage() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const item = data.rentals.find((x) => x.id === selected);
+  const rentalEstimate =
+    item && start && end
+      ? calculateRentalEstimate(
+          start,
+          end,
+          Number(item.price_per_day_mru),
+          Number(item.deposit_mru ?? 0),
+        )
+      : null;
   const rentals = [...data.rentals]
     .filter((entry) => !filters.city || entry.city === filters.city)
     .sort((a, b) => {
@@ -303,11 +313,40 @@ function RentalPage() {
               </div>
             </div>
             <div className="mt-5 rounded-xl bg-muted p-4 text-sm">
-              السعر اليومي:{" "}
-              <strong className="text-primary">{formatMRU(item.price_per_day_mru)}</strong>
-              <p className="mt-1 text-xs text-muted-foreground">
-                يحتسب النظام المدة الفعلية، وأي يوم بدأ يُحتسب يوماً كاملاً.
+              <div className="flex items-center justify-between gap-3">
+                <span>السعر اليومي</span>
+                <strong className="text-primary">{formatMRU(item.price_per_day_mru)}</strong>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                يحتسب النظام المدة الفعلية، وأي جزء من يوم بدأ يُحتسب يوماً كاملاً.
               </p>
+              {rentalEstimate ? (
+                <div className="mt-4 space-y-2 border-t pt-3" aria-live="polite">
+                  <div className="flex items-center justify-between gap-3">
+                    <span>المدة المحتسبة</span>
+                    <strong>{rentalEstimate.billableDays} يوم</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span>قيمة الإيجار التقديرية</span>
+                    <strong className="text-primary">
+                      {formatMRU(rentalEstimate.rentalSubtotalMru)}
+                    </strong>
+                  </div>
+                  {rentalEstimate.depositMru > 0 && (
+                    <div className="flex items-center justify-between gap-3">
+                      <span>الضمان المعلن</span>
+                      <strong>{formatMRU(rentalEstimate.depositMru)}</strong>
+                    </div>
+                  )}
+                  <p className="pt-1 text-xs text-muted-foreground">
+                    تقدير أولي من السعر المنشور؛ لا يؤكد توفر المعدة أو إتمام الحجز. يظهر الضمان منفصلاً عن قيمة الإيجار.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  اختر تاريخ البداية والنهاية لعرض تقدير مدة الإيجار وقيمته.
+                </p>
+              )}
             </div>
             <Button type="submit" disabled={loading} className="mt-5 h-11 w-full">
               {loading ? "جارٍ التحقق من التوفر..." : "تأكيد حجز التأجير"}
