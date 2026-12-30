@@ -229,6 +229,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/support': typeof SupportRoute
+  '/shipping': typeof ShippingRoute
   '/transport': typeof TransportRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
@@ -282,6 +283,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/services'
     | '/support'
+    | '/shipping'
     | '/transport'
     | '/account'
     | '/admin'
@@ -308,6 +310,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/services'
     | '/support'
+    | '/shipping'
     | '/transport'
     | '/_authenticated/account'
     | '/_authenticated/admin'
