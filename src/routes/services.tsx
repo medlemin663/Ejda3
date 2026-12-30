@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { formatMRU, toIso } from "@/lib/format";
+import { formatMRU, formatDate, toIso } from "@/lib/format";
+import { getAppointmentEndTime } from "@/lib/service-appointment-time";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -56,6 +57,8 @@ function ServicesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const service = data.services.find((item) => item.id === selected);
+  const estimatedEnd =
+    service && date ? getAppointmentEndTime(date, service.duration_minutes) : null;
   const services = [...data.services]
     .filter((item) => !filters.city || item.city === filters.city)
     .sort((a, b) => {
@@ -300,6 +303,12 @@ function ServicesPage() {
                 min={new Date(Date.now() + 3600000).toISOString().slice(0, 16)}
                 className="mt-2 h-11"
               />
+              {estimatedEnd && (
+                <p className="mt-2 rounded-lg bg-secondary px-3 py-2 text-sm text-secondary-foreground">
+                  المدة: {service.duration_minutes} دقيقة · الانتهاء المتوقع:{" "}
+                  {formatDate(estimatedEnd.toISOString())}
+                </p>
+              )}
             </div>
             <div className="mt-4">
               <Label htmlFor="appointment-notes">تفاصيل الخدمة</Label>
