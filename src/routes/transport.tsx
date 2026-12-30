@@ -178,9 +178,14 @@ function TransportPage() {
               أنشئ طلب شحن مستقل عن حجز مقاعد الركاب وتابع حالته.
             </p>
           </div>
-          <Button asChild>
-            <Link to="/shipping">إنشاء طلب شحن</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link to="/shipping">إنشاء طلب شحن</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/carrier-operations">لوحة شركة النقل</Link>
+            </Button>
+          </div>
         </div>
         <form
           onSubmit={updateFilters}

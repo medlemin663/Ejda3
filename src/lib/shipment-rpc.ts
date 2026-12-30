@@ -11,7 +11,7 @@ type ShipmentRpcResponse = {
  * project; do not pretend these functions exist in the current production schema.
  */
 export async function callShipmentRpc(
-  functionName: "create_shipment_request" | "get_shipment_tracking",
+  functionName: "create_shipment_request" | "get_shipment_tracking" | "transition_shipment",
   args: Record<string, unknown>,
 ): Promise<ShipmentRpcResponse> {
   const rpc = supabase.rpc as unknown as (

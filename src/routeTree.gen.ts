@@ -26,6 +26,7 @@ import { Route as TransportRouteImport } from './routes/transport'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedBrokerageRouteImport } from './routes/_authenticated/brokerage'
+import { Route as AuthenticatedCarrierOperationsRouteImport } from './routes/_authenticated/carrier-operations'
 import { Route as AuthenticatedModerationSupportRouteImport } from './routes/_authenticated/moderation-support'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedOperationsRouteImport } from './routes/_authenticated/operations'
@@ -119,6 +120,11 @@ const AuthenticatedBrokerageRoute = AuthenticatedBrokerageRouteImport.update({
   path: '/brokerage',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCarrierOperationsRoute = AuthenticatedCarrierOperationsRouteImport.update({
+  id: '/carrier-operations',
+  path: '/carrier-operations',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedModerationSupportRoute =
   AuthenticatedModerationSupportRouteImport.update({
     id: '/moderation-support',
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
+  '/carrier-operations': typeof AuthenticatedCarrierOperationsRoute
   '/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
@@ -206,6 +213,7 @@ export interface FileRoutesByTo {
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
+  '/carrier-operations': typeof AuthenticatedCarrierOperationsRoute
   '/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
@@ -234,6 +242,7 @@ export interface FileRoutesById {
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/brokerage': typeof AuthenticatedBrokerageRoute
+  '/_authenticated/carrier-operations': typeof AuthenticatedCarrierOperationsRoute
   '/_authenticated/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/operations': typeof AuthenticatedOperationsRoute
@@ -262,6 +271,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/brokerage'
+    | '/carrier-operations'
     | '/moderation-support'
     | '/notifications'
     | '/operations'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/brokerage'
+    | '/carrier-operations'
     | '/moderation-support'
     | '/notifications'
     | '/operations'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/_authenticated/brokerage'
+    | '/_authenticated/carrier-operations'
     | '/_authenticated/moderation-support'
     | '/_authenticated/notifications'
     | '/_authenticated/operations'
@@ -463,6 +475,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBrokerageRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/carrier-operations': {
+      id: '/_authenticated/carrier-operations'
+      path: '/carrier-operations'
+      fullPath: '/carrier-operations'
+      preLoaderRoute: typeof AuthenticatedCarrierOperationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/moderation-support': {
       id: '/_authenticated/moderation-support'
       path: '/moderation-support'
@@ -526,6 +545,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedBrokerageRoute: typeof AuthenticatedBrokerageRoute
+  AuthenticatedCarrierOperationsRoute: typeof AuthenticatedCarrierOperationsRoute
   AuthenticatedModerationSupportRoute: typeof AuthenticatedModerationSupportRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedOperationsRoute: typeof AuthenticatedOperationsRoute
@@ -540,6 +560,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedBrokerageRoute: AuthenticatedBrokerageRoute,
+  AuthenticatedCarrierOperationsRoute: AuthenticatedCarrierOperationsRoute,
   AuthenticatedModerationSupportRoute: AuthenticatedModerationSupportRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedOperationsRoute: AuthenticatedOperationsRoute,
