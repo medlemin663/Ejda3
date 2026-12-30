@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildOperationsCsv } from "./operations-export";
 
 describe("buildOperationsCsv", () => {
-  it("exports the provided rows with an Excel-friendly UTF-8 BOM", () => {
+  it("exports the provided rows with an stable CSV columns", () => {
     const csv = buildOperationsCsv([
       {
         reference: "TIM-2026-001",
@@ -16,7 +16,7 @@ describe("buildOperationsCsv", () => {
     ]);
     expect(csv.startsWith('"رقم المرجع"')).toBe(true);
     expect(csv).toContain('"TIM-2026-001","شراء","متجر النور","مكتمل"');
-    expect(csv).toContain(',"1250"'.replace(/"/g, ""));
+    expect(csv).toContain(',1250');
   });
 
   it("escapes quotes, commas, and line breaks in text fields", () => {
@@ -24,7 +24,7 @@ describe("buildOperationsCsv", () => {
       {
         reference: 'REF,"1"',
         operationType: "خدمة",
-        businessName: "متجر، فرع",
+        businessName: "متجر،\\nفرع",
         status: "قيد التنفيذ",
         createdAt: "2026-12-30",
         amountMru: 10,
