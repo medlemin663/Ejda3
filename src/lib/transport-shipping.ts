@@ -103,8 +103,9 @@ export function estimateShipmentFee(
     ) {
       return false;
     }
-    if (card.validUntil && new Date(card.validUntil).getTime() < now.getTime()) {
-      return false;
+    if (card.validUntil) {
+      const validUntilTime = new Date(card.validUntil).getTime();
+      if (!Number.isFinite(validUntilTime) || validUntilTime < now.getTime()) return false;
     }
     return (
       Number.isFinite(card.baseFeeMru) &&
