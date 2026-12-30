@@ -8,6 +8,7 @@ name: CI
 # Verify formatter corrections before preview promotion.
 # Check the final market text wrapping and rating metadata.
 # Verify latest branch head after the final layout pass.
+# Ensure the market rating snippet follows Prettier's JSX wrapping.
 
 on:
   pull_request:
