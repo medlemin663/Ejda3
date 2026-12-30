@@ -168,8 +168,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
   '/saved-searches': typeof SavedSearchesRoute
-  '/saved-searches': typeof SavedSearchesRoute
-  '/saved-searches': typeof SavedSearchesRoute
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
@@ -195,6 +193,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/saved-searches': typeof SavedSearchesRoute
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
@@ -222,6 +221,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/saved-searches': typeof SavedSearchesRoute
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
@@ -250,8 +250,6 @@ export interface FileRouteTypes {
     | '/auth'
     | '/discover'
     | '/saved-searches'
-    | '/saved-searches'
-    | '/saved-searches'
     | '/download'
     | '/legal'
     | '/market'
@@ -277,6 +275,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/discover'
+    | '/saved-searches'
     | '/download'
     | '/legal'
     | '/market'
@@ -303,6 +302,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/discover'
+    | '/saved-searches'
     | '/download'
     | '/legal'
     | '/market'
