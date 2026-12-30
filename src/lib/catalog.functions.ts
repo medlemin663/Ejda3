@@ -46,14 +46,30 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
   const db = publicClient();
   const search = input.search;
   const include = (sector: string) => input.sector === "all" || input.sector === sector;
-  const [categories, cities, products, services, rentals, trips] = await Promise.all([
-    db
-      .from("categories")
-      .select("id,parent_id,slug,sector,name_ar,name_fr,name_en,transaction_modes,attributes_schema,sort_order,keywords")
-      .eq("is_active", true)
-      .order("sort_order")
-      .order("name_ar")
-      .limit(200),
+  const categories = await db
+    .from("categories")
+    .select("id,parent_id,slug,sector,name_ar,name_fr,name_en,transaction_modes,attributes_schema,sort_order,keywords")
+    .eq("is_active", true)
+    .order("sort_order")
+    .order("name_ar")
+    .limit(200);
+  const categoryRows = categories.data ?? [];
+  const categoryIds = new Set<string>();
+  if (input.categoryId) {
+    categoryIds.add(input.categoryId);
+    let expanded = true;
+    while (expanded) {
+      expanded = false;
+      for (const category of categoryRows) {
+        if (category.parent_id && categoryIds.has(category.parent_id) && !categoryIds.has(category.id)) {
+          categoryIds.add(category.id);
+          expanded = true;
+        }
+      }
+    }
+  }
+
+  const [cities, products, services, rentals, trips] = await Promise.all([
     db
       .from("cities")
       .select("id,slug,name_ar,name_fr,wilaya_ar")
@@ -69,7 +85,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             )
             .eq("is_active", true)
             .ilike("name", `%${search}%`);
-          if (input.categoryId) query = query.eq("category_id", input.categoryId);
+          if (input.categoryId) query = query.in("category_id", [...categoryIds]);
           if (input.city) query = query.eq("stores.city", input.city);
           if (input.condition) query = query.eq("condition", input.condition);
           if (input.saleType) query = query.eq("sale_type", input.saleType);
@@ -176,7 +192,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       .filter((url): url is string => Boolean(url)),
   });
   return {
-    categories: categories.data ?? [],
+    categories: categoryRows,
     cities: cities.data ?? [],
     products: productRows.map(withSignedMedia),
     services: services.data ?? [],
