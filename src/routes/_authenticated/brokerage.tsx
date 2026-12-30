@@ -10,7 +10,6 @@ import {
   BadgeCheck,
   Clock3,
   Pause,
-  Play,
   XCircle,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -137,13 +136,8 @@ function BrokeragePage() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) throw new Error("يجب تسجيل الدخول لاستخدام الوساطة");
       const userId = authData.user.id;
-      const [
-        listingResult,
-        agreementResult,
-        offerResult,
-        customerOfferResult,
-        promotionResult,
-      ] = await Promise.all([
+      const [listingResult, agreementResult, offerResult, customerOfferResult, promotionResult] =
+        await Promise.all([
         db.rpc("get_brokerage_listings_for_user"),
         db
           .from("brokerage_agreements")
