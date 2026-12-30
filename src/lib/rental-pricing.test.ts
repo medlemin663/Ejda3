@@ -5,12 +5,7 @@ import { calculateRentalEstimate } from "./rental-pricing";
 describe("calculateRentalEstimate", () => {
   it("charges one full day for a rental shorter than 24 hours", () => {
     expect(
-      calculateRentalEstimate(
-        "2027-01-01T08:00:00.000Z",
-        "2027-01-02T07:59:59.000Z",
-        1500,
-        500,
-      ),
+      calculateRentalEstimate("2027-01-01T08:00:00.000Z", "2027-01-02T07:59:59.000Z", 1500, 500),
     ).toEqual({
       billableDays: 1,
       dailyRateMru: 1500,
@@ -21,21 +16,15 @@ describe("calculateRentalEstimate", () => {
 
   it("does not add another day when the rental ends exactly at 24 hours", () => {
     expect(
-      calculateRentalEstimate(
-        "2027-01-01T08:00:00.000Z",
-        "2027-01-02T08:00:00.000Z",
-        1500,
-      )?.billableDays,
+      calculateRentalEstimate("2027-01-01T08:00:00.000Z", "2027-01-02T08:00:00.000Z", 1500)
+        ?.billableDays,
     ).toBe(1);
   });
 
   it("charges a second day when any part of that day is used", () => {
     expect(
-      calculateRentalEstimate(
-        "2027-01-01T08:00:00.000Z",
-        "2027-01-02T08:00:01.000Z",
-        1500,
-      )?.billableDays,
+      calculateRentalEstimate("2027-01-01T08:00:00.000Z", "2027-01-02T08:00:01.000Z", 1500)
+        ?.billableDays,
     ).toBe(2);
   });
 
@@ -61,16 +50,14 @@ describe("calculateRentalEstimate", () => {
     expect(calculateRentalEstimate("2027-01-01", "2027-01-02", -1)).toBeNull();
     expect(calculateRentalEstimate("2027-01-01", "2027-01-02", 100, -1)).toBeNull();
     expect(calculateRentalEstimate("2027-01-01", "2027-01-02", Number.NaN)).toBeNull();
-    expect(calculateRentalEstimate("2027-01-01", "2027-01-02", Number.POSITIVE_INFINITY)).toBeNull();
+    expect(
+      calculateRentalEstimate("2027-01-01", "2027-01-02", Number.POSITIVE_INFINITY),
+    ).toBeNull();
   });
 
   it("rejects estimates that overflow the supported monetary range", () => {
     expect(
-      calculateRentalEstimate(
-        "2027-01-01",
-        "2027-01-03",
-        Number.MAX_VALUE,
-      ),
+      calculateRentalEstimate("2027-01-01", "2027-01-03", Number.MAX_VALUE),
     ).toBeNull();
   });
 });
