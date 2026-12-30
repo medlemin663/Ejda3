@@ -45,7 +45,11 @@ export function buildAppointmentCalendarInvite(
   if (!(createdAt instanceof Date) || !Number.isFinite(createdAt.getTime())) {
     throw new Error("Calendar invite creation time is invalid");
   }
-  if (!Number.isSafeInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes > 10080) {
+  if (
+    !Number.isSafeInteger(durationMinutes) ||
+    durationMinutes <= 0 ||
+    durationMinutes > 10080
+  ) {
     throw new Error("Calendar invite duration is invalid");
   }
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60_000);
