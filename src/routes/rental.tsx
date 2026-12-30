@@ -248,7 +248,9 @@ function RentalPage() {
                       variant={
                         compareItems.some((entry) => entry.id === rental.id) ? "secondary" : "outline"
                       }
-                      aria-pressed={compareItems.some((entry) => entry.id === rental.id)}
+                      aria-pressed={
+                        compareItems.some((entry) => entry.id === rental.id)
+                      }
                       onClick={() => {
                         const alreadySelected = compareItems.some((entry) => entry.id === rental.id);
                         if (!alreadySelected && compareItems.length >= 3) {
@@ -259,7 +261,9 @@ function RentalPage() {
                       }}
                     >
                       <ArrowLeftRight className="size-4" />
-                      {compareItems.some((entry) => entry.id === rental.id) ? "إزالة من المقارنة" : "قارن"}
+                      {compareItems.some((entry) => entry.id === rental.id)
+                        ? "إزالة من المقارنة"
+                        : "قارن"}
                     </Button>
                     <Button size="sm" disabled={loading} onClick={() => setSelected(rental.id)}>
                       احجز المعدة
@@ -367,7 +371,10 @@ function RentalPage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-xs text-muted-foreground">المقارنة تعرض بيانات الإعلان الحالية فقط؛ لا تؤكد توفر المعدة أو قبول الحجز أو تكاليف النقل والصيانة.</p>
+            <p className="mt-3 text-xs text-muted-foreground">
+              المقارنة تعرض بيانات الإعلان الحالية فقط؛ لا تؤكد توفر المعدة أو قبول الحجز أو تكاليف
+              النقل والصيانة.
+            </p>
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               {compareItems.map((entry) => (
                 <Button
@@ -375,12 +382,16 @@ function RentalPage() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => setCompareItems((current) => toggleRentalComparison(current, entry))}
+                  onClick={() =>
+                    setCompareItems((current) => toggleRentalComparison(current, entry))
+                  }
                 >
                   إزالة {entry.name}
                 </Button>
               ))}
-              <Button type="button" onClick={() => setComparisonOpen(false)}>إغلاق</Button>
+              <Button type="button" onClick={() => setComparisonOpen(false)}>
+              إغلاق
+            </Button>
             </div>
           </section>
         </div>
