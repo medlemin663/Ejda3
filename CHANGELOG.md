@@ -1,13 +1,10 @@
 # سجل التغييرات
 
-<!-- prettier-ignore-start -->
-
 ## 2026-12-30 — واجهة طلب الشحن والتتبع
 
 - إضافة مسار `/shipping` لإنشاء طلب شحن عبر RPC محمية، وعرض حالة التتبع العام المحدود.
 - إضافة مدخل من صفحة النقل الحالية إلى صفحة شحن الطرود.
 - لا يُفعّل المسار عمليات إنشاء فعلية حتى تطبيق migration المعتمدة في بيئة اختبار/تشغيل؛ لم يُجرَ أي تطبيق على Supabase الإنتاجي.
-
 
 ## 2026-12-30 — أساس تخزين شحن الطرود (Migration مقترحة)
 
@@ -16,14 +13,11 @@
 - عند غياب تعرفة نشطة مطابقة، يُحفظ الطلب بانتظار التسعير دون اختلاق أجرة أو تعيين ناقل.
 - migration في فرع التطوير فقط؛ لم تُطبق ولم تُختبر على PostgreSQL معزول أو Supabase production، ولا توجد واجهة مستخدم موصولة بها بعد.
 
-
 ## قيد التطوير — 2026-12-30
 
 - بدء أساس نطاق شحن الطرود في الفرع `feat/transport-shipping-foundation`: تحقق من مدخلات الشحنة وحساب تقديري لا يستخدم إلا تعرفة نشطة ومطابقة وصالحة؛ لا توجد واجهة أو قاعدة بيانات للشحن في هذه الدفعة بعد.
 - توثيق الفرق بين ميزات نقل الركاب الموجودة وميزات شحن الطرود المقترحة، وخطة المراحل وبوابات القبول.
 - توثيق متطلبات الأسواق المتخصصة الثمانية وأسواق المقاطعات، مع وسم القائمة الجغرافية المقدمة بأنها مرشحة وغير معتمدة حتى التحقق الرسمي.
-
-<!-- prettier-ignore-end -->
 
 # سجل التغييرات — TIMINIT
 
@@ -32,14 +26,11 @@
 ### Added
 - Added client-side validation contracts for shipment sender/recipient contacts, address landmarks, contents description, handoff modes, and standard/urgent service selection. This is validation logic only; it does not persist shipments or authorize delivery actions.
 
-
 ### Added
 - Added a typed, searchable candidate directory for the 63 district names supplied for Mauritania. It is explicitly marked unverified and is not seeded into the database or presented as an official administrative source.
 
-
 ### Added
 - Added typed metadata for the eight specialized marketplaces, including multilingual labels, priority feature summaries, and structured listing fields. This is a domain contract only; no specialized-market UI, storage, or district data has been published yet.
-
 
 ### النقل وتشغيل الشركات
 

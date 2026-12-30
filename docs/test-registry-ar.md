@@ -104,9 +104,6 @@
 
 هذا الجرد لا يعوض اختبارات السلوك أو RLS أو SQL أو التحقق الحي. لا تقرأ مؤشرات المطابقة الاسمية على أنها code coverage.
 
-
-<!-- prettier-ignore-start -->
-
 ## 10. دفعة قاعدة بيانات الشحن — 2026-12-30
 
 - Migration المقترحة: `20261230120000_timinit_parcel_shipping_foundation.sql`.
@@ -114,12 +111,9 @@
 - SQL/PostgreSQL integration وRLS tests: **Not Run**؛ لم تتوفر بيئة PostgreSQL معزولة في هذه الجلسة. لم تُطبق migration على Supabase production.
 - واجهة طلب الشحنة وربط RPC بالواجهة: لم تنفذ في هذه الدفعة.
 
-
 ## 3. دفعة واجهة الشحن — 30 ديسمبر 2026
 
 - أضيف المسار `/shipping` ونموذج إنشاء طلب يستدعي `create_shipment_request` بعد التحقق من الجلسة والمدخلات.
 - أضيفت واجهة تتبع تستدعي `get_shipment_tracking` ولا تعرض بيانات اتصال خاصة.
 - أضيف رابط انتقال من صفحة النقل إلى نموذج الشحن.
 - لم تُنفذ اختبارات متصفح أو تكامل ضد قاعدة بيانات؛ migration لم تُطبق.
-
-<!-- prettier-ignore-end -->
