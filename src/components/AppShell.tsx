@@ -1,3 +1,4 @@
+import { DisplaySettings } from "@/components/DisplaySettings";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
@@ -183,7 +184,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
         )}
       </header>
-      <main className="min-h-[55vh] pb-24 md:pb-0">{children}</main>
+      <main className="min-h-[55vh] pb-24 md:pb-0">
+        <DisplaySettings />
+        {children}
+      </main>
       <footer className="mt-16 bg-foreground text-background">
         <div className="section-shell grid gap-9 py-11 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr] lg:py-14">
           <div>
