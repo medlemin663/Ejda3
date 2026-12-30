@@ -6,6 +6,7 @@ name: CI
 # The catalogue RPC integration and delivery filters are part of this check.
 # Re-run after tightening the RPC response types.
 # Verify formatter corrections before preview promotion.
+# Check the final market text wrapping and rating metadata.
 
 on:
   pull_request:
