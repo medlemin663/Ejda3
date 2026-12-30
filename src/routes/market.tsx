@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
+    page: z.number().int().min(1).max(100000).optional().default(1),
     city: z.string().trim().max(80).optional().default(""),
     neighborhood: z.string().trim().max(80).optional().default(""),
     deliveryOnly: z.boolean().optional().default(false),
@@ -56,6 +57,7 @@ export const Route = createFileRoute("/market")({
   }),
   loaderDeps: ({ search }) => ({
     q: search.q,
+    page: search.page,
     category: search.category,
     city: search.city,
     neighborhood: search.neighborhood,
@@ -78,6 +80,7 @@ export const Route = createFileRoute("/market")({
         minPrice: deps.minPrice ? Number(deps.minPrice) : undefined,
         maxPrice: deps.maxPrice ? Number(deps.maxPrice) : undefined,
         marketSort: deps.sort,
+        page: deps.page,
       }),
     ),
   head: () => ({
@@ -116,6 +119,7 @@ function MarketPage() {
       minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
       maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
       marketSort: filters.sort,
+      page: filters.page,
     }),
   );
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -302,6 +306,7 @@ function MarketPage() {
                   minPrice,
                   maxPrice,
                   sort: filters.sort,
+                  page: 1,
                 },
               });
             }}
@@ -325,7 +330,7 @@ function MarketPage() {
                 name="city"
                 value={filters.city}
                 onChange={(event) =>
-                  navigateRoute({ search: { ...filters, city: event.target.value } })
+                  navigateRoute({ search: { ...filters, city: event.target.value, page: 1 } })
                 }
                 className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
               >
@@ -355,7 +360,7 @@ function MarketPage() {
                 value={filters.sort}
                 onChange={(event) =>
                   navigateRoute({
-                    search: { ...filters, sort: event.target.value as typeof filters.sort },
+                    search: { ...filters, sort: event.target.value as typeof filters.sort, page: 1 },
                   })
                 }
                 className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
@@ -600,6 +605,27 @@ function MarketPage() {
                 );
               })}
             </div>
+          )}
+          {products.length > 0 && (
+            <nav aria-label="صفحات نتائج السوق" className="mt-6 flex items-center justify-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={filters.page <= 1}
+                onClick={() => navigateRoute({ search: { ...filters, page: Math.max(1, filters.page - 1) } })}
+              >
+                السابق
+              </Button>
+              <span className="text-sm text-muted-foreground">صفحة {filters.page}</span>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!data.productsHasMore}
+                onClick={() => navigateRoute({ search: { ...filters, page: filters.page + 1 } })}
+              >
+                التالي
+              </Button>
+            </nav>
           )}
         </div>
         <aside className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
