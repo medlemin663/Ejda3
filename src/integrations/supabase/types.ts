@@ -286,37 +286,60 @@ export type Database = {
       }
       categories: {
         Row: {
+          attributes_schema: NonNullable<Json>
           created_at: string
           id: string
           is_active: boolean
+          keywords: string[]
           name_ar: string
           name_en: string
           name_fr: string
+          parent_id: string | null
           sector: string
           slug: string
+          sort_order: number
+          transaction_modes: string[]
         }
         ComputedFields: never
         Insert: {
+          attributes_schema?: NonNullable<Json>
           created_at?: string
           id?: string
           is_active?: boolean
+          keywords?: string[]
           name_ar: string
           name_en: string
           name_fr: string
+          parent_id?: string | null
           sector: string
           slug: string
+          sort_order?: number
+          transaction_modes?: string[]
         }
         Update: {
+          attributes_schema?: NonNullable<Json>
           created_at?: string
           id?: string
           is_active?: boolean
+          keywords?: string[]
           name_ar?: string
           name_en?: string
           name_fr?: string
+          parent_id?: string | null
           sector?: string
           slug?: string
+          sort_order?: number
+          transaction_modes?: string[]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cities: {
         Row: {
