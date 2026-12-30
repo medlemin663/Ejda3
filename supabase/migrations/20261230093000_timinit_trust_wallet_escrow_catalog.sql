@@ -143,7 +143,7 @@ begin
     raise exception 'Invalid verified funding details';
   end if;
   select * into v_operation from public.operations where id = p_operation_id for update;
-  if not found or v_operation.status in ('cancelled','refunded') then raise exception 'Operation is not fundable'; end if;
+  if not found or v_operation.status in ('cancelled','refunded') or v_operation.business_id is null then raise exception 'Operation is not fundable'; end if;
   if exists (select 1 from public.wallet_journal_transactions where reference = 'ESC-FUND-' || p_idempotency_key) then
     select id into v_tx from public.wallet_journal_transactions where reference = 'ESC-FUND-' || p_idempotency_key;
     return v_tx;
@@ -313,6 +313,8 @@ begin
   select * into v_operation from public.operations where id=p_operation_id and customer_id=v_actor and status='completed' for share;
   if not found then raise exception 'Only completed purchases can be reviewed'; end if;
   if p_business_id is not null and v_operation.business_id is distinct from p_business_id then raise exception 'Business does not match completed operation'; end if;
+  if p_business_id is not null and exists(select 1 from public.businesses b where b.id=p_business_id and b.owner_id=v_actor) then raise exception 'Self-review is not allowed'; end if;
+  if p_product_id is not null and exists(select 1 from public.products p join public.stores s on s.id=p.store_id join public.businesses b on b.id=s.business_id where p.id=p_product_id and b.owner_id=v_actor) then raise exception 'Self-review is not allowed'; end if;
   if p_product_id is not null then
     if v_operation.operation_type <> 'order' or not exists (
       select 1 from public.orders ord join public.order_items oi on oi.order_id=ord.id
@@ -464,7 +466,7 @@ create or replace function public.assert_wallet_journal_balanced()
 returns trigger language plpgsql set search_path = public as $$
 declare v_transaction_id uuid;v_debits numeric(14,2);v_credits numeric(14,2);
 begin
-  v_transaction_id:=coalesce(new.transaction_id,old.transaction_id);
+  v_transaction_id:=new.transaction_id;
   select coalesce(sum(debit_mru),0),coalesce(sum(credit_mru),0)
   into v_debits,v_credits from public.wallet_journal_entries where transaction_id=v_transaction_id;
   if v_debits<=0 or v_debits<>v_credits then
@@ -570,3 +572,24 @@ $$;
 revoke all on function public.search_catalog_products(text,uuid,text,text,text,text,numeric,numeric,boolean,double precision,double precision,double precision,text,integer,integer) from public;
 grant execute on function public.search_catalog_products(text,uuid,text,text,text,text,numeric,numeric,boolean,double precision,double precision,double precision,text,integer,integer) to anon,authenticated;
 
+
+-- NULL-aware uniqueness for reviews (ordinary UNIQUE constraints treat NULL values as distinct).
+create unique index if not exists trust_reviews_business_once_uidx
+  on public.trust_reviews(operation_id,reviewer_id,business_id) where business_id is not null;
+create unique index if not exists trust_reviews_product_once_uidx
+  on public.trust_reviews(operation_id,reviewer_id,product_id) where product_id is not null;
+
+create or replace function public.authorize_escrow_refund(p_escrow_id uuid,p_resolution_note text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
+  if length(trim(coalesce(p_resolution_note,'')))<10 then raise exception 'A documented dispute resolution is required'; end if;
+  update public.escrow_cases set status='refund_pending',resolution_note=left(trim(p_resolution_note),2000),updated_at=now()
+  where id=p_escrow_id and status='disputed';
+  if not found then raise exception 'Only disputed escrow can be approved for refund'; end if;
+  insert into public.escrow_events(escrow_id,event_type,note)
+  values(p_escrow_id,'refund_approved',left(trim(p_resolution_note),2000));
+end;
+$$;
+revoke all on function public.authorize_escrow_refund(uuid,text) from public,anon,authenticated;
+grant execute on function public.authorize_escrow_refund(uuid,text) to service_role;
