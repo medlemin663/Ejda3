@@ -168,7 +168,7 @@ function SavedSearchesPage() {
         <div className="mt-4 rounded-2xl border p-6 text-sm text-muted-foreground">جارٍ تحميل عمليات البحث...</div>
       ) : items.length === 0 ? (
         <div className="mt-4">
-          <EmptyState title="لا توجد عمليات بحث محفوظة" description="أضف أول بحث تستخدمه باستمرار، وسيبقى متاحاً على هذا الجهاز." />
+          <EmptyState icon={Bookmark} title="لا توجد عمليات بحث محفوظة" description="أضف أول بحث تستخدمه باستمرار، وسيبقى متاحاً على هذا الجهاز." />
         </div>
       ) : (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
