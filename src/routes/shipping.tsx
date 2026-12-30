@@ -49,13 +49,13 @@ function ShippingPage() {
     if (!timelineError && Array.isArray(timelineData) && timelineData[0]) {
       const row = timelineData[0] as Record<string, unknown>;
       const result: TrackingResult = {
-        tracking_code: String(row.tracking_code ?? code),
-        status: String(row.status ?? ""),
-        origin: String(row.origin ?? ""),
-        destination: String(row.destination ?? ""),
-        created_at: String(row.created_at ?? ""),
-        updated_at: String(row.updated_at ?? ""),
-        events: normalizeShipmentTrackingEvents(row.events),
+        tracking_code: String(row["tracking_code"] ?? code),
+        status: String(row["status"] ?? ""),
+        origin: String(row["origin"] ?? ""),
+        destination: String(row["destination"] ?? ""),
+        created_at: String(row["created_at"] ?? ""),
+        updated_at: String(row["updated_at"] ?? ""),
+        events: normalizeShipmentTrackingEvents(row["events"]),
       };
       setTracking(result);
       return result;
