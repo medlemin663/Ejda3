@@ -153,3 +153,46 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
 export const getCatalog = createServerFn({ method: "GET" })
   .validator(catalogInput)
   .handler(({ data }) => catalogData(data));
+
+const productDetailInput = z.object({ productId: z.string().uuid() });
+
+export const getProductDetail = createServerFn({ method: "GET" })
+  .validator(productDetailInput)
+  .handler(async ({ data }) => {
+    const db = publicClient();
+    const { data: product, error } = await db
+      .from("products")
+      .select(
+        "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
+      )
+      .eq("id", data.productId)
+      .eq("is_active", true)
+      .maybeSingle();
+    if (error) {
+      console.error("[TIMINIT product detail query failed]", {
+        message: error.message,
+        code: error.code,
+      });
+      throw new Error("تعذر تحميل تفاصيل المنتج");
+    }
+    if (!product) return null;
+
+    const paths = product.media_urls ?? [];
+    if (paths.length === 0) return { ...product, media_urls: [] as string[] };
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: signed, error: signError } = await supabaseAdmin.storage
+        .from("listing-media")
+        .createSignedUrls(paths, 3600);
+      if (signError) throw signError;
+      return {
+        ...product,
+        media_urls: (signed ?? [])
+          .map((item) => item.signedUrl)
+          .filter((url): url is string => Boolean(url)),
+      };
+    } catch (error) {
+      console.error("[TIMINIT product detail media signing unavailable]", error);
+      return { ...product, media_urls: [] as string[] };
+    }
+  });
