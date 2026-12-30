@@ -2,13 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Headphones, LockKeyhole, RefreshCw, Send, ShieldCheck } from "lucide-react";
+import { Headphones, LockKeyhole, RefreshCw, Search, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { getSupportModerationInbox, respondToSupportTicket } from "@/lib/support.functions";
 import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import {
+  countModerationTickets,
+  filterModerationTickets,
+  type ModerationCategoryFilter,
+  type ModerationStatusFilter,
+} from "@/lib/support-moderation-filters";
 
 const inboxQuery = () =>
   queryOptions({
@@ -50,11 +57,12 @@ function SupportModerationPage() {
   const [selectedId, setSelectedId] = useState("");
   const [response, setResponse] = useState("");
   const [status, setStatus] = useState<TicketStatus>("in_review");
-  const [filter, setFilter] = useState<"active" | "all">("active");
+  const [filter, setFilter] = useState<ModerationStatusFilter>("active");
+  const [category, setCategory] = useState<ModerationCategoryFilter>("all");
+  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
-  const visibleTickets = data.tickets.filter(
-    (ticket) => filter === "all" || ["open", "in_review", "waiting_user"].includes(ticket.status),
-  );
+  const ticketCounts = countModerationTickets(data.tickets);
+  const visibleTickets = filterModerationTickets(data.tickets, { status: filter, category, search });
   const selected = visibleTickets.find((ticket) => ticket.id === selectedId) ?? visibleTickets[0];
 
   async function submitResponse(event: React.FormEvent<HTMLFormElement>) {
@@ -100,42 +108,85 @@ function SupportModerationPage() {
             التذاكر.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={filter === "active" ? "default" : "outline"}
-            onClick={() => setFilter("active")}
-          >
-            النشطة
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={filter === "all" ? "default" : "outline"}
-            onClick={() => setFilter("all")}
-          >
-            الكل
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label="تحديث صندوق الدعم"
-            onClick={() =>
-              queryClient.invalidateQueries({ queryKey: ["support-moderation-inbox"] })
-            }
-          >
-            <RefreshCw className="size-4" /> تحديث
-          </Button>
-        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label="تحديث صندوق الدعم"
+          onClick={() =>
+            queryClient.invalidateQueries({ queryKey: ["support-moderation-inbox"] })
+          }
+        >
+          <RefreshCw className="size-4" /> تحديث
+        </Button>
       </div>
 
       <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
         <section className="space-y-3" aria-label="قائمة طلبات الدعم">
-          <p className="text-xs text-muted-foreground">
-            {visibleTickets.length} طلب معروض من آخر 100 طلب
-          </p>
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">
+              {visibleTickets.length} طلب معروض من آخر {data.tickets.length} طلب محمّل
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[
+                { label: "النشطة", count: ticketCounts.active },
+                { label: "الجديدة", count: ticketCounts.open },
+                { label: "قيد المراجعة", count: ticketCounts.in_review },
+                { label: "بانتظار العميل", count: ticketCounts.waiting_user },
+                { label: "تم الحل", count: ticketCounts.resolved },
+                { label: "مغلقة", count: ticketCounts.closed },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl border bg-card px-3 py-2">
+                  <span className="block text-[11px] text-muted-foreground">{item.label}</span>
+                  <strong className="text-lg">{item.count}</strong>
+                </div>
+              ))}
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="ابحث بالمرجع أو الموضوع أو التفاصيل..."
+                aria-label="البحث في صندوق الدعم"
+                className="pr-9"
+              />
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="moderation-filter-status">حالة الطلب</Label>
+                <select
+                  id="moderation-filter-status"
+                  value={filter}
+                  onChange={(event) => setFilter(event.target.value as ModerationStatusFilter)}
+                  className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+                >
+                  <option value="active">الطلبات النشطة</option>
+                  <option value="all">كل الحالات</option>
+                  <option value="open">جديد</option>
+                  <option value="in_review">قيد المراجعة</option>
+                  <option value="waiting_user">بانتظار العميل</option>
+                  <option value="resolved">تم الحل</option>
+                  <option value="closed">مغلق</option>
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="moderation-filter-category">نوع الطلب</Label>
+                <select
+                  id="moderation-filter-category"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value as ModerationCategoryFilter)}
+                  className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm"
+                >
+                  <option value="all">كل الأنواع</option>
+                  <option value="support">استفسار</option>
+                  <option value="complaint">شكوى</option>
+                  <option value="report">بلاغ</option>
+                  <option value="dispute">نزاع</option>
+                </select>
+              </div>
+            </div>
+          </div>
           {visibleTickets.length === 0 ? (
             <div className="surface-card rounded-2xl p-6 text-sm text-muted-foreground">
               لا توجد طلبات ضمن هذا المرشح.
