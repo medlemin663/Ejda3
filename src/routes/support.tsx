@@ -15,6 +15,11 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { createSupportTicket } from "@/lib/support.functions";
+import {
+  countSupportTicketsByStatus,
+  filterSupportTickets,
+  type SupportTicketStatusFilter,
+} from "@/lib/support-ticket-filters";
 import { supportTicketsQuery } from "@/lib/queries";
 import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -67,7 +72,7 @@ function SupportPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [ticketSearch, setTicketSearch] = useState("");
-  const [ticketStatus, setTicketStatus] = useState<"all" | "in_review" | "waiting_user" | "resolved" | "closed">("all");
+  const [ticketStatus, setTicketStatus] = useState<SupportTicketStatusFilter>("all");
   const [form, setForm] = useState<{
     category: SupportCategory;
     subject: string;
@@ -82,21 +87,8 @@ function SupportPage() {
     return () => data.subscription.unsubscribe();
   }, []);
   const { data: tickets = [] } = useQuery({ ...supportTicketsQuery(), enabled: signedIn });
-  const ticketCounts = {
-    all: tickets.length,
-    in_review: tickets.filter((ticket) => ticket.status === "in_review").length,
-    waiting_user: tickets.filter((ticket) => ticket.status === "waiting_user").length,
-    resolved: tickets.filter((ticket) => ticket.status === "resolved").length,
-    closed: tickets.filter((ticket) => ticket.status === "closed").length,
-  };
-  const normalizedTicketSearch = ticketSearch.trim().toLocaleLowerCase();
-  const visibleTickets = tickets.filter((ticket) => {
-    const matchesStatus = ticketStatus === "all" || ticket.status === ticketStatus;
-    const searchableText = [ticket.reference, ticket.subject, ticket.message]
-      .join(" ")
-      .toLocaleLowerCase();
-    return matchesStatus && (!normalizedTicketSearch || searchableText.includes(normalizedTicketSearch));
-  });
+  const ticketCounts = countSupportTicketsByStatus(tickets);
+  const visibleTickets = filterSupportTickets(tickets, ticketSearch, ticketStatus);
   const ticketStatusLabels: Record<string, string> = {
     in_review: "قيد المراجعة",
     waiting_user: "بانتظار ردك",
