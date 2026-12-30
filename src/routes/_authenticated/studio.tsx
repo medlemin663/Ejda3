@@ -96,13 +96,14 @@ function StudioPage() {
     staleTime: 60_000,
   });
   const { data: ownerOperations = [] } = useQuery({
-    queryKey: ["owner-operations", businessIds],
-    enabled: businessIds.length > 0,
+    queryKey: ["owner-operations", business?.id],
+    enabled: !!business,
     queryFn: async () => {
+      if (!business) return [];
       const { data: rows, error } = await supabase
         .from("operations")
         .select("id,business_id,reference,operation_type,status,amount_mru,created_at,businesses(name)")
-        .in("business_id", businessIds)
+        .eq("business_id", business.id)
         .order("created_at", { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -1271,7 +1272,7 @@ function StudioPage() {
               <>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   {[
-                    { label: "كل العمليات", value: operationCounts.total },
+                    { label: "العمليات المحمّلة", value: operationCounts.total },
                     { label: "بانتظار التأكيد", value: operationCounts.pending },
                     { label: "قيد التنفيذ", value: operationCounts.inProgress },
                     { label: "مكتملة", value: operationCounts.completed },
