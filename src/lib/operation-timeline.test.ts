@@ -3,13 +3,13 @@ import { getOperationProgress } from "./operation-timeline";
 
 describe("getOperationProgress", () => {
   it.each([
-    ["created", 0],
-    ["pending", 0],
-    ["confirmed", 1],
-    ["paid", 1],
-    ["in_progress", 2],
-    ["completed", 3],
-  ])("maps %s to progress step %i", (status, currentStep) => {
+    { status: "created", currentStep: 0 },
+    { status: "pending", currentStep: 0 },
+    { status: "confirmed", currentStep: 1 },
+    { status: "paid", currentStep: 1 },
+    { status: "in_progress", currentStep: 2 },
+    { status: "completed", currentStep: 3 },
+  ])("maps $status to its progress step", ({ status, currentStep }) => {
     expect(getOperationProgress(status)).toEqual({ currentStep, terminalState: null });
   });
 
