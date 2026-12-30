@@ -561,8 +561,7 @@ function MarketPage() {
                       {Number(product.review_count) > 0 && (
                         <span className="rounded-full bg-secondary px-2 py-1 font-semibold">
                           ★ {formatNumber(product.average_rating)} (
-                            {formatNumber(product.review_count)}
-                          )
+                          {formatNumber(product.review_count)})
                         </span>
                       )}
                       {product.offers_delivery && (
