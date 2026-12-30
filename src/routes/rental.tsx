@@ -246,13 +246,15 @@ function RentalPage() {
                       size="sm"
                       type="button"
                       variant={
-                        compareItems.some((entry) => entry.id === rental.id) ? "secondary" : "outline"
-                      }
-                      aria-pressed={
                         compareItems.some((entry) => entry.id === rental.id)
+                          ? "secondary"
+                          : "outline"
                       }
+                      aria-pressed={compareItems.some((entry) => entry.id === rental.id)}
                       onClick={() => {
-                        const alreadySelected = compareItems.some((entry) => entry.id === rental.id);
+                        const alreadySelected = compareItems.some(
+                          (entry) => entry.id === rental.id,
+                        );
                         if (!alreadySelected && compareItems.length >= 3) {
                           toast.error("يمكن مقارنة 3 معدات كحد أقصى في المرة الواحدة");
                           return;
@@ -390,8 +392,8 @@ function RentalPage() {
                 </Button>
               ))}
               <Button type="button" onClick={() => setComparisonOpen(false)}>
-              إغلاق
-            </Button>
+                إغلاق
+              </Button>
             </div>
           </section>
         </div>
