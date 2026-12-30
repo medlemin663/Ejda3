@@ -128,24 +128,25 @@ function BrokeragePage() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) throw new Error("يجب تسجيل الدخول لاستخدام الوساطة");
       const userId = authData.user.id;
-      const [listingResult, agreementResult, offerResult, customerOfferResult, promotionResult] = await Promise.all([
-        db.rpc("get_brokerage_listings_for_user"),
-        db
-          .from("brokerage_agreements")
-          .select("*")
-          .or(`owner_id.eq.${userId},broker_id.eq.${userId}`)
-          .order("created_at", { ascending: false })
-          .limit(100),
-        db.rpc("get_my_brokerage_management_offers"),
-        db.rpc("get_active_brokerage_public_offers"),
-        db
-          .from("brokerage_promotions")
-          .select(
-            "id,public_offer_id,placement,duration_days,budget_mru,status,starts_at,ends_at,created_at",
-          )
-          .order("created_at", { ascending: false })
-          .limit(50),
-      ]);
+      const [listingResult, agreementResult, offerResult, customerOfferResult, promotionResult] =
+        await Promise.all([
+          db.rpc("get_brokerage_listings_for_user"),
+          db
+            .from("brokerage_agreements")
+            .select("*")
+            .or(`owner_id.eq.${userId},broker_id.eq.${userId}`)
+            .order("created_at", { ascending: false })
+            .limit(100),
+          db.rpc("get_my_brokerage_management_offers"),
+          db.rpc("get_active_brokerage_public_offers"),
+          db
+            .from("brokerage_promotions")
+            .select(
+              "id,public_offer_id,placement,duration_days,budget_mru,status,starts_at,ends_at,created_at",
+            )
+            .order("created_at", { ascending: false })
+            .limit(50),
+        ]);
       const failure =
         listingResult.error ||
         agreementResult.error ||
