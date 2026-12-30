@@ -939,3 +939,50 @@ $wallet_escrow_review_checks$;
 select 'PASS: brokerage privacy, balanced wallet journal, two-party escrow release, dispute refund, verified reviews, and catalog search' as result;
 
 rollback;
+
+
+-- Phase 2 Mauritania catalogue taxonomy: parent/child links and typed attributes.
+do $taxonomy$
+begin
+  if not exists (
+    select 1 from public.categories
+    where slug='real-estate' and sector='market'
+      and transaction_modes @> array['sale','rent']::text[]
+      and attributes_schema ? 'property_type'
+  ) then
+    raise exception 'Real-estate category metadata is missing';
+  end if;
+
+  if not exists (
+    select 1 from public.categories child
+    join public.categories parent on parent.id=child.parent_id
+    where child.slug='houses' and parent.slug='real-estate'
+  ) then
+    raise exception 'Real-estate child hierarchy is missing';
+  end if;
+
+  if not exists (
+    select 1 from public.categories
+    where slug='camels' and sector='market'
+      and attributes_schema ? 'fat_level'
+  ) then
+    raise exception 'Livestock-specific attributes are missing';
+  end if;
+
+  if not exists (
+    select 1 from public.categories
+    where slug='transport-cargo' and sector='transport'
+      and attributes_schema ? 'max_weight_kg'
+  ) then
+    raise exception 'Cargo category metadata is missing';
+  end if;
+
+  if not exists (
+    select 1 from public.categories
+    where slug='camps-tents' and sector='rental'
+      and attributes_schema ? 'capacity'
+  ) then
+    raise exception 'Lodging and camp rental metadata is missing';
+  end if;
+end
+$taxonomy$;
