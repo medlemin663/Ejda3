@@ -225,11 +225,9 @@ function WalletPage() {
               <div className="space-y-3">
                 {escrow.data.map((item) => {
                   const canConfirm = ["held", "awaiting_confirmations"].includes(item.status);
-                  const canDispute = [
-                    "held",
-                    "awaiting_confirmations",
-                    "both_confirmed",
-                  ].includes(item.status);
+                  const canDispute = ["held", "awaiting_confirmations", "both_confirmed"].includes(
+                    item.status,
+                  );
                   return (
                     <article key={item.id} className="surface-card rounded-2xl p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
