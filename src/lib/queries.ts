@@ -8,8 +8,8 @@ import { getSupportTickets } from "@/lib/support.functions";
 export type CatalogFilters = {
   categoryId?: string | undefined;
   city?: string | undefined;
-  condition?: "new" | "used" | "refurbished" | "" | undefined;
-  saleType?: "sale" | "rent" | "exchange" | "service" | "" | undefined;
+  condition?: "new" | "used" | "refurbished" | undefined;
+  saleType?: "sale" | "rent" | "exchange" | "service" | undefined;
   minPrice?: number | undefined;
   maxPrice?: number | undefined;
   from?: string | undefined;
