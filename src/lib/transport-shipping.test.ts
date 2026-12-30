@@ -132,7 +132,6 @@ describe("shipment request details", () => {
   });
 });
 
-
 describe("parcel shipment lifecycle", () => {
   it("allows the expected carrier handoff and delivery path", () => {
     expect(canTransitionShipmentStatus("awaiting_carrier", "accepted")).toBe(true);

@@ -209,7 +209,13 @@ export const specializedMarketDefinitions = [
 ] as const;
 
 export type SpecializedMarketId = (typeof specializedMarketDefinitions)[number]["id"];
-export type SpecializedFieldType = "text" | "number" | "boolean" | "date" | "select" | "multiselect";
+export type SpecializedFieldType =
+  | "text"
+  | "number"
+  | "boolean"
+  | "date"
+  | "select"
+  | "multiselect";
 
 export function getSpecializedMarket(id: string) {
   return specializedMarketDefinitions.find((market) => market.id === id) ?? null;

@@ -182,7 +182,6 @@ export function validateShipmentRequestDetails(
   return issues;
 }
 
-
 export const shipmentStatusLabels = {
   awaiting_quote: "بانتظار التسعير",
   awaiting_carrier: "بانتظار الناقل",
@@ -220,10 +219,15 @@ const allowedShipmentTransitions: Record<ShipmentStatus, readonly ShipmentStatus
 };
 
 /** Client-side domain guard; the database RPC remains the authorization boundary. */
-export function canTransitionShipmentStatus(current: ShipmentStatus, next: ShipmentStatus): boolean {
+export function canTransitionShipmentStatus(
+  current: ShipmentStatus,
+  next: ShipmentStatus,
+): boolean {
   return allowedShipmentTransitions[current].includes(next);
 }
 
-export function getAllowedShipmentStatusTransitions(current: ShipmentStatus): readonly ShipmentStatus[] {
+export function getAllowedShipmentStatusTransitions(
+  current: ShipmentStatus,
+): readonly ShipmentStatus[] {
   return allowedShipmentTransitions[current];
 }
