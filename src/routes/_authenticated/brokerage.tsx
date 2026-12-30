@@ -811,7 +811,9 @@ function BrokeragePage() {
       <section className="mt-8">
         <h2 className="text-xl font-extrabold">عروض الوسطاء الظاهرة للزبائن</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {customerOffers.map((item) => (
+          {customerOffers.map((item) => {
+            const managementOffer = offers.find((offer) => offer.id === item.id);
+            return (
               <article key={item.id} className="surface-card rounded-2xl p-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-secondary px-2 py-1 text-xs font-bold">
@@ -829,20 +831,21 @@ function BrokeragePage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   بواسطة {item.broker_display_name}
                 </p>
-                {(item.broker_id === userId || item.owner_id === userId) && (
+                {managementOffer && (
                   <Button
                     size="sm"
                     variant="outline"
                     className="mt-3"
                     disabled={toggleOffer.isPending}
-                    onClick={() => toggleOffer.mutate({ id: item.id, active: !item.is_active })}
+                    onClick={() => toggleOffer.mutate({ id: item.id, active: false })}
                   >
-                    {item.is_active ? <Pause className="size-4" /> : <Play className="size-4" />}
-                    {item.is_active ? "إيقاف العرض" : "إعادة نشر العرض"}
+                    <Pause className="size-4" />
+                    إيقاف العرض
                   </Button>
                 )}
               </article>
-            ))}
+            );
+          })}
           {customerOffers.length === 0 && (
             <p className="surface-card rounded-2xl p-5 text-sm text-muted-foreground">
               لا توجد عروض وساطة منشورة بعد.
