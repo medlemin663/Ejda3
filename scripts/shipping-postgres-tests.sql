@@ -127,9 +127,25 @@ $$;
 
 reset role;
 set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', false);
+
+do $
+declare
+  v_id uuid := current_setting('test.shipment_id')::uuid;
+  v_count integer;
+begin
+  select count(*) into v_count from public.shipment_events where shipment_id = v_id;
+  if v_count <> 4 then
+    raise exception 'TEST_FAILED: shipment customer cannot read complete event timeline';
+  end if;
+end
+$;
+
+reset role;
+set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', false);
 
-do $$
+do $
 declare
   v_id uuid := current_setting('test.shipment_id')::uuid;
   v_count integer;
@@ -137,6 +153,10 @@ begin
   select count(*) into v_count from public.shipment_requests where id = v_id;
   if v_count <> 0 then
     raise exception 'TEST_FAILED: foreign carrier can read shipment';
+  end if;
+  select count(*) into v_count from public.shipment_events where shipment_id = v_id;
+  if v_count <> 0 then
+    raise exception 'TEST_FAILED: foreign carrier can read shipment events';
   end if;
   begin
     perform public.transition_shipment(v_id, 'at_destination', 'foreign carrier');
