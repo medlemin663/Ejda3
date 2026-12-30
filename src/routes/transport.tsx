@@ -37,7 +37,19 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/transport")({
   validateSearch: searchSchema,
-  loader: ({ context }) => context.queryClient.ensureQueryData(catalogQuery("", "transport")),
+  loaderDeps: ({ search }) => ({
+    from: search.from,
+    to: search.to,
+    departureDate: search.date,
+  }),
+  loader: ({ context, deps }) =>
+    context.queryClient.ensureQueryData(
+      catalogQuery("", "transport", {
+        from: deps.from || undefined,
+        to: deps.to || undefined,
+        departureDate: deps.departureDate || undefined,
+      }),
+    ),
   head: () => ({
     links: [{ rel: "canonical", href: "https://timinitt.ink/transport" }],
     meta: [
@@ -62,7 +74,13 @@ export const Route = createFileRoute("/transport")({
 function TransportPage() {
   const filters = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { data } = useSuspenseQuery(catalogQuery("", "transport"));
+  const { data } = useSuspenseQuery(
+    catalogQuery("", "transport", {
+      from: filters.from || undefined,
+      to: filters.to || undefined,
+      departureDate: filters.date || undefined,
+    }),
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [seat, setSeat] = useState("1");
   const [name, setName] = useState("");
