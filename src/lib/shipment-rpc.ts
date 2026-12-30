@@ -61,9 +61,7 @@ export async function getShipmentTrackingCode(shipmentId: string): Promise<strin
  * Returns the event history only when RLS allows the signed-in user to read the
  * shipment row. Public tracking continues to use the minimal tracking RPC.
  */
-export async function getShipmentTimeline(
-  trackingCode: string,
-): Promise<ShipmentTimelineEvent[]> {
+export async function getShipmentTimeline(trackingCode: string): Promise<ShipmentTimelineEvent[]> {
   const { data: auth, error: authError } = await supabase.auth.getUser();
   if (authError) throw authError;
   if (!auth.user) return [];
