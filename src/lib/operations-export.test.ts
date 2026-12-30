@@ -16,7 +16,7 @@ describe("buildOperationsCsv", () => {
     ]);
     expect(csv.startsWith('"رقم المرجع"')).toBe(true);
     expect(csv).toContain('"TIM-2026-001","شراء","متجر النور","مكتمل"');
-    expect(csv).toContain(',1250');
+    expect(csv).toContain(",1250");
   });
 
   it("escapes quotes, commas, and line breaks in text fields", () => {
@@ -37,7 +37,7 @@ describe("buildOperationsCsv", () => {
   it("neutralizes spreadsheet formulas in untrusted text fields", () => {
     const csv = buildOperationsCsv([
       {
-        reference: "=HYPERLINK(\"https://example.invalid\")",
+        reference: '=HYPERLINK("https://example.invalid")',
         operationType: "+SUM(1,1)",
         businessName: "@malicious",
         status: "-1+1",
@@ -45,10 +45,10 @@ describe("buildOperationsCsv", () => {
         amountMru: 0,
       },
     ]);
-    expect(csv).toContain('"\'=HYPERLINK');
+    expect(csv).toContain("\"'=HYPERLINK");
     expect(csv).toContain('"\'+SUM');
-    expect(csv).toContain('"\'@malicious"');
-    expect(csv).toContain('"\'-1+1"');
+    expect(csv).toContain("\"'@malicious\"");
+    expect(csv).toContain("\"'-1+1\"");
   });
 
   it("handles an empty history and non-finite amounts", () => {
