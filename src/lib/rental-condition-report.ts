@@ -37,8 +37,8 @@ function isSafePhotoPath(path: string): boolean {
     path.length <= 500 &&
     !path.startsWith("/") &&
     !path.includes("..") &&
-    !path.includes("\\\\") &&
-    /^[a-zA-Z0-9/_-]+\\.(jpg|jpeg|png|webp)$/i.test(path)
+    !path.includes("\\") &&
+    /^[a-zA-Z0-9/_-]+\.(jpg|jpeg|png|webp)$/i.test(path)
   );
 }
 
