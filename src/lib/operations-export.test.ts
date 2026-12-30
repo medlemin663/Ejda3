@@ -47,8 +47,8 @@ describe("buildOperationsCsv", () => {
     ]);
     expect(csv).toContain("\"'=HYPERLINK");
     expect(csv).toContain("\"'+SUM");
-    expect(csv).toContain("\"'@malicious\"");
-    expect(csv).toContain("\"'-1+1\"");
+    expect(csv).toContain('"\'@malicious"');
+    expect(csv).toContain('"\'-1+1"');
   });
 
   it("handles an empty history and non-finite amounts", () => {
