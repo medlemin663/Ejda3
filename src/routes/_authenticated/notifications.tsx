@@ -23,6 +23,7 @@ import {
   setReminderStatus,
 } from "@/lib/notifications.functions";
 import { formatDate } from "@/lib/format";
+import { filterReminderList, getReminderBucket } from "@/lib/reminder-management";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +62,8 @@ function NotificationsPage() {
     recurrence: "none" as "none" | "daily" | "weekly" | "monthly",
   });
   const [notificationSearch, setNotificationSearch] = useState("");
+  const [reminderFilter, setReminderFilter] = useState<"active" | "overdue" | "upcoming" | "completed" | "cancelled">("active");
+  const [reminderBusy, setReminderBusy] = useState<string | null>(null);
   const [notificationSort, setNotificationSort] = useState<"newest" | "priority">("newest");
   const [preferences, setPreferences] = useState<
     Omit<NonNullable<typeof data.preferences>, "user_id" | "updated_at">
@@ -106,6 +109,15 @@ function NotificationsPage() {
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         : new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
     );
+  const reminderNow = new Date();
+  const visibleReminders = filterReminderList(data.reminders, reminderFilter, reminderNow);
+  const reminderCounts = {
+    active: data.reminders.filter((item) => item.status === "active").length,
+    overdue: data.reminders.filter((item) => getReminderBucket(item, reminderNow) === "overdue").length,
+    upcoming: data.reminders.filter((item) => getReminderBucket(item, reminderNow) === "upcoming").length,
+    completed: data.reminders.filter((item) => item.status === "completed").length,
+    cancelled: data.reminders.filter((item) => item.status === "cancelled").length,
+  };
   const unread = data.notifications.filter((x) => !x.read_at).length;
   async function runAction(type: "read" | "readAll" | "hide", id?: string) {
     try {
@@ -118,10 +130,15 @@ function NotificationsPage() {
   async function addReminder(event: React.FormEvent) {
     event.preventDefault();
     try {
+      const remindAt = new Date(reminder.remind_at);
+      if (!Number.isFinite(remindAt.getTime()) || remindAt.getTime() <= Date.now()) {
+        toast.error("اختر موعداً مستقبلياً للتذكير");
+        return;
+      }
       await create({
         data: {
           ...reminder,
-          remind_at: new Date(reminder.remind_at).toISOString(),
+          remind_at: remindAt.toISOString(),
           location_enabled: false,
           latitude: null,
           longitude: null,
@@ -133,6 +150,19 @@ function NotificationsPage() {
       queryClient.invalidateQueries({ queryKey: ["notification-center"] });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذر إنشاء التذكير");
+    }
+  }
+  async function updateReminder(id: string, status: "active" | "completed" | "cancelled") {
+    if (reminderBusy) return;
+    setReminderBusy(id);
+    try {
+      await setStatus({ data: { id, status } });
+      await queryClient.invalidateQueries({ queryKey: ["notification-center"] });
+      toast.success("تم تحديث حالة التذكير");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "تعذر تحديث التذكير");
+    } finally {
+      setReminderBusy(null);
     }
   }
   async function savePreferences() {
@@ -358,7 +388,29 @@ function NotificationsPage() {
             </div>
           </form>
           <div className="space-y-3">
-            {data.reminders.map((item) => (
+            <div className="flex flex-wrap gap-2">
+              {([
+                ["active", `النشطة (${reminderCounts.active})`],
+                ["overdue", `المتأخرة (${reminderCounts.overdue})`],
+                ["upcoming", `القادمة (${reminderCounts.upcoming})`],
+                ["completed", `المكتملة (${reminderCounts.completed})`],
+                ["cancelled", `الملغاة (${reminderCounts.cancelled})`],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setReminderFilter(value)}
+                  className={`rounded-xl px-3 py-2 text-xs font-bold ${reminderFilter === value ? "bg-primary text-primary-foreground" : "border bg-card"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {visibleReminders.length === 0 ? (
+              <div className="surface-card rounded-2xl p-6 text-center text-sm text-muted-foreground">
+                لا توجد تذكيرات ضمن هذا التصنيف.
+              </div>
+            ) : visibleReminders.map((item) => (
               <article key={item.id} className="surface-card rounded-2xl p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -377,16 +429,11 @@ function NotificationsPage() {
                   </div>
                   <select
                     value={item.status}
-                    onChange={async (e) => {
-                      await setStatus({
-                        data: {
-                          id: item.id,
-                          status: e.target.value as "active" | "completed" | "cancelled",
-                        },
-                      });
-                      queryClient.invalidateQueries({ queryKey: ["notification-center"] });
-                    }}
-                    className="rounded-lg border bg-background px-2 py-1 text-xs"
+                    disabled={reminderBusy !== null}
+                    onChange={(e) =>
+                      updateReminder(item.id, e.target.value as "active" | "completed" | "cancelled")
+                    }
+                    className="rounded-lg border bg-background px-2 py-1 text-xs disabled:opacity-50"
                   >
                     <option value="active">نشط</option>
                     <option value="completed">مكتمل</option>
