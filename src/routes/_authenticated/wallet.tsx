@@ -75,8 +75,8 @@ function WalletPage() {
         <div className="surface-card mt-7 rounded-2xl p-5">
           <h2 className="font-extrabold">المحفظة غير متاحة حالياً</h2>
           <p className="mt-2 text-sm leading-7 text-muted-foreground">
-            تعذر تحميل سجل المحفظة. قد تكون ترحيلات المحفظة غير مطبقة على قاعدة البيانات التي
-            تتصل بها هذه النسخة. لم نعرض أرصدة افتراضية ولم ننفذ أي حركة مالية.
+            تعذر تحميل سجل المحفظة. قد تكون ترحيلات المحفظة غير مطبقة على قاعدة البيانات التي تتصل
+            بها هذه النسخة. لم نعرض أرصدة افتراضية ولم ننفذ أي حركة مالية.
           </p>
         </div>
       ) : (
@@ -153,7 +153,9 @@ function WalletPage() {
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {entry.bucket === "held" ? "رصيد معلق" : "رصيد متاح"}
-                          {entry.operation_reference ? ` · العملية ${entry.operation_reference}` : ""}
+                          {entry.operation_reference
+                            ? ` · العملية ${entry.operation_reference}`
+                            : ""}
                         </p>
                       </div>
                       <div className="text-left">
