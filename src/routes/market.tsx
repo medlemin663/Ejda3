@@ -307,6 +307,9 @@ function MarketPage() {
                   q: String(form.get("q") ?? "").trim(),
                   city: String(form.get("city") ?? ""),
                   neighborhood: String(form.get("neighborhood") ?? ""),
+                   latitude: filters.latitude,
+                   longitude: filters.longitude,
+                   radiusKm: filters.radiusKm,
                   deliveryOnly: form.get("deliveryOnly") === "on",
                   category: String(form.get("category") ?? ""),
                   condition: String(form.get("condition") ?? "") as typeof filters.condition,
@@ -383,6 +386,7 @@ function MarketPage() {
                 <option value="name">الاسم</option>
                 <option value="rating">الأعلى تقييماً</option>
                 <option value="popular">الأكثر تقييماً</option>
+                <option value="nearest" disabled={!filters.latitude || !filters.longitude}>الأقرب إليك</option>
               </select>
             </div>
             <div className="flex flex-wrap items-center gap-2 rounded-lg border p-3 sm:col-span-2">
