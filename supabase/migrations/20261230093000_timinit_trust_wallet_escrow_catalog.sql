@@ -136,23 +136,35 @@ on conflict (code) do nothing;
 create or replace function public.post_verified_escrow_funding(
   p_operation_id uuid, p_amount_mru numeric, p_external_reference text, p_idempotency_key text
 ) returns uuid language plpgsql security definer set search_path = public as $$
-declare v_operation public.operations%rowtype; v_buyer_account uuid; v_clearing uuid; v_tx uuid; v_ref text;
+declare
+  v_operation public.operations%rowtype;
+  v_buyer_account uuid;
+  v_clearing uuid;
+  v_tx uuid;
+  v_ref text;
+  v_existing_operation uuid;
+  v_existing_kind text;
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
   if p_amount_mru <= 0 or p_amount_mru > 1000000000 or length(trim(coalesce(p_external_reference,''))) < 4 or length(trim(coalesce(p_idempotency_key,''))) < 8 then
     raise exception 'Invalid verified funding details';
   end if;
-  select * into v_operation from public.operations where id = p_operation_id for update;
-  if not found or v_operation.status in ('cancelled','refunded') or v_operation.business_id is null then raise exception 'Operation is not fundable'; end if;
-  if exists (select 1 from public.wallet_journal_transactions where reference = 'ESC-FUND-' || p_idempotency_key) then
-    select id into v_tx from public.wallet_journal_transactions where reference = 'ESC-FUND-' || p_idempotency_key;
+  v_ref := 'ESC-FUND-' || p_idempotency_key;
+  perform pg_advisory_xact_lock(hashtextextended(v_ref, 0));
+  select id,operation_id,kind into v_tx,v_existing_operation,v_existing_kind
+  from public.wallet_journal_transactions where reference=v_ref;
+  if v_tx is not null then
+    if v_existing_operation is distinct from p_operation_id or v_existing_kind <> 'escrow_fund' then
+      raise exception 'Idempotency key was already used for a different funding request';
+    end if;
     return v_tx;
   end if;
+  select * into v_operation from public.operations where id = p_operation_id for update;
+  if not found or v_operation.status in ('cancelled','refunded') or v_operation.business_id is null then raise exception 'Operation is not fundable'; end if;
   if p_amount_mru <> v_operation.amount_mru then raise exception 'Funding must match the full operation amount'; end if;
   select id into v_buyer_account from public.wallet_accounts where owner_id = v_operation.customer_id and bucket = 'held';
   select id into v_clearing from public.wallet_accounts where code = 'WALLET-PLATFORM-CLEARING';
   if v_buyer_account is null or v_clearing is null then raise exception 'Wallet accounts not initialized'; end if;
-  v_ref := 'ESC-FUND-' || p_idempotency_key;
   insert into public.wallet_journal_transactions(reference,operation_id,kind,description,external_reference)
   values (v_ref,p_operation_id,'escrow_fund','حجز مبلغ العملية بعد تأكيد مزود الدفع',left(p_external_reference,160)) returning id into v_tx;
   -- Debit payment clearing asset; credit customer's held-funds liability.
@@ -356,13 +368,33 @@ for each row execute function public.create_escrow_case_after_funding();
 create or replace function public.post_verified_wallet_topup(
   p_user_id uuid,p_amount_mru numeric,p_external_reference text,p_idempotency_key text
 ) returns uuid language plpgsql security definer set search_path = public as $$
-declare v_available uuid;v_clearing uuid;v_tx uuid;v_ref text;
+declare
+  v_available uuid;
+  v_clearing uuid;
+  v_tx uuid;
+  v_ref text;
+  v_existing_kind text;
+  v_existing_external_reference text;
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
   if p_amount_mru<=0 or p_amount_mru>1000000000 or length(trim(coalesce(p_external_reference,'')))<4 or length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Invalid top-up'; end if;
   v_ref:='TOPUP-'||p_idempotency_key;
-  select id into v_tx from public.wallet_journal_transactions where reference=v_ref;
-  if v_tx is not null then return v_tx; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_ref, 0));
+  select id,kind,external_reference into v_tx,v_existing_kind,v_existing_external_reference
+  from public.wallet_journal_transactions where reference=v_ref;
+  if v_tx is not null then
+    if v_existing_kind <> 'top_up'
+      or v_existing_external_reference is distinct from left(p_external_reference,160)
+      or not exists (
+        select 1 from public.wallet_journal_entries e
+        join public.wallet_accounts a on a.id=e.account_id
+        where e.transaction_id=v_tx and a.owner_id=p_user_id and a.bucket='available'
+          and e.credit_mru=p_amount_mru and e.debit_mru=0
+      ) then
+      raise exception 'Idempotency key was already used for a different top-up';
+    end if;
+    return v_tx;
+  end if;
   select id into v_available from public.wallet_accounts where owner_id=p_user_id and bucket='available';
   select id into v_clearing from public.wallet_accounts where code='WALLET-PLATFORM-CLEARING';
   if v_available is null or v_clearing is null then raise exception 'Wallet account not found'; end if;
@@ -382,15 +414,30 @@ grant execute on function public.post_verified_wallet_topup(uuid,numeric,text,te
 create or replace function public.settle_escrow_release(
   p_escrow_id uuid,p_external_reference text,p_idempotency_key text
 ) returns uuid language plpgsql security definer set search_path = public as $$
-declare v_e public.escrow_cases%rowtype;v_seller uuid;v_held uuid;v_tx uuid;v_ref text;
+declare
+  v_e public.escrow_cases%rowtype;
+  v_seller uuid;
+  v_held uuid;
+  v_tx uuid;
+  v_ref text;
+  v_existing_operation uuid;
+  v_existing_kind text;
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
   if length(trim(coalesce(p_external_reference,'')))<4 or length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Verified payout reference required'; end if;
   select * into v_e from public.escrow_cases where id=p_escrow_id for update;
-  if not found or v_e.status<>'both_confirmed' then raise exception 'Both parties must confirm before release'; end if;
+  if not found then raise exception 'Escrow case not found'; end if;
   v_ref:='ESC-REL-'||p_idempotency_key;
-  select id into v_tx from public.wallet_journal_transactions where reference=v_ref;
-  if v_tx is not null then return v_tx; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_ref, 0));
+  select id,operation_id,kind into v_tx,v_existing_operation,v_existing_kind
+  from public.wallet_journal_transactions where reference=v_ref;
+  if v_tx is not null then
+    if v_existing_operation is distinct from v_e.operation_id or v_existing_kind <> 'escrow_release' then
+      raise exception 'Idempotency key was already used for a different escrow settlement';
+    end if;
+    return v_tx;
+  end if;
+  if v_e.status<>'both_confirmed' then raise exception 'Both parties must confirm before release'; end if;
   select id into v_held from public.wallet_accounts where owner_id=v_e.buyer_id and bucket='held';
   insert into public.wallet_accounts(owner_id,code,name,bucket)
   values((select owner_id from public.businesses where id=v_e.seller_business_id),
@@ -413,15 +460,30 @@ grant execute on function public.settle_escrow_release(uuid,text,text) to servic
 create or replace function public.settle_escrow_refund(
   p_escrow_id uuid,p_external_reference text,p_idempotency_key text
 ) returns uuid language plpgsql security definer set search_path = public as $$
-declare v_e public.escrow_cases%rowtype;v_held uuid;v_clearing uuid;v_tx uuid;v_ref text;
+declare
+  v_e public.escrow_cases%rowtype;
+  v_held uuid;
+  v_clearing uuid;
+  v_tx uuid;
+  v_ref text;
+  v_existing_operation uuid;
+  v_existing_kind text;
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
   if length(trim(coalesce(p_external_reference,'')))<4 or length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Verified refund reference required'; end if;
   select * into v_e from public.escrow_cases where id=p_escrow_id for update;
-  if not found or v_e.status <> 'refund_pending' then raise exception 'A documented refund decision is required'; end if;
+  if not found then raise exception 'Escrow case not found'; end if;
   v_ref:='ESC-REF-'||p_idempotency_key;
-  select id into v_tx from public.wallet_journal_transactions where reference=v_ref;
-  if v_tx is not null then return v_tx; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_ref, 0));
+  select id,operation_id,kind into v_tx,v_existing_operation,v_existing_kind
+  from public.wallet_journal_transactions where reference=v_ref;
+  if v_tx is not null then
+    if v_existing_operation is distinct from v_e.operation_id or v_existing_kind <> 'escrow_refund' then
+      raise exception 'Idempotency key was already used for a different escrow settlement';
+    end if;
+    return v_tx;
+  end if;
+  if v_e.status <> 'refund_pending' then raise exception 'A documented refund decision is required'; end if;
   select id into v_held from public.wallet_accounts where owner_id=v_e.buyer_id and bucket='held';
   select id into v_clearing from public.wallet_accounts where code='WALLET-PLATFORM-CLEARING';
   if v_held is null or v_clearing is null then raise exception 'Wallet accounts not initialized'; end if;
