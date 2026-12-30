@@ -52,7 +52,7 @@ describe("buildOperationsCsv", () => {
   });
 
   it("handles an empty history and non-finite amounts", () => {
-    expect(buildOperationsCsv([]).split("\\r\\n")).toHaveLength(1);
+    expect(buildOperationsCsv([]).split("\r\n")).toHaveLength(1);
     const csv = buildOperationsCsv([
       {
         reference: "REF-2",
