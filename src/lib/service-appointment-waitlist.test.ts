@@ -38,8 +38,8 @@ describe("service appointment waitlist contract", () => {
     };
     expect(matchesAppointmentWaitlist(request, slot)).toBe(true);
     expect(matchesAppointmentWaitlist(request, { ...slot, serviceId: "service-2" })).toBe(false);
-    expect(
-      matchesAppointmentWaitlist(request, { ...slot, startsAt: "2027-01-15T14:00:00Z" }),
-    ).toBe(false);
+    expect(matchesAppointmentWaitlist(request, { ...slot, startsAt: "2027-01-15T14:00:00Z" })).toBe(
+      false,
+    );
   });
 });
