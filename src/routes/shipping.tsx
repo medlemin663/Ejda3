@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { shipmentStatusLabels, type ShipmentStatus } from "@/lib/transport-shipping";
+import { callShipmentRpc } from "@/lib/shipment-rpc";
 
 const searchSchema = z.object({
   tracking: z.string().trim().max(40).optional().default(""),
@@ -38,7 +39,8 @@ function ShippingPage() {
   async function createRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const text = (key: string) => String(form.get(key) ?? "").trim();
     const numeric = (key: string) => {
       const value = text(key);
@@ -65,7 +67,7 @@ function ShippingPage() {
         navigate({ to: "/auth", search: { redirect: "/shipping" } });
         return;
       }
-      const { data, error } = await supabase.rpc("create_shipment_request", {
+      const { data, error } = await callShipmentRpc("create_shipment_request", {
         p_origin: text("origin"),
         p_destination: text("destination"),
         p_package_type: text("package_type"),
@@ -94,12 +96,12 @@ function ShippingPage() {
         return;
       }
       toast.success("تم تسجيل طلب الشحن");
-      event.currentTarget.reset();
+      formElement.reset();
       navigate({ to: "/shipping", search: { tracking: "" } });
       if (typeof data === "string") {
-        const { data: rows } = await supabase.rpc("get_shipment_tracking", { p_tracking_code: data });
+        const { data: rows } = await callShipmentRpc("get_shipment_tracking", { p_tracking_code: data });
         const first = Array.isArray(rows) ? rows[0] : null;
-        if (first) setTracking(first as TrackingResult);
+        if (first) setTracking(first as unknown as TrackingResult);
       }
     } catch (error) {
       console.error("[TIMINIT shipment request]", error);
@@ -122,7 +124,7 @@ function ShippingPage() {
       const { data, error } = await supabase.rpc("get_shipment_tracking", { p_tracking_code: value });
       if (error) throw error;
       const first = Array.isArray(data) ? data[0] : null;
-      setTracking((first as TrackingResult | null) ?? null);
+      setTracking((first as unknown as TrackingResult | null) ?? null);
       if (!first) toast.error("لم نعثر على شحنة بهذا الرقم");
       navigate({ to: "/shipping", search: { tracking: value } });
     } catch (error) {
