@@ -5,6 +5,7 @@ import { CalendarCheck2, Clock3, MapPin, Search, X, MessageCircle } from "lucide
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { filterServiceListings } from "@/lib/service-filters";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,6 +22,9 @@ export const Route = createFileRoute("/services")({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "duration"]).optional().default("newest"),
+    minPrice: z.string().regex(/^\\d{0,9}$/).optional().default(""),
+    maxPrice: z.string().regex(/^\\d{0,9}$/).optional().default(""),
+    maxDuration: z.string().regex(/^\\d{0,5}$/).optional().default(""),
   }),
   loaderDeps: ({ search }) => ({ q: search.q }),
   loader: ({ context, deps }) =>
@@ -56,14 +60,17 @@ function ServicesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const service = data.services.find((item) => item.id === selected);
-  const services = [...data.services]
-    .filter((item) => !filters.city || item.city === filters.city)
-    .sort((a, b) => {
-      if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
-      if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
-      if (filters.sort === "duration") return a.duration_minutes - b.duration_minutes;
-      return 0;
-    });
+  const services = filterServiceListings(data.services, {
+    city: filters.city,
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    maxDuration: filters.maxDuration,
+    sort: filters.sort,
+  });
+  const invalidPriceRange =
+    filters.minPrice !== "" &&
+    filters.maxPrice !== "" &&
+    Number(filters.minPrice) > Number(filters.maxPrice);
   async function book(event: React.FormEvent) {
     event.preventDefault();
     if (loading || !selected) return;
@@ -130,7 +137,7 @@ function ServicesPage() {
       />
       <div className="section-shell py-8">
         <form
-          className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+          className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-4 sm:items-end"
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -168,6 +175,57 @@ function ServicesPage() {
             </select>
           </div>
           <div>
+            <Label htmlFor="services-min-price">أقل سعر (MRU)</Label>
+            <Input
+              id="services-min-price"
+              type="number"
+              min="0"
+              max="999999999"
+              step="1"
+              inputMode="numeric"
+              value={filters.minPrice}
+              onChange={(event) =>
+                navigateRoute({ search: { ...filters, minPrice: event.target.value } })
+              }
+              className="mt-2"
+              placeholder="دون حد أدنى"
+            />
+          </div>
+          <div>
+            <Label htmlFor="services-max-price">أعلى سعر (MRU)</Label>
+            <Input
+              id="services-max-price"
+              type="number"
+              min="0"
+              max="999999999"
+              step="1"
+              inputMode="numeric"
+              value={filters.maxPrice}
+              onChange={(event) =>
+                navigateRoute({ search: { ...filters, maxPrice: event.target.value } })
+              }
+              className="mt-2"
+              placeholder="دون حد أعلى"
+            />
+          </div>
+          <div>
+            <Label htmlFor="services-max-duration">أقصى مدة (دقيقة)</Label>
+            <Input
+              id="services-max-duration"
+              type="number"
+              min="0"
+              max="99999"
+              step="1"
+              inputMode="numeric"
+              value={filters.maxDuration}
+              onChange={(event) =>
+                navigateRoute({ search: { ...filters, maxDuration: event.target.value } })
+              }
+              className="mt-2"
+              placeholder="أي مدة"
+            />
+          </div>
+          <div>
             <Label htmlFor="services-sort">ترتيب حسب</Label>
             <select
               id="services-sort"
@@ -185,20 +243,46 @@ function ServicesPage() {
               <option value="duration">الأقصر مدة</option>
             </select>
           </div>
-          <Button type="submit">
-            <Search className="size-4" /> بحث
-          </Button>
+          <div className="flex items-end gap-2">
+            <Button type="submit" className="flex-1">
+              <Search className="size-4" /> بحث
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                navigateRoute({
+                  search: {
+                    q: "",
+                    city: "",
+                    minPrice: "",
+                    maxPrice: "",
+                    maxDuration: "",
+                    sort: "newest",
+                  },
+                })
+              }
+            >
+              مسح
+            </Button>
+          </div>
         </form>
         <p className="mb-4 text-xs text-muted-foreground">
-          المدينة والفرز يطبقان على النتائج المعروضة من الكتالوج (حتى 30 خدمة).
+          السعر والمدة والمدينة والفرز تطبق على النتائج المحمّلة من الكتالوج (حتى 30 خدمة).
         </p>
-        {services.length === 0 ? (
+        {invalidPriceRange ? (
           <EmptyState
             icon={CalendarCheck2}
-            title={filters.q || filters.city ? "لا توجد خدمات مطابقة" : "لا توجد خدمات منشورة بعد"}
+            title="نطاق السعر غير صحيح"
+            description="اجعل الحد الأدنى أقل من الحد الأعلى أو مسح أحد الحدين."
+          />
+        ) : services.length === 0 ? (
+          <EmptyState
+            icon={CalendarCheck2}
+            title={filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration ? "لا توجد خدمات مطابقة" : "لا توجد خدمات منشورة بعد"}
             description={
-              filters.q || filters.city
-                ? "غيّر عبارة البحث أو المدينة لإظهار خدمات أخرى."
+              filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration
+                ? "غيّر عبارة البحث أو المدينة أو حدود السعر والمدة لإظهار خدمات أخرى."
                 : "أضف خدمتك الحقيقية وحدد سعرها ومدتها ومدينتك لتظهر هنا ويمكن حجزها."
             }
           />
