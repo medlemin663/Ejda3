@@ -1,5 +1,7 @@
 name: CI
 
+# Feature-branch pushes are verified independently of the stacked pull-request base.
+
 on:
   pull_request:
   push:
