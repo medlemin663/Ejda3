@@ -54,8 +54,12 @@ function ShippingPage() {
       toast.error("أدخل وزناً صحيحاً أكبر من صفر");
       return;
     }
-    if ([length, width, height].some((value) => value !== null) &&
-      [length, width, height].some((value) => value === null || !Number.isFinite(value) || value <= 0)) {
+    if (
+      [length, width, height].some((value) => value !== null) &&
+      [length, width, height].some(
+        (value) => value === null || !Number.isFinite(value) || value <= 0,
+      )
+    ) {
       toast.error("أدخل الأبعاد الثلاثة معاً أو اتركها جميعاً فارغة");
       return;
     }
@@ -87,8 +91,10 @@ function ShippingPage() {
         p_delivery_mode: text("delivery_mode"),
       });
       if (error) {
-        if (error.message.includes("Could not find the function") ||
-          error.message.includes("schema cache")) {
+        if (
+          error.message.includes("Could not find the function") ||
+          error.message.includes("schema cache")
+        ) {
           toast.error("خدمة طلب الشحن لم تُفعّل في قاعدة البيانات بعد؛ لم يُنشأ أي طلب.");
         } else {
           toast.error("تعذر إنشاء طلب الشحن. راجع البيانات وحاول مجدداً.");
@@ -99,7 +105,9 @@ function ShippingPage() {
       formElement.reset();
       navigate({ to: "/shipping", search: { tracking: "" } });
       if (typeof data === "string") {
-        const { data: rows } = await callShipmentRpc("get_shipment_tracking", { p_tracking_code: data });
+        const { data: rows } = await callShipmentRpc("get_shipment_tracking", {
+          p_tracking_code: data,
+        });
         const first = Array.isArray(rows) ? rows[0] : null;
         if (first) setTracking(first as unknown as TrackingResult);
       }
@@ -114,14 +122,18 @@ function ShippingPage() {
   async function lookupTracking(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const code = new FormData(event.currentTarget).get("tracking");
-    const value = String(code ?? "").trim().toUpperCase();
+    const value = String(code ?? "")
+      .trim()
+      .toUpperCase();
     if (!value) {
       toast.error("أدخل رقم التتبع");
       return;
     }
     setTrackingLoading(true);
     try {
-      const { data, error } = await callShipmentRpc("get_shipment_tracking", { p_tracking_code: value });
+      const { data, error } = await callShipmentRpc("get_shipment_tracking", {
+        p_tracking_code: value,
+      });
       if (error) throw error;
       const first = Array.isArray(data) ? data[0] : null;
       setTracking((first as unknown as TrackingResult | null) ?? null);
@@ -137,6 +149,7 @@ function ShippingPage() {
 
   const status = tracking?.status as ShipmentStatus | undefined;
 
+  // prettier-ignore
   return (
     <>
       <PageHeader

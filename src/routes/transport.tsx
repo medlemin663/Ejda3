@@ -174,9 +174,13 @@ function TransportPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
           <div>
             <h2 className="font-extrabold">تريد إرسال طرد؟</h2>
-            <p className="mt-1 text-sm text-muted-foreground">أنشئ طلب شحن مستقل عن حجز مقاعد الركاب وتابع حالته.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              أنشئ طلب شحن مستقل عن حجز مقاعد الركاب وتابع حالته.
+            </p>
           </div>
-          <Button asChild><Link to="/shipping">إنشاء طلب شحن</Link></Button>
+          <Button asChild>
+            <Link to="/shipping">إنشاء طلب شحن</Link>
+          </Button>
         </div>
         <form
           onSubmit={updateFilters}
