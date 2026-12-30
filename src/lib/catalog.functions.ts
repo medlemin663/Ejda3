@@ -38,7 +38,7 @@ const catalogInput = z.object({
   maxPrice: z.number().finite().min(0).optional(),
   from: z.string().trim().max(80).optional().default(""),
   to: z.string().trim().max(80).optional().default(""),
-  departureDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),
+  departureDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
