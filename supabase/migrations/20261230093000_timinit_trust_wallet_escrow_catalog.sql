@@ -570,22 +570,21 @@ grant execute on function public.get_my_wallet_balances() to authenticated;
 -- Multi-facet product discovery with optional distance ranking.
 -- Coordinates are only used when the user explicitly supplies them; missing coordinates yield NULL distance.
 create or replace function public.search_catalog_products(
-  $1 text default null,
-  $2 uuid default null,
-  $3 text default null,
-  $4 text default null,
-  $5 text default null,
-  $6 text default null,
-  $7 numeric default null,
-  $8 numeric default null,
-  $9 boolean default false,
-  $10 double precision default null,
-  $11 double precision default null,
-  $12 double precision default null,
-  $13 text default 'newest',
-  $14 integer default 30,
-  $15 integer default 0
-) returns table(
+  p_query text default null,
+  p_category_id uuid default null,
+  p_city text default null,
+  p_neighborhood text default null,
+  p_sale_type text default null,
+  p_condition text default null,
+  p_min_price numeric default null,
+  p_max_price numeric default null,
+  p_delivery_only boolean default false,
+  p_latitude double precision default null,
+  p_longitude double precision default null,
+  p_radius_km double precision default null,
+  p_sort text default 'newest',
+  p_limit integer default 30,
+  p_offset integer default 0) returns table(
   product_id uuid, product_name text, description text, price_mru numeric,
   condition text, sale_type text, attributes jsonb, image_url text,
   store_id uuid, store_name text, business_id uuid, business_name text,
