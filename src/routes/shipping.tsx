@@ -41,14 +41,14 @@ function ShippingPage() {
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [tracking, setTracking] = useState<TrackingResult | null>(null);
 
-  async function loadTracking(code: string) {
+  async function loadTracking(code: string): Promise<TrackingResult | null> {
     const { data: timelineData, error: timelineError } = await callShipmentRpc(
       "get_shipment_tracking_timeline",
       { p_tracking_code: code },
     );
     if (!timelineError && Array.isArray(timelineData) && timelineData[0]) {
       const row = timelineData[0] as Record<string, unknown>;
-      setTracking({
+      const result: TrackingResult = {
         tracking_code: String(row.tracking_code ?? code),
         status: String(row.status ?? ""),
         origin: String(row.origin ?? ""),
@@ -56,8 +56,9 @@ function ShippingPage() {
         created_at: String(row.created_at ?? ""),
         updated_at: String(row.updated_at ?? ""),
         events: normalizeShipmentTrackingEvents(row.events),
-      });
-      return;
+      };
+      setTracking(result);
+      return result;
     }
 
     // Compatibility fallback while the additive timeline migration is being deployed.
@@ -66,14 +67,14 @@ function ShippingPage() {
     });
     if (error) throw error;
     const first = Array.isArray(data) ? data[0] : null;
-    setTracking(
-      first
-        ? {
-            ...(first as Omit<TrackingResult, "events">),
-            events: [],
-          }
-        : null,
-    );
+    const result = first
+      ? {
+          ...(first as Omit<TrackingResult, "events">),
+          events: [],
+        }
+      : null;
+    setTracking(result);
+    return result;
   }
 
   async function createRequest(event: React.FormEvent<HTMLFormElement>) {
@@ -171,10 +172,8 @@ function ShippingPage() {
     }
     setTrackingLoading(true);
     try {
-      await loadTracking(value);
-      if (!tracking && !search.tracking) {
-        // The next render receives the fetched result; no personal shipment data is returned.
-      }
+      const result = await loadTracking(value);
+      if (!result) toast.error("لم نعثر على شحنة بهذا الرقم");
       navigate({ to: "/shipping", search: { tracking: value } });
     } catch (error) {
       console.error("[TIMINIT shipment tracking]", error);
