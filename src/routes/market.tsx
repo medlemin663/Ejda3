@@ -45,6 +45,7 @@ export const Route = createFileRoute("/market")({
     saleType: search.saleType,
     minPrice: search.minPrice,
     maxPrice: search.maxPrice,
+    sort: search.sort,
   }),
   loader: ({ context, deps }) =>
     context.queryClient.ensureQueryData(
@@ -55,6 +56,7 @@ export const Route = createFileRoute("/market")({
         saleType: deps.saleType || undefined,
         minPrice: deps.minPrice ? Number(deps.minPrice) : undefined,
         maxPrice: deps.maxPrice ? Number(deps.maxPrice) : undefined,
+        marketSort: deps.sort,
       }),
     ),
   head: () => ({
@@ -90,6 +92,7 @@ function MarketPage() {
       saleType: filters.saleType || undefined,
       minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
       maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+      marketSort: filters.sort,
     }),
   );
   const [cart, setCart] = useState<CartItem[]>([]);
