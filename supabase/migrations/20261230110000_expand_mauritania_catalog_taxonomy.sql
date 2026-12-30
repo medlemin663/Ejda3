@@ -22,14 +22,15 @@ with roots(slug,sector,name_ar,name_fr,name_en,modes,keywords,attrs,sort_order) 
   ('transport-cargo','transport','نقل البضائع والشحن','Transport de marchandises','Cargo and freight',array['service'],array['نقل بضائع','شحن','حمولة','توصيل','fret','cargo','freight'], '{"origin":{"type":"text"},"destination":{"type":"text"},"cargo_type":{"type":"text"},"max_weight_kg":{"type":"number","min":0},"vehicle_type":{"type":"text"},"insurance":{"type":"boolean"}}'::jsonb,180),
   ('moving-services','transport','نقل الأثاث والانتقال','Déménagement','Moving and relocation',array['service'],array['نقل أثاث','انتقال','ترحيل','déménagement','moving'], '{"origin_neighborhood":{"type":"text"},"destination_neighborhood":{"type":"text"},"helpers_included":{"type":"boolean"},"packing_available":{"type":"boolean"}}'::jsonb,190)
 )
-insert into public.categories(slug,sector,name_ar,name_fr,name_en,transaction_modes,keywords,attributes_schema,sort_order,is_active)
-select r.slug,r.sector,r.name_ar,r.name_fr,r.name_en,r.modes,r.keywords,r.attrs,r.sort_order,true
+insert into public.categories(slug,sector,name_ar,name_fr,name_en,parent_id,transaction_modes,keywords,attributes_schema,sort_order,is_active)
+select r.slug,r.sector,r.name_ar,r.name_fr,r.name_en,null,r.modes,r.keywords,r.attrs,r.sort_order,true
 from roots r
 on conflict (slug) do update set
   sector=excluded.sector,
   name_ar=excluded.name_ar,
   name_fr=excluded.name_fr,
   name_en=excluded.name_en,
+  parent_id=null,
   transaction_modes=excluded.transaction_modes,
   keywords=excluded.keywords,
   attributes_schema=excluded.attributes_schema,
