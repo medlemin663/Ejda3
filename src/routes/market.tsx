@@ -30,11 +30,33 @@ export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
+    category: z.string().uuid().optional().default(""),
+    condition: z.enum(["new", "used", "refurbished"]).optional().default(""),
+    saleType: z.enum(["sale", "rent", "exchange", "service"]).optional().default(""),
+    minPrice: z.string().regex(/^\\d{0,12}$/).optional().default(""),
+    maxPrice: z.string().regex(/^\\d{0,12}$/).optional().default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
   }),
-  loaderDeps: ({ search }) => ({ q: search.q }),
+  loaderDeps: ({ search }) => ({
+    q: search.q,
+    category: search.category,
+    city: search.city,
+    condition: search.condition,
+    saleType: search.saleType,
+    minPrice: search.minPrice,
+    maxPrice: search.maxPrice,
+  }),
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(catalogQuery(deps.q, "market")),
+    context.queryClient.ensureQueryData(
+      catalogQuery(deps.q, "market", {
+        categoryId: deps.category || undefined,
+        city: deps.city || undefined,
+        condition: deps.condition || undefined,
+        saleType: deps.saleType || undefined,
+        minPrice: deps.minPrice ? Number(deps.minPrice) : undefined,
+        maxPrice: deps.maxPrice ? Number(deps.maxPrice) : undefined,
+      }),
+    ),
   head: () => ({
     links: [{ rel: "canonical", href: "https://timinitt.ink/market" }],
     meta: [
@@ -60,7 +82,16 @@ type CartItem = { id: string; name: string; price: number; quantity: number; sto
 function MarketPage() {
   const filters = Route.useSearch();
   const navigateRoute = Route.useNavigate();
-  const { data } = useSuspenseQuery(catalogQuery(filters.q, "market"));
+  const { data } = useSuspenseQuery(
+    catalogQuery(filters.q, "market", {
+      categoryId: filters.category || undefined,
+      city: filters.city || undefined,
+      condition: filters.condition || undefined,
+      saleType: filters.saleType || undefined,
+      minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+      maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+    }),
+  );
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
@@ -100,9 +131,7 @@ function MarketPage() {
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const storeName =
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
-  const products = [...data.products]
-    .filter((item) => !filters.city || item.stores?.city === filters.city)
-    .sort((a, b) => {
+  const products = [...data.products].sort((a, b) => {
       if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
       if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
       if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
@@ -232,7 +261,12 @@ function MarketPage() {
               navigateRoute({
                 search: {
                   q: String(form.get("q") ?? "").trim(),
-                  city: filters.city,
+                  city: String(form.get("city") ?? ""),
+                  category: String(form.get("category") ?? ""),
+                  condition: String(form.get("condition") ?? ""),
+                  saleType: String(form.get("saleType") ?? ""),
+                  minPrice: String(form.get("minPrice") ?? ""),
+                  maxPrice: String(form.get("maxPrice") ?? ""),
                   sort: filters.sort,
                 },
               });
@@ -286,15 +320,51 @@ function MarketPage() {
                 <option value="name">الاسم</option>
               </select>
             </div>
+            <div>
+              <Label htmlFor="market-category">التصنيف</Label>
+              <select id="market-category" name="category" defaultValue={filters.category} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="">كل التصنيفات</option>
+                {data.categories.filter((category) => category.sector === "market").map((category) => (
+                  <option key={category.id} value={category.id}>{category.name_ar}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="market-condition">حالة المنتج</Label>
+              <select id="market-condition" name="condition" defaultValue={filters.condition} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="">كل الحالات</option>
+                <option value="new">جديد</option>
+                <option value="used">مستعمل</option>
+                <option value="refurbished">مجدد</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="market-sale-type">نوع المعاملة</Label>
+              <select id="market-sale-type" name="saleType" defaultValue={filters.saleType} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="">الكل</option>
+                <option value="sale">بيع</option>
+                <option value="rent">تأجير</option>
+                <option value="exchange">مبادلة</option>
+                <option value="service">خدمة</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="market-min-price">السعر من (MRU)</Label>
+              <Input id="market-min-price" name="minPrice" type="number" min="0" step="1" defaultValue={filters.minPrice} className="mt-2" />
+            </div>
+            <div>
+              <Label htmlFor="market-max-price">السعر إلى (MRU)</Label>
+              <Input id="market-max-price" name="maxPrice" type="number" min="0" step="1" defaultValue={filters.maxPrice} className="mt-2" />
+            </div>
             <div className="flex gap-2">
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(filters.q || filters.city || filters.sort !== "newest") && (
+              {(filters.q || filters.city || filters.category || filters.condition || filters.saleType || filters.minPrice || filters.maxPrice || filters.sort !== "newest") && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigateRoute({ search: { q: "", city: "", sort: "newest" } })}
+                  onClick={() => navigateRoute({ search: { q: "", city: "", category: "", condition: "", saleType: "", minPrice: "", maxPrice: "", sort: "newest" } })}
                 >
                   <X className="size-4" /> مسح
                 </Button>
@@ -303,7 +373,7 @@ function MarketPage() {
           </form>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
+            تطبق فلاتر التصنيف والمدينة والحالة ونوع المعاملة ونطاق السعر على الخادم قبل عرض النتائج.
           </p>
           {products.length === 0 ? (
             <EmptyState
