@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildOperationsCsv } from "./operations-export";
 
 describe("buildOperationsCsv", () => {
-  it("exports the provided rows with an stable CSV columns", () => {
+  it("exports the provided rows with stable CSV columns", () => {
     const csv = buildOperationsCsv([
       {
         reference: "TIM-2026-001",
@@ -31,7 +31,7 @@ describe("buildOperationsCsv", () => {
       },
     ]);
     expect(csv).toContain('"REF,""1"""');
-    expect(csv).toContain('"متجر، فرع"');
+    expect(csv).toContain('"متجر،\\nفرع"');
   });
 
   it("neutralizes spreadsheet formulas in untrusted text fields", () => {
