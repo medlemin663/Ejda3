@@ -864,7 +864,6 @@ do $wallet_escrow_review_checks$
 declare
   buyer_available numeric;
   buyer_held numeric;
-  seller_available numeric;
   review_count integer;
   catalog_count integer;
 begin
@@ -897,7 +896,7 @@ begin
   end if;
   if (select count(*) from public.wallet_journal_entries e
       join public.wallet_journal_transactions t on t.id=e.transaction_id
-      where t.kind in ('top_up','escrow_fund','escrow_release')
+      where t.kind in ('top_up','escrow_fund','escrow_release','escrow_refund')
       group by t.id having sum(e.debit_mru) <> sum(e.credit_mru)) <> 0 then
     raise exception 'FAIL: a wallet transaction is not balanced';
   end if;
