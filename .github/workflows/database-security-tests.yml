@@ -11,6 +11,7 @@ on:
       - main
       - fix/live-db-security-regressions
       - "fix/**"
+      - "feat/**"
       - "audit/**"
     paths:
       - "supabase/migrations/**"
