@@ -660,7 +660,9 @@ function StudioPage() {
                   <div>
                     <Label>نوع المعاملة</Label>
                     <Select name="sale_type" defaultValue="sale">
-                      <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="mt-2">
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="sale">بيع</SelectItem>
                         <SelectItem value="rent">تأجير</SelectItem>
