@@ -22,6 +22,7 @@ import {
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
 import { getInventoryHealth } from "@/lib/inventory-health";
+import { filterMerchantOperations } from "@/lib/merchant-operations";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -82,6 +83,8 @@ function StudioPage() {
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
   const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
+  const [operationStatusFilter, setOperationStatusFilter] = useState("all");
+  const [operationSearch, setOperationSearch] = useState("");
   const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
@@ -98,7 +101,7 @@ function StudioPage() {
     queryFn: async () => {
       const { data: rows, error } = await supabase
         .from("operations")
-        .select("id,reference,operation_type,status,amount_mru,created_at,businesses(name)")
+        .select("id,business_id,reference,operation_type,status,amount_mru,created_at,businesses(name)")
         .in("business_id", businessIds)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -106,6 +109,22 @@ function StudioPage() {
       return rows;
     },
   });
+  const selectedBusinessOperations = filterMerchantOperations(ownerOperations, {
+    businessId: business?.id ?? null,
+    status: "all",
+    search: "",
+  });
+  const visibleOwnerOperations = filterMerchantOperations(ownerOperations, {
+    businessId: business?.id ?? null,
+    status: operationStatusFilter,
+    search: operationSearch,
+  });
+  const operationCounts = {
+    pending: selectedBusinessOperations.filter((item) => item.status === "pending").length,
+    inProgress: selectedBusinessOperations.filter((item) => item.status === "in_progress").length,
+    completed: selectedBusinessOperations.filter((item) => item.status === "completed").length,
+    total: selectedBusinessOperations.length,
+  };
   const storeIds = business?.stores.map((store) => store.id) ?? [];
   const { data: inventory = [], refetch: refetchInventory } = useQuery({
     queryKey: ["studio-inventory", business?.id],
@@ -1240,18 +1259,71 @@ function StudioPage() {
           </div>
         )}
         {business && tab === "operations" && (
-          <div>
-            {ownerOperations.length === 0 ? (
+          <div className="space-y-5">
+            {selectedBusinessOperations.length === 0 ? (
               <EmptyState
                 icon={ClipboardList}
-                title="لا توجد عمليات على أنشطتك"
-                description="ستظهر هنا طلبات وحجوزات العملاء لتتمكن من تأكيدها وتنفيذها وإكمالها."
+                title="لا توجد عمليات على هذا النشاط"
+                description="ستظهر هنا طلبات وحجوزات العملاء لهذا النشاط عند وصولها."
                 action={false}
               />
             ) : (
-              <div className="space-y-4">
-                {ownerOperations.map((operation) => (
-                  <article key={operation.id} className="surface-card rounded-2xl p-5">
+              <>
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {[
+                    { label: "كل العمليات", value: operationCounts.total },
+                    { label: "بانتظار التأكيد", value: operationCounts.pending },
+                    { label: "قيد التنفيذ", value: operationCounts.inProgress },
+                    { label: "مكتملة", value: operationCounts.completed },
+                  ].map((item) => (
+                    <div key={item.label} className="surface-card rounded-xl p-4">
+                      <p className="text-xs text-muted-foreground">{item.label}</p>
+                      <strong className="mt-1 block text-2xl font-extrabold">{item.value}</strong>
+                    </div>
+                  ))}
+                </div>
+                <div className="surface-card grid gap-3 rounded-xl p-4 md:grid-cols-[minmax(0,1fr)_220px]">
+                  <div>
+                    <Label htmlFor="merchant-operation-search">البحث في الطلبات</Label>
+                    <Input
+                      id="merchant-operation-search"
+                      value={operationSearch}
+                      onChange={(event) => setOperationSearch(event.target.value)}
+                      placeholder="رقم المرجع أو نوع العملية"
+                      className="mt-2"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="merchant-operation-status">تصفية الحالة</Label>
+                    <select
+                      id="merchant-operation-status"
+                      value={operationStatusFilter}
+                      onChange={(event) => setOperationStatusFilter(event.target.value)}
+                      className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+                    >
+                      <option value="all">جميع الحالات</option>
+                      <option value="pending">بانتظار التأكيد</option>
+                      <option value="confirmed">مؤكدة</option>
+                      <option value="paid">مدفوعة</option>
+                      <option value="in_progress">قيد التنفيذ</option>
+                      <option value="completed">مكتملة</option>
+                      <option value="cancelled">ملغاة</option>
+                      <option value="refunded">مستردة</option>
+                      <option value="disputed">متنازع عليها</option>
+                    </select>
+                  </div>
+                </div>
+                {visibleOwnerOperations.length === 0 ? (
+                  <EmptyState
+                    icon={ClipboardList}
+                    title="لا توجد نتائج مطابقة"
+                    description="جرّب تغيير عبارة البحث أو حالة الطلب."
+                    action={false}
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {visibleOwnerOperations.map((operation) => (
+                      <article key={operation.id} className="surface-card rounded-2xl p-5">
                     <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1311,9 +1383,11 @@ function StudioPage() {
                         </Button>
                       )}
                     </div>
-                  </article>
-                ))}
-              </div>
+                    </article>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
