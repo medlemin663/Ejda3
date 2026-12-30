@@ -13,7 +13,7 @@ export function getReminderBucket(
 ): ReminderBucket {
   if (reminder.status === "completed") return "completed";
   if (reminder.status === "cancelled") return "cancelled";
-  return new Date(reminder.remind_at).getTime() < now.getTime() ? "overdue" : "upcoming";
+  return new Date(reminder.remind_at).getTime() <= now.getTime() ? "overdue" : "upcoming";
 }
 
 export function filterReminderList<T extends ReminderListRow>(
