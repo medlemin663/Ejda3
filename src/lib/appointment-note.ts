@@ -12,13 +12,15 @@ export function appendAppointmentNote(
   prompt: string,
   maxLength = APPOINTMENT_NOTE_MAX_LENGTH,
 ): string {
-  if (!Number.isInteger(maxLength) || maxLength < 0) return current.slice(0, APPOINTMENT_NOTE_MAX_LENGTH);
+  if (!Number.isInteger(maxLength) || maxLength < 0) {
+    return current.slice(0, APPOINTMENT_NOTE_MAX_LENGTH);
+  }
   const existing = current.slice(0, maxLength).trim();
   const addition = prompt.trim();
   if (!addition || existing.includes(addition)) return existing;
-  const separator = existing ? "\\n" : "";
+  const separator = existing ? "\n" : "";
   const available = Math.max(0, maxLength - existing.length - separator.length);
   if (available === 0) return existing;
   const clipped = addition.slice(0, available);
-  return clipped ? `${existing}${separator}${clipped}` : existing;
+  return clipped ? \`${existing}${separator}${clipped}\` : existing;
 }
