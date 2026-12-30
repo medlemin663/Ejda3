@@ -1,0 +1,138 @@
+export const shipmentPackageTypes = ["envelope", "parcel", "goods"] as const;
+
+export type ShipmentPackageType = (typeof shipmentPackageTypes)[number];
+
+export type ShipmentDimensionsCm = {
+  length: number;
+  width: number;
+  height: number;
+};
+
+export type ShipmentRateCard = {
+  origin: string;
+  destination: string;
+  packageType: ShipmentPackageType;
+  baseFeeMru: number;
+  perKgMru: number;
+  minimumFeeMru: number;
+  maximumWeightKg: number;
+  volumetricDivisorCm3PerKg: number | null;
+  isActive: boolean;
+  validUntil: string | null;
+};
+
+export type ShipmentEstimateInput = {
+  origin: string;
+  destination: string;
+  packageType: ShipmentPackageType;
+  actualWeightKg: number;
+  dimensionsCm?: ShipmentDimensionsCm | null;
+};
+
+export type ShipmentEstimate = {
+  chargeableWeightKg: number;
+  estimatedFeeMru: number;
+  rateCard: ShipmentRateCard;
+};
+
+export type ShipmentInputIssue =
+  | "origin_required"
+  | "destination_required"
+  | "same_city"
+  | "invalid_package_type"
+  | "invalid_weight"
+  | "invalid_dimensions";
+
+export function validateShipmentInput(
+  input: ShipmentEstimateInput,
+): ShipmentInputIssue[] {
+  const issues: ShipmentInputIssue[] = [];
+  const origin = input.origin.trim();
+  const destination = input.destination.trim();
+
+  if (!origin) issues.push("origin_required");
+  if (!destination) issues.push("destination_required");
+  if (
+    origin &&
+    destination &&
+    origin.localeCompare(destination, undefined, { sensitivity: "base" }) === 0
+  ) {
+    issues.push("same_city");
+  }
+  if (!shipmentPackageTypes.includes(input.packageType)) {
+    issues.push("invalid_package_type");
+  }
+  if (
+    !Number.isFinite(input.actualWeightKg) ||
+    input.actualWeightKg <= 0 ||
+    input.actualWeightKg > 10000
+  ) {
+    issues.push("invalid_weight");
+  }
+
+  if (input.dimensionsCm) {
+    const values = [
+      input.dimensionsCm.length,
+      input.dimensionsCm.width,
+      input.dimensionsCm.height,
+    ];
+    if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 2000)) {
+      issues.push("invalid_dimensions");
+    }
+  }
+
+  return issues;
+}
+
+export function estimateShipmentFee(
+  input: ShipmentEstimateInput,
+  rateCards: readonly ShipmentRateCard[],
+  now: Date = new Date(),
+): ShipmentEstimate | null {
+  if (validateShipmentInput(input).length > 0) return null;
+
+  const origin = input.origin.trim().toLocaleLowerCase();
+  const destination = input.destination.trim().toLocaleLowerCase();
+
+  const rateCard = rateCards.find((card) => {
+    if (!card.isActive) return false;
+    if (
+      card.origin.trim().toLocaleLowerCase() !== origin ||
+      card.destination.trim().toLocaleLowerCase() !== destination ||
+      card.packageType !== input.packageType
+    ) {
+      return false;
+    }
+    if (card.validUntil && new Date(card.validUntil).getTime() < now.getTime()) {
+      return false;
+    }
+    return (
+      Number.isFinite(card.baseFeeMru) &&
+      card.baseFeeMru >= 0 &&
+      Number.isFinite(card.perKgMru) &&
+      card.perKgMru >= 0 &&
+      Number.isFinite(card.minimumFeeMru) &&
+      card.minimumFeeMru >= 0 &&
+      Number.isFinite(card.maximumWeightKg) &&
+      card.maximumWeightKg > 0 &&
+      (card.volumetricDivisorCm3PerKg === null ||
+        (Number.isFinite(card.volumetricDivisorCm3PerKg) &&
+          card.volumetricDivisorCm3PerKg > 0))
+    );
+  });
+
+  if (!rateCard || input.actualWeightKg > rateCard.maximumWeightKg) return null;
+
+  const volumeCm3 = input.dimensionsCm
+    ? input.dimensionsCm.length * input.dimensionsCm.width * input.dimensionsCm.height
+    : 0;
+  const volumetricWeightKg =
+    rateCard.volumetricDivisorCm3PerKg && volumeCm3 > 0
+      ? volumeCm3 / rateCard.volumetricDivisorCm3PerKg
+      : 0;
+  const chargeableWeightKg = Math.max(input.actualWeightKg, volumetricWeightKg);
+  const rawFee = rateCard.baseFeeMru + rateCard.perKgMru * chargeableWeightKg;
+  const estimatedFeeMru = Math.round(Math.max(rateCard.minimumFeeMru, rawFee) * 100) / 100;
+
+  return { chargeableWeightKg, estimatedFeeMru, rateCard };
+}
