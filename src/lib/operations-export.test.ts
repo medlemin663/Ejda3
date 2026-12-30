@@ -24,14 +24,14 @@ describe("buildOperationsCsv", () => {
       {
         reference: 'REF,"1"',
         operationType: "خدمة",
-        businessName: "متجر،\\nفرع",
+        businessName: "متجر،\nفرع",
         status: "قيد التنفيذ",
         createdAt: "2026-12-30",
         amountMru: 10,
       },
     ]);
     expect(csv).toContain('"REF,""1"""');
-    expect(csv).toContain('"متجر،\\nفرع"');
+    expect(csv).toContain('"متجر،\nفرع"');
   });
 
   it("neutralizes spreadsheet formulas in untrusted text fields", () => {
