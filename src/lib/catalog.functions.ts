@@ -45,10 +45,11 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
   const [categories, cities, products, services, rentals, trips] = await Promise.all([
     db
       .from("categories")
-      .select("id,slug,sector,name_ar,name_fr,name_en")
+      .select("id,parent_id,slug,sector,name_ar,name_fr,name_en,transaction_modes,attributes_schema,sort_order,keywords")
       .eq("is_active", true)
+      .order("sort_order")
       .order("name_ar")
-      .limit(50),
+      .limit(200),
     db
       .from("cities")
       .select("id,slug,name_ar,name_fr,wilaya_ar")
