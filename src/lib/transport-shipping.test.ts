@@ -30,15 +30,11 @@ const rateCard: ShipmentRateCard = {
 describe("shipment request validation", () => {
   it("requires distinct origin and destination", () => {
     expect(validateShipmentInput({ ...input, origin: "" })).toContain("origin_required");
-    expect(validateShipmentInput({ ...input, destination: "نواكشوط" })).toContain(
-      "same_city",
-    );
+    expect(validateShipmentInput({ ...input, destination: "نواكشوط" })).toContain("same_city");
   });
 
   it("rejects invalid weight and dimensions", () => {
-    expect(validateShipmentInput({ ...input, actualWeightKg: 0 })).toContain(
-      "invalid_weight",
-    );
+    expect(validateShipmentInput({ ...input, actualWeightKg: 0 })).toContain("invalid_weight");
     expect(
       validateShipmentInput({
         ...input,
@@ -62,9 +58,7 @@ describe("shipment tariff estimate", () => {
 
   it("does not invent a price when no matching active tariff exists", () => {
     expect(estimateShipmentFee(input, [])).toBeNull();
-    expect(
-      estimateShipmentFee(input, [{ ...rateCard, isActive: false }]),
-    ).toBeNull();
+    expect(estimateShipmentFee(input, [{ ...rateCard, isActive: false }])).toBeNull();
   });
 
   it("does not use expired or malformed tariffs or exceed the tariff weight limit", () => {
@@ -76,15 +70,12 @@ describe("shipment tariff estimate", () => {
       ),
     ).toBeNull();
     expect(estimateShipmentFee(input, [{ ...rateCard, validUntil: "not-a-date" }])).toBeNull();
-    expect(
-      estimateShipmentFee({ ...input, actualWeightKg: 25 }, [rateCard]),
-    ).toBeNull();
+    expect(estimateShipmentFee({ ...input, actualWeightKg: 25 }, [rateCard])).toBeNull();
   });
 
   it("applies the minimum fee and rounds to two decimal places", () => {
     const estimate = estimateShipmentFee(
-      { ...input, actualWeightKg: 0.1, dimensionsCm: null },
-      [{ ...rateCard, baseFeeMru: 1, perKgMru: 1 }],
+      { ...input, actualWeightKg: 0.1, dimensionsCm: null }, [{ ...rateCard, baseFeeMru: 1, perKgMru: 1 }],
     );
     expect(estimate?.estimatedFeeMru).toBe(120);
   });
