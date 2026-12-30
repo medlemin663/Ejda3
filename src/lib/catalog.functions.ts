@@ -110,7 +110,9 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
                   ? "rating"
                   : input.marketSort === "popular"
                     ? "popular"
-                    : "newest";
+                    : input.marketSort === "name"
+                      ? "name"
+                      : "newest";
           const { data: rows, error } = await rpcDb.rpc("search_catalog_products", {
             p_query: search || null,
             p_category_id: input.categoryId || null,
