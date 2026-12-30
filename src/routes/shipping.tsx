@@ -39,7 +39,8 @@ function ShippingPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const [submitting, setSubmitting] = useState(false);
   const [trackingLoading, setTrackingLoading] = useState(false);
-  const [tracking, setTracking] = useState<TrackingResult | null>(null);\n  const [timeline, setTimeline] = useState<ShipmentTimelineEvent[]>([]);
+  const [tracking, setTracking] = useState<TrackingResult | null>(null);
+  const [timeline, setTimeline] = useState<ShipmentTimelineEvent[]>([]);
 
   async function createRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
