@@ -144,6 +144,7 @@ declare
   v_ref text;
   v_existing_operation uuid;
   v_existing_kind text;
+  v_existing_external_reference text;
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
   if p_amount_mru <= 0 or p_amount_mru > 1000000000 or length(trim(coalesce(p_external_reference,''))) < 4 or length(trim(coalesce(p_idempotency_key,''))) < 8 then
@@ -151,10 +152,14 @@ begin
   end if;
   v_ref := 'ESC-FUND-' || p_idempotency_key;
   perform pg_advisory_xact_lock(hashtextextended(v_ref, 0));
-  select id,operation_id,kind into v_tx,v_existing_operation,v_existing_kind
+  select id,operation_id,kind,external_reference
+  into v_tx,v_existing_operation,v_existing_kind,v_existing_external_reference
   from public.wallet_journal_transactions where reference=v_ref;
   if v_tx is not null then
-    if v_existing_operation is distinct from p_operation_id or v_existing_kind <> 'escrow_fund' then
+    if v_existing_operation is distinct from p_operation_id
+      or v_existing_kind <> 'escrow_fund'
+      or v_existing_external_reference is distinct from left(p_external_reference,160)
+      or (select coalesce(sum(debit_mru),0) from public.wallet_journal_entries where transaction_id=v_tx) <> p_amount_mru then
       raise exception 'Idempotency key was already used for a different funding request';
     end if;
     return v_tx;
