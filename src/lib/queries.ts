@@ -6,16 +6,16 @@ import { getNotificationCenter } from "@/lib/notifications.functions";
 import { getSupportTickets } from "@/lib/support.functions";
 
 export type CatalogFilters = {
-  categoryId?: string;
-  city?: string;
-  condition?: "new" | "used" | "refurbished";
-  saleType?: "sale" | "rent" | "exchange" | "service";
-  minPrice?: number;
-  maxPrice?: number;
-  from?: string;
-  to?: string;
-  departureDate?: string;
-  marketSort?: "newest" | "price-asc" | "price-desc" | "name";
+  categoryId?: string | undefined;
+  city?: string | undefined;
+  condition?: "new" | "used" | "refurbished" | "" | undefined;
+  saleType?: "sale" | "rent" | "exchange" | "service" | "" | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  departureDate?: string | undefined;
+  marketSort?: "newest" | "price-asc" | "price-desc" | "name" | undefined;
 };
 
 export const catalogQuery = (
