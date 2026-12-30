@@ -100,7 +100,6 @@ function MarketPage() {
     staleTime: 30_000,
   });
   const favoriteSet = new Set(favoriteIds);
-  const comparedProducts = products.filter((product) => comparedIds.includes(product.id));
   function toggleCompare(productId: string) {
     setComparedIds((current) => {
       const next = toggleComparedProduct(current, productId);
@@ -121,6 +120,7 @@ function MarketPage() {
       if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
       return 0;
     });
+  const comparedProducts = products.filter((product) => comparedIds.includes(product.id));
 
   function add(product: {
     id: string;
