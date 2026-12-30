@@ -6,7 +6,7 @@ const rows: MerchantOperationInboxRow[] = [
     id: "1",
     business_id: "business-a",
     reference: "TIM-100",
-    operation_type: "product_order",
+    operation_type: "order",
     status: "pending",
     amount_mru: 1200,
     created_at: "2026-12-30T10:00:00.000Z",
@@ -16,7 +16,7 @@ const rows: MerchantOperationInboxRow[] = [
     id: "2",
     business_id: "business-a",
     reference: "TIM-101",
-    operation_type: "service_booking",
+    operation_type: "appointment",
     status: "in_progress",
     amount_mru: 500,
     created_at: "2026-12-30T11:00:00.000Z",
@@ -26,7 +26,7 @@ const rows: MerchantOperationInboxRow[] = [
     id: "3",
     business_id: "business-b",
     reference: "TIM-200",
-    operation_type: "product_order",
+    operation_type: "order",
     status: "completed",
     amount_mru: 800,
     created_at: "2026-12-30T12:00:00.000Z",
@@ -60,7 +60,7 @@ describe("filterMerchantOperations", () => {
     expect(filterMerchantOperations(rows, {
       businessId: null,
       status: "all",
-      search: "SERVICE",
+      search: "موعد خدمة",
     }).map((row) => row.id)).toEqual(["2"]);
   });
 
