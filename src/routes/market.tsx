@@ -84,12 +84,10 @@ function MarketPage() {
   const [recent, setRecent] = useState<string[]>([]);
   useEffect(() => {
     setSaver(readPref("saver") === "1");
-    const saved = readPref("searches").split("
-").filter(Boolean);
+    const saved = readPref("searches").split("\n").filter(Boolean);
     const next = filters.q ? [filters.q, ...saved.filter((term) => term !== filters.q)] : saved;
     setRecent(next.slice(0, 5));
-    writePref("searches", next.slice(0, 5).join("
-"));
+    writePref("searches", next.slice(0, 5).join("\n"));
   }, [filters.q]);
   const orderNotes = [
     note.trim(),
@@ -165,8 +163,7 @@ function MarketPage() {
     ...cart.map((item) => `- ${item.name} × ${item.quantity}`),
     `الإجمالي: ${formatMRU(total)}`,
     orderNotes,
-  ].join("
-");
+  ].join("\n");
   const orderUrl = buildWhatsAppUrl(
     data.products.find((item) => item.store_id === storeId)?.stores?.phone,
     orderText,
