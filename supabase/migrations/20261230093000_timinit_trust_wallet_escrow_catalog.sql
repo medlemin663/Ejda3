@@ -638,7 +638,8 @@ create or replace function public.search_catalog_products(
     case when $13='nearest' then distance_km end asc nulls last,
     case when $13='rating' then average_rating end desc nulls last,
     case when $13='popular' then review_count end desc nulls last,
-    case when $13 not in ('price_asc','price_desc','nearest','rating','popular') then product_id end desc
+    case when $13='name' then lower(product_name) end asc nulls last,
+    case when $13 not in ('price_asc','price_desc','nearest','rating','popular','name') then product_id end desc
   limit greatest(1,least($14,100)) offset greatest(0,$15);
 $$;
 revoke all on function public.search_catalog_products(text,uuid,text,text,text,text,numeric,numeric,boolean,double precision,double precision,double precision,text,integer,integer) from public;
