@@ -25,6 +25,14 @@ import { Textarea } from "@/components/ui/textarea";
 
 type SupportCategory = "support" | "complaint" | "report" | "dispute";
 
+const supportStatusLabels: Record<string, string> = {
+  open: "جديد",
+  in_review: "قيد المراجعة",
+  waiting_user: "بانتظارك",
+  resolved: "تم الحل",
+  closed: "مغلق",
+};
+
 export const Route = createFileRoute("/support")({
   head: () => ({
     links: [{ rel: "canonical", href: "https://timinitt.ink/support" }],
@@ -234,7 +242,8 @@ function SupportPage() {
             <div>
               <h2 className="text-2xl font-extrabold">طلباتي السابقة</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                {ticketCounts.total} طلب من آخر 50 · {ticketCounts.active} نشط · {ticketCounts.resolved} محلول أو مغلق
+                {ticketCounts.total} طلب من آخر 50 · {ticketCounts.active} نشط ·
+                {ticketCounts.resolved} محلول أو مغلق
               </p>
             </div>
             <Button
@@ -287,12 +296,13 @@ function SupportPage() {
                   ? "لم ترسل أي طلب دعم بعد."
                   : "لا توجد طلبات تطابق البحث والتصفية الحالية."}
               </div>
-            ) : visibleTickets.map((ticket) => (
-              <article key={ticket.id} className="surface-card rounded-2xl p-5">
+            ) : (
+              visibleTickets.map((ticket) => (
+                <article key={ticket.id} className="surface-card rounded-2xl p-5">
                 <div className="flex flex-wrap justify-between gap-2">
                   <h3 className="font-bold">{ticket.subject}</h3>
                   <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                    {({ open: "جديد", in_review: "قيد المراجعة", waiting_user: "بانتظارك", resolved: "تم الحل", closed: "مغلق" } as Record<string, string>)[ticket.status] ?? ticket.status}
+                    {supportStatusLabels[ticket.status] ?? ticket.status}
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-muted-foreground">{ticket.message}</p>
@@ -305,8 +315,9 @@ function SupportPage() {
                     <p className="mt-1 leading-7">{ticket.admin_response}</p>
                   </div>
                 )}
-              </article>
-            ))}
+                </article>
+              ))
+            )}
           </div>
         </section>
       )}
