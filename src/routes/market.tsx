@@ -491,8 +491,8 @@ function MarketPage() {
           </form>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            تطبق فلاتر التصنيف والمدينة والحي والتوصيل والحالة ونوع المعاملة ونطاق السعر
-            والفرز بالتقييم على الخادم.
+            تطبق فلاتر التصنيف والمدينة والحي والتوصيل والحالة ونوع المعاملة ونطاق السعر والفرز
+            بالتقييم على الخادم.
           </p>
           {products.length === 0 ? (
             <EmptyState
@@ -560,7 +560,9 @@ function MarketPage() {
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                       {Number(product.review_count) > 0 && (
                         <span className="rounded-full bg-secondary px-2 py-1 font-semibold">
-                          ★ {formatNumber(product.average_rating)} ({formatNumber(product.review_count)})
+                          ★ {formatNumber(product.average_rating)} (
+                            {formatNumber(product.review_count)}
+                          )
                         </span>
                       )}
                       {product.offers_delivery && (
