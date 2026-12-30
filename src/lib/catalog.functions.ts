@@ -50,6 +50,31 @@ const catalogInput = z.object({
     .default("newest"),
 });
 
+type CatalogSearchRow = {
+  product_id: string;
+  product_name: string;
+  description: string | null;
+  price_mru: number;
+  condition: string | null;
+  sale_type: string | null;
+  attributes: Record<string, unknown> | null;
+  image_url: string | null;
+  store_id: string;
+  store_name: string;
+  business_id: string;
+  business_name: string;
+  city: string | null;
+  neighborhood: string | null;
+  market_name: string | null;
+  offers_delivery: boolean;
+  delivery_fee_mru: number;
+  distance_km: number | null;
+  average_rating: number;
+  review_count: number;
+  category_id: string | null;
+  category_name: string | null;
+};
+
 async function catalogData(input: z.infer<typeof catalogInput>) {
   const db = publicClient();
   const search = input.search;
@@ -75,12 +100,16 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
     include("market")
       ? (async () => {
           const rpcDb = db as unknown as SupabaseClient;
-          const sort = {
-            "price-asc": "price_asc",
-            "price-desc": "price_desc",
-            rating: "rating",
-            popular: "popular",
-          }[input.marketSort] ?? "newest";
+          const sort =
+            input.marketSort === "price-asc"
+              ? "price_asc"
+              : input.marketSort === "price-desc"
+                ? "price_desc"
+                : input.marketSort === "rating"
+                  ? "rating"
+                  : input.marketSort === "popular"
+                    ? "popular"
+                    : "newest";
           const { data: rows, error } = await rpcDb.rpc("search_catalog_products", {
             p_query: search || null,
             p_category_id: input.categoryId || null,
@@ -99,7 +128,8 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             p_offset: 0,
           });
           if (error) return { data: null, error };
-          const ids = (rows ?? []).map((row) => row.product_id);
+          const searchRows = (rows ?? []) as CatalogSearchRow[];
+          const ids = searchRows.map((row) => row.product_id);
           if (ids.length === 0) return { data: [], error: null };
           const details = await db
             .from("products")
@@ -108,7 +138,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
           if (details.error) return { data: null, error: details.error };
           const detailById = new Map((details.data ?? []).map((item) => [item.id, item]));
           return {
-            data: (rows ?? []).map((row) => {
+            data: searchRows.map((row) => {
               const detail = detailById.get(row.product_id);
               return {
                 id: row.product_id,
