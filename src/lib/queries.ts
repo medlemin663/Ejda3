@@ -18,6 +18,7 @@ export type CatalogFilters = {
   to?: string | undefined;
   departureDate?: string | undefined;
   marketSort?: "newest" | "price-asc" | "price-desc" | "name" | "rating" | "popular" | undefined;
+  page?: number | undefined;
 };
 
 export const catalogQuery = (
