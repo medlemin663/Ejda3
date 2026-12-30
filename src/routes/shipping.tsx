@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { shipmentStatusLabels, type ShipmentStatus } from "@/lib/transport-shipping";
-import {\n  callShipmentRpc,\n  getShipmentTimeline,\n  getShipmentTrackingCode,\n  type ShipmentTimelineEvent,\n} from "@/lib/shipment-rpc";
+import {
+  callShipmentRpc,
+  getShipmentTimeline,
+  getShipmentTrackingCode,
+  type ShipmentTimelineEvent,
+} from "@/lib/shipment-rpc";
 
 const searchSchema = z.object({
   tracking: z.string().trim().max(40).optional().default(""),
