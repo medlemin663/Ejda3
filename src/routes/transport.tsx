@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import {
@@ -171,6 +171,13 @@ function TransportPage() {
         icon={BusFront}
       />
       <div className="section-shell py-8">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+          <div>
+            <h2 className="font-extrabold">تريد إرسال طرد؟</h2>
+            <p className="mt-1 text-sm text-muted-foreground">أنشئ طلب شحن مستقل عن حجز مقاعد الركاب وتابع حالته.</p>
+          </div>
+          <Button asChild><Link to="/shipping">إنشاء طلب شحن</Link></Button>
+        </div>
         <form
           onSubmit={updateFilters}
           className="surface-card mb-7 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_180px_auto_auto] lg:items-end"
