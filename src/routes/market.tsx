@@ -360,7 +360,11 @@ function MarketPage() {
                 value={filters.sort}
                 onChange={(event) =>
                   navigateRoute({
-                    search: { ...filters, sort: event.target.value as typeof filters.sort, page: 1 },
+                    search: {
+                      ...filters,
+                      sort: event.target.value as typeof filters.sort,
+                      page: 1,
+                    },
                   })
                 }
                 className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
@@ -607,12 +611,17 @@ function MarketPage() {
             </div>
           )}
           {products.length > 0 && (
-            <nav aria-label="صفحات نتائج السوق" className="mt-6 flex items-center justify-center gap-3">
+            <nav
+              aria-label="صفحات نتائج السوق"
+              className="mt-6 flex items-center justify-center gap-3"
+            >
               <Button
                 type="button"
                 variant="outline"
                 disabled={filters.page <= 1}
-                onClick={() => navigateRoute({ search: { ...filters, page: Math.max(1, filters.page - 1) } })}
+                onClick={() =>
+                  navigateRoute({ search: { ...filters, page: Math.max(1, filters.page - 1) } })
+                }
               >
                 السابق
               </Button>
