@@ -67,7 +67,7 @@ describe("shipment tariff estimate", () => {
     ).toBeNull();
   });
 
-  it("does not use expired tariffs or exceed the tariff weight limit", () => {
+  it("does not use expired or malformed tariffs or exceed the tariff weight limit", () => {
     expect(
       estimateShipmentFee(
         input,
@@ -75,6 +75,7 @@ describe("shipment tariff estimate", () => {
         new Date("2026-12-30T12:00:00Z"),
       ),
     ).toBeNull();
+    expect(estimateShipmentFee(input, [{ ...rateCard, validUntil: "not-a-date" }])).toBeNull();
     expect(
       estimateShipmentFee({ ...input, actualWeightKg: 25 }, [rateCard]),
     ).toBeNull();
