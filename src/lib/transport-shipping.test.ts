@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   estimateShipmentFee,
   validateShipmentInput,
-  validateShipmentRequestDetails,\n  canTransitionShipmentStatus,\n  getAllowedShipmentStatusTransitions,\n  shipmentStatusLabels,
+  validateShipmentRequestDetails,
+  canTransitionShipmentStatus,
+  getAllowedShipmentStatusTransitions,
+  shipmentStatusLabels,
   type ShipmentEstimateInput,
   type ShipmentRateCard,
 } from "./transport-shipping";
