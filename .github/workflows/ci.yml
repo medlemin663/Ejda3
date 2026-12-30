@@ -4,6 +4,7 @@ name: CI
 # Keep the checks on after optional filter types and dynamic forms change.
 # Run formatting and validation on the exact branch head.
 # The catalogue RPC integration and delivery filters are part of this check.
+# Re-run after tightening the RPC response types.
 
 on:
   pull_request:
