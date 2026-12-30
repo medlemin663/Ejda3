@@ -2367,6 +2367,19 @@ export type Database = {
           is_mine: boolean
         }[]
       }
+      get_active_brokerage_public_offers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          broker_display_name: string
+          title: string
+          description: string
+          category: string
+          city: string
+          display_price_mru: number
+          created_at: string
+        }[]
+      }
       get_my_brokerage_management_offers: {
         Args: Record<PropertyKey, never>
         Returns: {
