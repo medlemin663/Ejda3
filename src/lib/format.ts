@@ -1,4 +1,5 @@
-const westernArabicLocale = "ar-MR-u-nu-latn";
+const westernNumberLocale = "en-US";
+const westernArabicDateLocale = "ar-MR-u-nu-latn";
 
 export const formatNumber = (
   value: number | string,
@@ -6,7 +7,7 @@ export const formatNumber = (
 ) => {
   const amount = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(amount)) return "—";
-  return new Intl.NumberFormat(westernArabicLocale, {
+  return new Intl.NumberFormat(westernNumberLocale, {
     maximumFractionDigits: 2,
     ...options,
   }).format(amount);
@@ -21,7 +22,7 @@ export const formatMRU = (value: number | string) => {
 export const formatDate = (value: string) => {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat(westernArabicLocale, {
+  return new Intl.DateTimeFormat(westernArabicDateLocale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
