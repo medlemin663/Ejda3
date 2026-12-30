@@ -243,7 +243,6 @@ function CarrierOperationsPage() {
       toast.error("انتهت صلاحية هذه التعرفة؛ عدّل تاريخها قبل التفعيل"); return;
     }
     const next = !rate.is_active;
-    if (!window.confirm(next ? "تفعيل هذه التعرفة لطلبات الشحن الجديدة؟" : "إيقاف هذه التعرفة؟")) return;
     setBusyId(rate.id);
     try {
       const { error: updateError } = await looseDb.from("shipment_rate_cards")
