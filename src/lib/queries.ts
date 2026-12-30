@@ -9,6 +9,9 @@ export type CatalogFilters = {
   categoryId?: string | undefined;
   city?: string | undefined;
   neighborhood?: string | undefined;
+  latitude?: number | undefined;
+  longitude?: number | undefined;
+  radiusKm?: number | undefined;
   deliveryOnly?: boolean | undefined;
   condition?: "new" | "used" | "refurbished" | undefined;
   saleType?: "sale" | "rent" | "exchange" | "service" | undefined;
