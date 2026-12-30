@@ -129,7 +129,7 @@ reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', false);
 
-do $
+do $$
 declare
   v_id uuid := current_setting('test.shipment_id')::uuid;
   v_count integer;
@@ -139,13 +139,13 @@ begin
     raise exception 'TEST_FAILED: shipment customer cannot read complete event timeline';
   end if;
 end
-$;
+$$;
 
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000003', false);
 
-do $
+do $$
 declare
   v_id uuid := current_setting('test.shipment_id')::uuid;
   v_count integer;
