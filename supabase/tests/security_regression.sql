@@ -857,7 +857,7 @@ select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222'
 select public.submit_trust_review(
   'dddddddd-0000-4000-8000-000000000002',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-  null,5,'موثوق','تمت العملية بنجاح'
+  null,5::smallint,'موثوق','تمت العملية بنجاح'
 );
 reset role;
 do $wallet_escrow_review_checks$
