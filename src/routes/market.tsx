@@ -17,7 +17,11 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
-import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { buildWhatsAppUrl, normalizeMauritaniaWhatsAppNumber } from "@/lib/whatsapp";
+import { loadCart, saveCart } from "@/lib/cart-storage";
+import { ShareButton } from "@/components/ShareButton";
+import { readAddress, readPref, writeAddress, writePref } from "@/lib/prefs";
+import { MarketExtras } from "@/components/MarketExtras";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -65,10 +69,52 @@ function MarketPage() {
   const [storeId, setStoreId] = useState<string | null>(null);
   const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
   const [address, setAddress] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [inStock, setInStock] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [onlyStore, setOnlyStore] = useState("");
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    setAddress(readAddress(userId));
+  }, [userId]);
+  const [note, setNote] = useState("");
+  const [deliveryTime, setDeliveryTime] = useState("");
+  const [cash, setCash] = useState("");
+  const [saver, setSaver] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    setSaver(readPref("saver") === "1");
+    const saved = readPref("searches").split("\n").filter(Boolean);
+    const next = filters.q ? [filters.q, ...saved.filter((term) => term !== filters.q)] : saved;
+    setRecent(next.slice(0, 5));
+    writePref("searches", next.slice(0, 5).join("\n"));
+  }, [filters.q]);
+  const orderNotes = [
+    note.trim(),
+    deliveryTime && `وقت التوصيل المفضل: ${deliveryTime}`,
+    cash && `أحتاج فكة من: ${cash} أوقية`,
+  ]
+    .filter(Boolean)
+    .join(" | ");
+  const [cartOwner, setCartOwner] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    const saved = loadCart(userId);
+    setCart(saved?.items ?? []);
+    setStoreId(saved?.storeId ?? null);
+    setSelectedStoreName(saved?.storeName ?? null);
+    setCartOwner(userId);
+  }, [userId]);
+  useEffect(() => {
+    if (cartOwner !== userId) return;
+    saveCart(
+      storeId ? { storeId, storeName: selectedStoreName ?? "متجر", items: cart } : null,
+      userId,
+    );
+  }, [cartOwner, userId, cart, storeId, selectedStoreName]);
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [userId, setUserId] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     const {
@@ -102,6 +148,11 @@ function MarketPage() {
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
   const products = [...data.products]
     .filter((item) => !filters.city || item.stores?.city === filters.city)
+    .filter((item) => !minPrice || Number(item.price_mru) >= Number(minPrice))
+    .filter((item) => !maxPrice || Number(item.price_mru) <= Number(maxPrice))
+    .filter((item) => !inStock || item.stock > 0)
+    .filter((item) => !favoritesOnly || favoriteSet.has(item.id))
+    .filter((item) => !onlyStore || item.store_id === onlyStore)
     .sort((a, b) => {
       if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
       if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
@@ -109,6 +160,44 @@ function MarketPage() {
       return 0;
     });
 
+  const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const orderText = [
+    `طلب من ${storeName ?? "المتجر"}:`,
+    ...cart.map((item) => `- ${item.name} × ${item.quantity}`),
+    `الإجمالي: ${formatMRU(total)}`,
+    orderNotes,
+  ].join("\n");
+  const orderUrl = buildWhatsAppUrl(
+    data.products.find((item) => item.store_id === storeId)?.stores?.phone,
+    orderText,
+  );
+  function undoable(message: string) {
+    const snapshot = { cart, storeId, selectedStoreName };
+    toast(message, {
+      action: {
+        label: "تراجع",
+        onClick: () => {
+          setCart(snapshot.cart);
+          setStoreId(snapshot.storeId);
+          setSelectedStoreName(snapshot.selectedStoreName);
+        },
+      },
+    });
+  }
+  function clearCart() {
+    undoable("أُفرغت السلة");
+    setCart([]);
+    setStoreId(null);
+    setSelectedStoreName(null);
+  }
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("تم النسخ");
+    } catch {
+      toast.error("تعذر النسخ");
+    }
+  }
   function add(product: {
     id: string;
     name: string;
@@ -146,6 +235,7 @@ function MarketPage() {
             },
           ],
     );
+    if (!switchingStore) toast.success("أُضيف إلى السلة");
     if (switchingStore) toast.info("بدأنا سلة جديدة لأن الطلب يتم من متجر واحد");
     setStoreId(product.store_id);
     setSelectedStoreName(product.stores?.name ?? "متجر");
@@ -160,6 +250,7 @@ function MarketPage() {
     );
   }
   function removeFromCart(id: string) {
+    undoable("حُذف المنتج من السلة");
     if (cart.length === 1 && cart[0]?.id === id) {
       setStoreId(null);
       setSelectedStoreName(null);
@@ -187,7 +278,7 @@ function MarketPage() {
         p_store_id: storeId,
         p_items: cart.map((item) => ({ product_id: item.id, quantity: item.quantity })),
         p_delivery_address: address.trim(),
-        p_notes: "",
+        p_notes: orderNotes,
       });
       if (error) {
         if (/insufficient stock|stock.*insufficient/i.test(error.message)) {
@@ -203,6 +294,9 @@ function MarketPage() {
       setStoreId(null);
       setSelectedStoreName(null);
       setAddress("");
+      setNote("");
+      setDeliveryTime("");
+      setCash("");
       toast.success("تم إنشاء طلبك بنجاح");
       await queryClient.invalidateQueries({ queryKey: ["catalog"] });
       await queryClient.invalidateQueries({ queryKey: ["account"] });
@@ -301,6 +395,76 @@ function MarketPage() {
               )}
             </div>
           </form>
+          <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
+            <Input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              className="w-28"
+              placeholder="أدنى سعر"
+              aria-label="أدنى سعر"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+            />
+            <Input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              className="w-28"
+              placeholder="أعلى سعر"
+              aria-label="أعلى سعر"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+            />
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={inStock}
+                onChange={(e) => setInStock(e.target.checked)}
+              />{" "}
+              المتوفر فقط
+            </label>
+            {userId && (
+              <label className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={favoritesOnly}
+                  onChange={(e) => setFavoritesOnly(e.target.checked)}
+                />{" "}
+                مفضلتي
+              </label>
+            )}
+            {onlyStore && (
+              <Button size="sm" variant="outline" onClick={() => setOnlyStore("")}>
+                <X /> كل المتاجر
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => copy(window.location.href)}>
+              نسخ رابط البحث
+            </Button>
+            <label className="flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={saver}
+                onChange={(e) => {
+                  setSaver(e.target.checked);
+                  writePref("saver", e.target.checked ? "1" : "0");
+                }}
+              />{" "}
+              توفير البيانات
+            </label>
+            {recent.map((term) => (
+              <Button
+                key={term}
+                size="sm"
+                variant="outline"
+                onClick={() => navigateRoute({ search: { ...filters, q: term } })}
+              >
+                {term}
+              </Button>
+            ))}
+            <span role="status">{products.length} منتج</span>
+          </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
             البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
@@ -308,10 +472,10 @@ function MarketPage() {
           {products.length === 0 ? (
             <EmptyState
               icon={Store}
-              title={filters.q || filters.city ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
+              title={data.products.length ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
               description={
-                filters.q || filters.city
-                  ? "غيّر عبارة البحث أو المدينة لإظهار منتجات أخرى."
+                data.products.length
+                  ? "غيّر البحث أو خيارات التصفية لإظهار منتجات أخرى."
                   : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."
               }
             />
@@ -321,19 +485,29 @@ function MarketPage() {
                 const imageUrl = product.image_url?.startsWith("https://")
                   ? product.image_url
                   : (product.media_urls?.[0] ?? null);
+                const phoneNumber = normalizeMauritaniaWhatsAppNumber(product.stores?.phone);
                 const whatsappUrl = buildWhatsAppUrl(
                   product.stores?.phone,
-                  `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`,
+                  product.stock > 0
+                    ? `مرحباً، أود الاستفسار عن المنتج ${product.name} بسعر ${formatMRU(product.price_mru)}. هل هو متاح؟`
+                    : `مرحباً، متى يتوفر المنتج ${product.name} من جديد؟`,
                 );
                 return (
                   <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
-                    {imageUrl ? (
-                      <img
-                        src={imageUrl}
-                        alt={product.name}
-                        loading="lazy"
-                        className="mb-4 aspect-[4/3] w-full rounded-xl bg-muted object-cover"
-                      />
+                    {imageUrl && !saver ? (
+                      <a
+                        href={imageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`تكبير صورة ${product.name}`}
+                      >
+                        <img
+                          src={imageUrl}
+                          alt={product.name}
+                          loading="lazy"
+                          className="mb-4 aspect-[4/3] w-full rounded-xl bg-muted object-cover"
+                        />
+                      </a>
                     ) : (
                       <div
                         aria-hidden="true"
@@ -349,7 +523,11 @@ function MarketPage() {
                       <span
                         className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${product.stock > 0 ? "bg-secondary text-secondary-foreground" : "bg-muted text-muted-foreground"}`}
                       >
-                        {product.stock > 0 ? `متوفر: ${product.stock}` : "نفد المخزون"}
+                        {product.stock < 1
+                          ? "نفد المخزون"
+                          : product.stock <= 3
+                            ? `آخر ${product.stock} قطع`
+                            : `متوفر: ${product.stock}`}
                       </span>
                     </div>
                     <h2 className="mt-4 text-lg font-bold">{product.name}</h2>
@@ -358,14 +536,20 @@ function MarketPage() {
                     </p>
                     <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
                       <Store className="size-3.5" />
-                      {product.stores?.name}
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => setOnlyStore(product.store_id)}
+                      >
+                        {product.stores?.name}
+                      </button>
                       <span>·</span>
                       <MapPin className="size-3.5" />
                       {product.stores?.city}
                     </div>
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {whatsappUrl && (
                           <a
                             href={whatsappUrl}
@@ -375,13 +559,24 @@ function MarketPage() {
                             className="inline-flex h-9 items-center gap-1 rounded-md border px-3 text-xs font-semibold hover:bg-accent"
                           >
                             <MessageCircle className="size-4" />
-                            واتساب
+                            {product.stock > 0 ? "واتساب" : "متى يتوفر؟"}
+                          </a>
+                        )}
+                        {whatsappUrl && (
+                          <a
+                            href={phoneNumber ? `tel:+${phoneNumber}` : undefined}
+                            className="inline-flex h-9 items-center rounded-md border px-3 text-xs font-semibold"
+                          >
+                            اتصال
                           </a>
                         )}
                         <Button size="sm" disabled={product.stock < 1} onClick={() => add(product)}>
                           <Plus />
                           أضف
+                          {cart.find((item) => item.id === product.id) &&
+                            ` (${cart.find((item) => item.id === product.id)?.quantity})`}
                         </Button>
+                        <ShareButton productName={product.name} />
                         <FavoriteButton
                           productId={product.id}
                           productName={product.name}
@@ -395,12 +590,12 @@ function MarketPage() {
             </div>
           )}
         </div>
-        <aside className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
+        <aside id="cart" className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">
           <div className="flex items-center gap-2">
             <ShoppingCart className="text-primary" />
             <h2 className="font-extrabold">سلة المشتريات</h2>
             <span className="mr-auto rounded-full bg-secondary px-2 py-0.5 text-xs font-bold">
-              {cart.reduce((sum, item) => sum + item.quantity, 0)}
+              {cartCount}
             </span>
           </div>
           {cart.length === 0 ? (
@@ -465,17 +660,62 @@ function MarketPage() {
                 required
                 maxLength={500}
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => {
+                  setAddress(e.target.value);
+                  writeAddress(e.target.value, userId);
+                }}
                 className="mt-2"
                 placeholder="المدينة، الحي، أقرب معلم"
+              />
+              <Input
+                className="mt-2"
+                aria-label="ملاحظة للمتجر"
+                placeholder="ملاحظة للمتجر (اختياري)"
+                maxLength={300}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+              />
+              <select
+                aria-label="وقت التوصيل المفضل"
+                value={deliveryTime}
+                onChange={(e) => setDeliveryTime(e.target.value)}
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="">وقت التوصيل: أي وقت</option>
+                <option>صباحاً</option>
+                <option>بعد الظهر</option>
+                <option>مساءً</option>
+              </select>
+              <Input
+                className="mt-2"
+                type="number"
+                min="0"
+                aria-label="المبلغ الذي ستدفع به"
+                placeholder="أحتاج فكة من مبلغ (اختياري)"
+                value={cash}
+                onChange={(e) => setCash(e.target.value)}
               />
               <Button disabled={loading} className="mt-4 w-full">
                 {loading ? "جارٍ تأكيد الطلب..." : "تأكيد الطلب"}
               </Button>
+              <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold">
+                {orderUrl && (
+                  <a href={orderUrl} target="_blank" rel="noopener noreferrer">
+                    إرسال السلة للمتجر بواتساب
+                  </a>
+                )}
+                <button type="button" onClick={() => copy(orderText)}>
+                  نسخ الملخص
+                </button>
+                <button type="button" onClick={clearCart} className="text-destructive">
+                  إفراغ السلة
+                </button>
+              </div>
             </form>
           )}
         </aside>
       </div>
+      <MarketExtras count={cartCount} total={formatMRU(total)} />
     </>
   );
 }
