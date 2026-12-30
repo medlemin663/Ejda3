@@ -201,6 +201,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/support': typeof SupportRoute
+  '/shipping': typeof ShippingRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
@@ -255,6 +256,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/services'
     | '/support'
+    | '/shipping'
     | '/transport'
     | '/account'
     | '/admin'
