@@ -75,7 +75,8 @@ describe("shipment tariff estimate", () => {
 
   it("applies the minimum fee and rounds to two decimal places", () => {
     const estimate = estimateShipmentFee(
-      { ...input, actualWeightKg: 0.1, dimensionsCm: null }, [{ ...rateCard, baseFeeMru: 1, perKgMru: 1 }],
+      { ...input, actualWeightKg: 0.1, dimensionsCm: null },
+      [{ ...rateCard, baseFeeMru: 1, perKgMru: 1 }],
     );
     expect(estimate?.estimatedFeeMru).toBe(120);
   });
