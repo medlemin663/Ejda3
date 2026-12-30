@@ -245,7 +245,9 @@ function RentalPage() {
                     <Button
                       size="sm"
                       type="button"
-                      variant={compareItems.some((entry) => entry.id === rental.id) ? "secondary" : "outline"}
+                      variant={
+                        compareItems.some((entry) => entry.id === rental.id) ? "secondary" : "outline"
+                      }
                       aria-pressed={compareItems.some((entry) => entry.id === rental.id)}
                       onClick={() => {
                         const alreadySelected = compareItems.some((entry) => entry.id === rental.id);
@@ -294,28 +296,90 @@ function RentalPage() {
             if (event.target === event.currentTarget) setComparisonOpen(false);
           }}
         >
-          <section className="max-h-[85vh] w-full max-w-4xl overflow-auto rounded-t-3xl bg-card p-5 sm:rounded-3xl" role="dialog" aria-modal="true" aria-labelledby="rental-comparison-title">
+          <section
+            className="max-h-[85vh] w-full max-w-4xl overflow-auto rounded-t-3xl bg-card p-5 sm:rounded-3xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="rental-comparison-title"
+          >
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-primary">مقارنة التأجير</p>
-                <h2 id="rental-comparison-title" className="mt-1 text-xl font-extrabold">اختر المعدة الأنسب</h2>
+                <h2 id="rental-comparison-title" className="mt-1 text-xl font-extrabold">
+                  اختر المعدة الأنسب
+                </h2>
               </div>
-              <Button type="button" variant="ghost" size="icon" aria-label="إغلاق المقارنة" onClick={() => setComparisonOpen(false)}><X /></Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="إغلاق المقارنة"
+                onClick={() => setComparisonOpen(false)}
+              >
+                <X />
+              </Button>
             </div>
             <div className="mt-5 overflow-x-auto">
               <table className="w-full min-w-[34rem] border-collapse text-sm">
-                <thead><tr><th className="border-b p-3 text-start">المعيار</th>{compareItems.map((entry) => <th key={entry.id} className="border-b p-3 text-start">{entry.name}</th>)}</tr></thead>
+                <thead>
+                  <tr>
+                    <th className="border-b p-3 text-start">المعيار</th>
+                    {compareItems.map((entry) => (
+                      <th key={entry.id} className="border-b p-3 text-start">
+                        {entry.name}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
                 <tbody>
-                  <tr><th className="border-b p-3 text-start font-medium">المدينة</th>{compareItems.map((entry) => <td key={entry.id} className="border-b p-3">{entry.city || "غير محددة"}</td>)}</tr>
-                  <tr><th className="border-b p-3 text-start font-medium">السعر اليومي</th>{compareItems.map((entry) => <td key={entry.id} className="border-b p-3 font-bold text-primary">{formatMRU(entry.price_per_day_mru)}</td>)}</tr>
-                  <tr><th className="border-b p-3 text-start font-medium">الضمان</th>{compareItems.map((entry) => <td key={entry.id} className="border-b p-3">{formatMRU(entry.deposit_mru)}</td>)}</tr>
-                  <tr><th className="border-b p-3 text-start font-medium">الوصف</th>{compareItems.map((entry) => <td key={entry.id} className="border-b p-3 align-top">{entry.description || "لا يوجد وصف"}</td>)}</tr>
+                  <tr>
+                    <th className="border-b p-3 text-start font-medium">المدينة</th>
+                    {compareItems.map((entry) => (
+                      <td key={entry.id} className="border-b p-3">
+                        {entry.city || "غير محددة"}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th className="border-b p-3 text-start font-medium">السعر اليومي</th>
+                    {compareItems.map((entry) => (
+                      <td key={entry.id} className="border-b p-3 font-bold text-primary">
+                        {formatMRU(entry.price_per_day_mru)}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th className="border-b p-3 text-start font-medium">الضمان</th>
+                    {compareItems.map((entry) => (
+                      <td key={entry.id} className="border-b p-3">
+                        {formatMRU(entry.deposit_mru)}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th className="border-b p-3 text-start font-medium">الوصف</th>
+                    {compareItems.map((entry) => (
+                      <td key={entry.id} className="border-b p-3 align-top">
+                        {entry.description || "لا يوجد وصف"}
+                      </td>
+                    ))}
+                  </tr>
                 </tbody>
               </table>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">المقارنة تعرض بيانات الإعلان الحالية فقط؛ لا تؤكد توفر المعدة أو قبول الحجز أو تكاليف النقل والصيانة.</p>
             <div className="mt-4 flex flex-wrap justify-end gap-2">
-              {compareItems.map((entry) => <Button key={entry.id} type="button" size="sm" variant="outline" onClick={() => setCompareItems((current) => toggleRentalComparison(current, entry))}>إزالة {entry.name}</Button>)}
+              {compareItems.map((entry) => (
+                <Button
+                  key={entry.id}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setCompareItems((current) => toggleRentalComparison(current, entry))}
+                >
+                  إزالة {entry.name}
+                </Button>
+              ))}
               <Button type="button" onClick={() => setComparisonOpen(false)}>إغلاق</Button>
             </div>
           </section>
