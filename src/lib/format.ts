@@ -1,10 +1,7 @@
 const westernNumberLocale = "en-US";
 const westernArabicDateLocale = "ar-MR-u-nu-latn";
 
-export const formatNumber = (
-  value: number | string,
-  options: Intl.NumberFormatOptions = {},
-) => {
+export const formatNumber = (value: number | string, options: Intl.NumberFormatOptions = {}) => {
   const amount = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(amount)) return "—";
   return new Intl.NumberFormat(westernNumberLocale, {
