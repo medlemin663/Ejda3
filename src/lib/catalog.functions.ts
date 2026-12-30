@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { getPublicSupabaseConfig } from "@/integrations/supabase/public-config";
@@ -32,6 +32,8 @@ const catalogInput = z.object({
   sector: z.enum(["all", "market", "services", "rental", "transport"]).optional().default("all"),
   categoryId: z.string().uuid().optional(),
   city: z.string().trim().max(80).optional().default(""),
+  neighborhood: z.string().trim().max(80).optional().default(""),
+  deliveryOnly: z.boolean().optional().default(false),
   condition: z.enum(["new", "used", "refurbished"]).optional(),
   saleType: z.enum(["sale", "rent", "exchange", "service"]).optional(),
   minPrice: z.number().finite().min(0).optional(),
@@ -42,7 +44,10 @@ const catalogInput = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
-  marketSort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
+  marketSort: z
+    .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular"])
+    .optional()
+    .default("newest"),
 });
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
@@ -59,24 +64,6 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
     .order("name_ar")
     .limit(200);
   const categoryRows = categories.data ?? [];
-  const categoryIds = new Set<string>();
-  if (input.categoryId) {
-    categoryIds.add(input.categoryId);
-    let expanded = true;
-    while (expanded) {
-      expanded = false;
-      for (const category of categoryRows) {
-        if (
-          category.parent_id &&
-          categoryIds.has(category.parent_id) &&
-          !categoryIds.has(category.id)
-        ) {
-          categoryIds.add(category.id);
-          expanded = true;
-        }
-      }
-    }
-  }
 
   const [cities, products, services, rentals, trips] = await Promise.all([
     db
@@ -86,29 +73,71 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       .order("name_ar")
       .limit(50),
     include("market")
-      ? (() => {
-          let query = db
+      ? (async () => {
+          const rpcDb = db as unknown as SupabaseClient;
+          const sort = {
+            "price-asc": "price_asc",
+            "price-desc": "price_desc",
+            rating: "rating",
+            popular: "popular",
+          }[input.marketSort] ?? "newest";
+          const { data: rows, error } = await rpcDb.rpc("search_catalog_products", {
+            p_query: search || null,
+            p_category_id: input.categoryId || null,
+            p_city: input.city || null,
+            p_neighborhood: input.neighborhood || null,
+            p_sale_type: input.saleType || null,
+            p_condition: input.condition || null,
+            p_min_price: input.minPrice ?? null,
+            p_max_price: input.maxPrice ?? null,
+            p_delivery_only: input.deliveryOnly,
+            p_latitude: null,
+            p_longitude: null,
+            p_radius_km: null,
+            p_sort: sort,
+            p_limit: 100,
+            p_offset: 0,
+          });
+          if (error) return { data: null, error };
+          const ids = (rows ?? []).map((row) => row.product_id);
+          if (ids.length === 0) return { data: [], error: null };
+          const details = await db
             .from("products")
-            .select(
-              "id,name,description,price_mru,stock,image_url,media_urls,store_id,category_id,condition,sale_type,stores!inner(name,city,phone)",
-            )
-            .eq("is_active", true)
-            .ilike("name", `%${search}%`);
-          if (input.categoryId) query = query.in("category_id", [...categoryIds]);
-          if (input.city) query = query.eq("stores.city", input.city);
-          if (input.condition) query = query.eq("condition", input.condition);
-          if (input.saleType) query = query.eq("sale_type", input.saleType);
-          if (input.minPrice !== undefined) query = query.gte("price_mru", input.minPrice);
-          if (input.maxPrice !== undefined) query = query.lte("price_mru", input.maxPrice);
-          const orderColumn =
-            input.marketSort === "price-asc" || input.marketSort === "price-desc"
-              ? "price_mru"
-              : input.marketSort === "name"
-                ? "name"
-                : "created_at";
-          return query
-            .order(orderColumn, { ascending: input.marketSort !== "price-desc" })
-            .limit(100);
+            .select("id,stock,media_urls,stores(phone)")
+            .in("id", ids);
+          if (details.error) return { data: null, error: details.error };
+          const detailById = new Map((details.data ?? []).map((item) => [item.id, item]));
+          return {
+            data: (rows ?? []).map((row) => {
+              const detail = detailById.get(row.product_id);
+              return {
+                id: row.product_id,
+                name: row.product_name,
+                description: row.description,
+                price_mru: row.price_mru,
+                stock: detail?.stock ?? 0,
+                image_url: row.image_url,
+                media_urls: detail?.media_urls ?? [],
+                store_id: row.store_id,
+                category_id: row.category_id,
+                condition: row.condition,
+                sale_type: row.sale_type,
+                average_rating: row.average_rating,
+                review_count: row.review_count,
+                distance_km: row.distance_km,
+                neighborhood: row.neighborhood,
+                market_name: row.market_name,
+                offers_delivery: row.offers_delivery,
+                delivery_fee_mru: row.delivery_fee_mru,
+                stores: {
+                  name: row.store_name,
+                  city: row.city,
+                  phone: detail?.stores?.phone ?? null,
+                },
+              };
+            }),
+            error: null,
+          };
         })()
       : Promise.resolve({ data: [], error: null }),
     include("services")
