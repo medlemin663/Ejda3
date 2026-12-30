@@ -24,9 +24,7 @@ describe("Mauritania candidate district directory", () => {
   });
 
   it("searches only the candidate directory", () => {
-    expect(searchDistricts("نواذيبو")).toEqual([
-      { region: "داخلت نواذيبو", district: "نواذيبو" },
-    ]);
+    expect(searchDistricts("نواذيبو")).toEqual([{ region: "داخلت نواذيبو", district: "نواذيبو" }]);
     expect(searchDistricts("")).toEqual([]);
   });
 });
