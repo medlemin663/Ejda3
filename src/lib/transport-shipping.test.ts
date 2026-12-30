@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  estimateShipmentFee,
+  validateShipmentInput,
+  type ShipmentEstimateInput,
+  type ShipmentRateCard,
+} from "./transport-shipping";
+
+const input: ShipmentEstimateInput = {
+  origin: "نواكشوط",
+  destination: "أطار",
+  packageType: "parcel",
+  actualWeightKg: 2,
+  dimensionsCm: { length: 30, width: 20, height: 10 },
+};
+
+const rateCard: ShipmentRateCard = {
+  origin: "نواكشوط",
+  destination: "أطار",
+  packageType: "parcel",
+  baseFeeMru: 100,
+  perKgMru: 25,
+  minimumFeeMru: 120,
+  maximumWeightKg: 20,
+  volumetricDivisorCm3PerKg: 5000,
+  isActive: true,
+  validUntil: null,
+};
+
+describe("shipment request validation", () => {
+  it("requires distinct origin and destination", () => {
+    expect(validateShipmentInput({ ...input, origin: "" })).toContain("origin_required");
+    expect(validateShipmentInput({ ...input, destination: "نواكشوط" })).toContain(
+      "same_city",
+    );
+  });
+
+  it("rejects invalid weight and dimensions", () => {
+    expect(validateShipmentInput({ ...input, actualWeightKg: 0 })).toContain(
+      "invalid_weight",
+    );
+    expect(
+      validateShipmentInput({
+        ...input,
+        dimensionsCm: { length: -1, width: 10, height: 10 },
+      }),
+    ).toContain("invalid_dimensions");
+  });
+});
+
+describe("shipment tariff estimate", () => {
+  it("uses the greater of actual and volumetric weight", () => {
+    const estimate = estimateShipmentFee(
+      { ...input, actualWeightKg: 1 },
+      [rateCard],
+      new Date("2026-12-30T12:00:00Z"),
+    );
+
+    expect(estimate?.chargeableWeightKg).toBe(1.2);
+    expect(estimate?.estimatedFeeMru).toBe(130);
+  });
+
+  it("does not invent a price when no matching active tariff exists", () => {
+    expect(estimateShipmentFee(input, [])).toBeNull();
+    expect(
+      estimateShipmentFee(input, [{ ...rateCard, isActive: false }]),
+    ).toBeNull();
+  });
+
+  it("does not use expired tariffs or exceed the tariff weight limit", () => {
+    expect(
+      estimateShipmentFee(
+        input,
+        [{ ...rateCard, validUntil: "2026-01-01T00:00:00Z" }],
+        new Date("2026-12-30T12:00:00Z"),
+      ),
+    ).toBeNull();
+    expect(
+      estimateShipmentFee({ ...input, actualWeightKg: 25 }, [rateCard]),
+    ).toBeNull();
+  });
+
+  it("applies the minimum fee and rounds to two decimal places", () => {
+    const estimate = estimateShipmentFee(
+      { ...input, actualWeightKg: 0.1, dimensionsCm: null },
+      [{ ...rateCard, baseFeeMru: 1, perKgMru: 1 }],
+    );
+    expect(estimate?.estimatedFeeMru).toBe(120);
+  });
+});
