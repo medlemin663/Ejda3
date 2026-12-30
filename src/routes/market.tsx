@@ -31,8 +31,8 @@ export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
-    minPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
-    maxPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
+    minPrice: z.string().regex(/^\d{0,10}$/).optional().default(""),
+    maxPrice: z.string().regex(/^\d{0,10}$/).optional().default(""),
     availability: z.enum(["all", "in-stock", "out-of-stock"]).optional().default("all"),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
   }),
