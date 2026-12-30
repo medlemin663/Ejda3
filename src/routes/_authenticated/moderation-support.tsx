@@ -2,13 +2,20 @@ import { createFileRoute } from "@tanstack/react-router";
 import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { Headphones, LockKeyhole, RefreshCw, Send, ShieldCheck } from "lucide-react";
+import { Headphones, LockKeyhole, RefreshCw, Search, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { getSupportModerationInbox, respondToSupportTicket } from "@/lib/support.functions";
 import { formatDate } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import {
+  countModerationTickets,
+  filterModerationTickets,
+  type ModerationCategoryFilter,
+  type ModerationStatusFilter,
+} from "@/lib/support-moderation-filters";
 
 const inboxQuery = () =>
   queryOptions({
@@ -51,10 +58,19 @@ function SupportModerationPage() {
   const [response, setResponse] = useState("");
   const [status, setStatus] = useState<TicketStatus>("in_review");
   const [filter, setFilter] = useState<"active" | "all">("active");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<ModerationCategoryFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<ModerationStatusFilter>("all");
   const [busy, setBusy] = useState(false);
-  const visibleTickets = data.tickets.filter(
+  const activeTickets = data.tickets.filter(
     (ticket) => filter === "all" || ["open", "in_review", "waiting_user"].includes(ticket.status),
   );
+  const visibleTickets = filterModerationTickets(activeTickets, {
+    query: search,
+    category,
+    status: statusFilter,
+  });
+  const counts = countModerationTickets(data.tickets);
   const selected = visibleTickets.find((ticket) => ticket.id === selectedId) ?? visibleTickets[0];
 
   async function submitResponse(event: React.FormEvent<HTMLFormElement>) {
@@ -131,10 +147,58 @@ function SupportModerationPage() {
         </div>
       </div>
 
+      <section className="surface-card mt-6 rounded-2xl p-4" aria-label="أدوات تصفية صندوق الدعم">
+        <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_repeat(2,minmax(150px,0.35fr))]">
+          <div className="relative">
+            <Search className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="ابحث بالمرجع أو الموضوع أو التفاصيل..."
+              aria-label="البحث في صندوق الدعم"
+              className="pr-9"
+            />
+          </div>
+          <select
+            aria-label="تصفية حسب نوع الطلب"
+            value={category}
+            onChange={(event) => setCategory(event.target.value as ModerationCategoryFilter)}
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+          >
+            <option value="all">كل أنواع الطلبات</option>
+            <option value="support">استفسارات</option>
+            <option value="complaint">شكاوى</option>
+            <option value="report">بلاغات</option>
+            <option value="dispute">نزاعات</option>
+          </select>
+          <select
+            aria-label="تصفية حسب حالة الطلب"
+            value={statusFilter}
+            onChange={(event) => setStatusFilter(event.target.value as ModerationStatusFilter)}
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+          >
+            <option value="all">كل الحالات</option>
+            <option value="open">جديد</option>
+            <option value="in_review">قيد المراجعة</option>
+            <option value="waiting_user">بانتظار العميل</option>
+            <option value="resolved">تم الحل</option>
+            <option value="closed">مغلق</option>
+          </select>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs">
+          <span className="rounded-full bg-secondary px-3 py-1.5 font-bold">الإجمالي: {counts.all}</span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">جديد: {counts.open}</span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">قيد المراجعة: {counts.in_review}</span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">بانتظار العميل: {counts.waiting_user}</span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">تم الحل: {counts.resolved}</span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">مغلق: {counts.closed}</span>
+        </div>
+      </section>
+
       <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
         <section className="space-y-3" aria-label="قائمة طلبات الدعم">
           <p className="text-xs text-muted-foreground">
-            {visibleTickets.length} طلب معروض من آخر 100 طلب
+            {visibleTickets.length} طلب معروض من آخر 100 طلب بعد التصفية
           </p>
           {visibleTickets.length === 0 ? (
             <div className="surface-card rounded-2xl p-6 text-sm text-muted-foreground">
