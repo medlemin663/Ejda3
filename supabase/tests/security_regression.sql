@@ -839,6 +839,22 @@ reset role;
 
 set local role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
+do $refund_requires_authorization$
+begin
+  begin
+    perform public.settle_escrow_refund(
+      (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
+      'TEST-REFUND-PREMATURE','test-refund-premature'
+    );
+    raise exception 'FAIL: disputed escrow was refunded without explicit authorization';
+  exception
+    when others then
+      if sqlerrm <> 'A documented refund decision is required' then
+        raise;
+      end if;
+  end;
+end;
+$refund_requires_authorization$;
 select public.authorize_escrow_refund(
   (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
   'Dispute reviewed; refund approved after evidence verification.'
