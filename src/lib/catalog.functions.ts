@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { getPublicSupabaseConfig } from "@/integrations/supabase/public-config";
+import { normalizeCatalogSearch } from "@/lib/catalog-search";
 
 function publicClient() {
   const { url, key } = getPublicSupabaseConfig();
@@ -31,12 +32,6 @@ const catalogInput = z.object({
   search: z.string().trim().max(100).optional().default(""),
   sector: z.enum(["all", "market", "services", "rental", "transport"]).optional().default("all"),
 });
-
-function normalizeCatalogSearch(value: string): string {
-  // The value is embedded in PostgREST's .or() filter grammar; remove syntax
-  // characters and SQL-like wildcard tokens before constructing that filter.
-  return value.replace(/[%,_*()."\\]/g, " ").replace(/\s+/g, " ").trim();
-}
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
   const db = publicClient();
