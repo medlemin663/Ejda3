@@ -18,10 +18,10 @@ export function OperationStatusTimeline({ operationId, status }: OperationStatus
         .from("operation_events")
         .select("id,from_status,to_status,note,created_at")
         .eq("operation_id", operationId)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(20);
       if (error) throw error;
-      return data ?? [];
+      return [...(data ?? [])].reverse();
     },
     staleTime: 15_000,
     retry: 1,
