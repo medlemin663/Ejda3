@@ -784,6 +784,12 @@ select set_config('request.jwt.claim.sub','',true);
 select public.post_verified_wallet_topup(
   '22222222-2222-4222-8222-222222222222',1000,'TEST-TOPUP-0001','test-topup-0001'
 );
+select public.post_verified_wallet_topup(
+  '22222222-2222-4222-8222-222222222222',1000,'TEST-TOPUP-0001','test-topup-0001'
+);
+select public.post_verified_escrow_funding(
+  'dddddddd-0000-4000-8000-000000000001',5000,'TEST-PAYMENT-0001','test-escrow-0001'
+);
 select public.post_verified_escrow_funding(
   'dddddddd-0000-4000-8000-000000000001',5000,'TEST-PAYMENT-0001','test-escrow-0001'
 );
@@ -826,6 +832,10 @@ select public.settle_escrow_release(
   (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000001'),
   'TEST-PAYOUT-0001','test-release-0001'
 );
+select public.settle_escrow_release(
+  (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000001'),
+  'TEST-PAYOUT-0001','test-release-0001'
+);
 reset role;
 
 set local role authenticated;
@@ -858,6 +868,10 @@ $refund_requires_authorization$;
 select public.authorize_escrow_refund(
   (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
   'Dispute reviewed; refund approved after evidence verification.'
+);
+select public.settle_escrow_refund(
+  (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
+  'TEST-REFUND-0001','test-refund-0001'
 );
 select public.settle_escrow_refund(
   (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000003'),
