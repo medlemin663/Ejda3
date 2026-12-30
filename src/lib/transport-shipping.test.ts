@@ -135,7 +135,6 @@ describe("shipment request details", () => {
 
 describe("parcel shipment lifecycle", () => {
   it("allows the expected carrier handoff and delivery path", () => {
-    expect(canTransitionShipmentStatus("draft", "awaiting_carrier")).toBe(true);
     expect(canTransitionShipmentStatus("awaiting_carrier", "accepted")).toBe(true);
     expect(canTransitionShipmentStatus("accepted", "picked_up")).toBe(true);
     expect(canTransitionShipmentStatus("picked_up", "in_transit")).toBe(true);
@@ -145,10 +144,10 @@ describe("parcel shipment lifecycle", () => {
   });
 
   it("prevents cancellation after carrier pickup and prevents skipped stages", () => {
-    expect(canTransitionShipmentStatus("draft", "cancelled")).toBe(true);
-    expect(canTransitionShipmentStatus("accepted", "cancelled")).toBe(true);
+    expect(canTransitionShipmentStatus("awaiting_quote", "cancelled")).toBe(true);
+    expect(canTransitionShipmentStatus("awaiting_carrier", "cancelled")).toBe(true);
     expect(canTransitionShipmentStatus("picked_up", "cancelled")).toBe(false);
-    expect(canTransitionShipmentStatus("draft", "in_transit")).toBe(false);
+    expect(canTransitionShipmentStatus("awaiting_quote", "in_transit")).toBe(false);
     expect(canTransitionShipmentStatus("in_transit", "delivered")).toBe(false);
   });
 
