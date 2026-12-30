@@ -26,12 +26,12 @@ describe("shipment handoff proof contract", () => {
   });
 
   it("rejects unsafe or unsupported photo object paths", () => {
-    expect(validateShipmentHandoffProof({ ...valid, photoObjectPath: "../private/file.svg" })).toContain(
-      "photo_path_invalid",
-    );
-    expect(validateShipmentHandoffProof({ ...valid, photoObjectPath: "/absolute/file.jpg" })).toContain(
-      "photo_path_invalid",
-    );
+    expect(
+      validateShipmentHandoffProof({ ...valid, photoObjectPath: "../private/file.svg" }),
+    ).toContain("photo_path_invalid");
+    expect(
+      validateShipmentHandoffProof({ ...valid, photoObjectPath: "/absolute/file.jpg" }),
+    ).toContain("photo_path_invalid");
   });
 
   it("limits notes and recipient names", () => {
