@@ -281,7 +281,7 @@ language sql stable security definer set search_path = public as $$
     left join public.operations o on o.id=t.operation_id
   )
   select reference,operation_reference,kind,description,amount_in_mru,amount_out_mru,balance_after_mru,bucket,created_at,external_reference
-  from lines order by created_at desc limit greatest(1,least(p_limit,500)) offset greatest(0,p_offset);
+  from lines order by created_at desc limit greatest(1,least($1,500)) offset greatest(0,$2);
 $$;
 revoke all on function public.get_my_wallet_statement(integer,integer) from public,anon;
 grant execute on function public.get_my_wallet_statement(integer,integer) to authenticated;
