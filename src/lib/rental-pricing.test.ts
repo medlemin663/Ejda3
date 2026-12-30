@@ -56,8 +56,6 @@ describe("calculateRentalEstimate", () => {
   });
 
   it("rejects estimates that overflow the supported monetary range", () => {
-    expect(
-      calculateRentalEstimate("2027-01-01", "2027-01-03", Number.MAX_VALUE),
-    ).toBeNull();
+    expect(calculateRentalEstimate("2027-01-01", "2027-01-03", Number.MAX_VALUE)).toBeNull();
   });
 });
