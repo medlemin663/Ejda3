@@ -6,7 +6,7 @@ begin;
 
 create role anon nologin;
 create role authenticated nologin;
-create role service_role nologin;
+create role service_role nologin bypassrls;
 
 create schema auth;
 create table auth.users (
@@ -29,9 +29,22 @@ create function auth.uid()
 returns uuid
 language sql
 stable
-as $$
+as $
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$$;
+$;
+
+create function auth.role()
+returns text
+language sql
+stable
+as $
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    auth.jwt() ->> 'role'
+  );
+$;
+
+grant execute on function auth.role() to authenticated, service_role;
 
 grant usage on schema auth to authenticated;
 grant execute on function auth.uid() to authenticated, service_role;
@@ -221,6 +234,96 @@ insert into public.businesses (id, owner_id, name, verification_level) values
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', '11111111-1111-4111-8111-111111111111', 'Verified owner business', 3),
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', '44444444-4444-4444-8444-444444444444', 'Admin business', 1);
 
+alter table public.businesses
+  add column city text not null default 'Nouakchott',
+  add column is_active boolean not null default true;
+
+create table public.categories (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  sector text not null,
+  name_ar text not null,
+  name_fr text not null,
+  name_en text not null,
+  is_active boolean not null default true
+);
+
+create table public.stores (
+  id uuid primary key,
+  business_id uuid not null references public.businesses(id),
+  name text not null,
+  city text not null default 'Nouakchott',
+  is_active boolean not null default true
+);
+
+create table public.products (
+  id uuid primary key,
+  store_id uuid not null references public.stores(id),
+  category_id uuid references public.categories(id),
+  name text not null,
+  description text not null default '',
+  price_mru numeric(14,2) not null,
+  condition text not null default 'new',
+  sale_type text not null default 'sale',
+  attributes jsonb not null default '{}'::jsonb,
+  image_url text,
+  is_active boolean not null default true
+);
+
+create table public.orders (
+  id uuid primary key,
+  customer_id uuid not null references public.profiles(id),
+  status text not null
+);
+
+create table public.order_items (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id),
+  product_id uuid not null references public.products(id)
+);
+
+create table public.operations (
+  id uuid primary key,
+  reference text not null unique,
+  operation_type text not null,
+  source_id uuid,
+  customer_id uuid not null references public.profiles(id),
+  business_id uuid references public.businesses(id),
+  amount_mru numeric(14,2) not null,
+  currency text not null default 'MRU',
+  status text not null,
+  financial_status text not null default 'pending',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id),
+  operation_id uuid references public.operations(id),
+  title text not null,
+  body text not null,
+  kind text not null,
+  category text not null,
+  priority text not null,
+  created_at timestamptz not null default now()
+);
+
+create function public.is_business_owner(_business_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $
+  select exists (
+    select 1 from public.businesses b
+    where b.id = _business_id and b.owner_id = (select auth.uid())
+  );
+$;
+
+grant select on public.businesses, public.categories, public.stores, public.products to anon, authenticated;
+
 insert into public.brokerage_listings (id, owner_id, title, status)
 values (
   'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
@@ -275,6 +378,7 @@ insert into public.brokerage_promotions (
 \ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
 \ir ../migrations/20261229184216_harden_point_recipient_lookup.sql
 \ir ../migrations/20261229233000_brokerage_customer_privacy.sql
+\ir ../migrations/20261230093000_timinit_trust_wallet_escrow_catalog.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
@@ -650,6 +754,126 @@ begin
 end;
 $$;
 
-select 'PASS: bootstrap and RPC guards, role privacy, brokerage customer privacy, business verification, storage limits, and internal trigger ACLs' as result;
+-- DB-10: wallet journal, escrow lifecycle, verified reviews, and catalog RPC.
+insert into public.stores(id,business_id,name,city)
+values ('aaaaaaaa-0000-4000-8000-000000000001','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Test Store','Nouakchott');
+
+insert into public.products(id,store_id,category_id,name,description,price_mru,condition,sale_type,attributes)
+select 'bbbbbbbb-0000-4000-8000-000000000001',
+       'aaaaaaaa-0000-4000-8000-000000000001',
+       id,'Test Camel','Verified catalog fixture',5000,'used','sale','{"age":"3 years"}'::jsonb
+from public.categories where slug='camels';
+
+insert into public.orders(id,customer_id,status)
+values ('cccccccc-0000-4000-8000-000000000001','22222222-2222-4222-8222-222222222222','completed');
+insert into public.order_items(order_id,product_id)
+values ('cccccccc-0000-4000-8000-000000000001','bbbbbbbb-0000-4000-8000-000000000001');
+insert into public.operations(id,reference,operation_type,source_id,customer_id,business_id,amount_mru,status,financial_status)
+values
+ ('dddddddd-0000-4000-8000-000000000001','TIM-O-TEST-ESCROW','order','cccccccc-0000-4000-8000-000000000001',
+  '22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',5000,'pending','pending'),
+ ('dddddddd-0000-4000-8000-000000000002','TIM-O-TEST-REVIEW','order','cccccccc-0000-4000-8000-000000000001',
+  '22222222-2222-4222-8222-222222222222','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',5000,'completed','paid');
+
+-- Service-role-only payment posting: top-up and escrow funding create balanced journal entries.
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select set_config('request.jwt.claim.sub','',true);
+select public.post_verified_wallet_topup(
+  '22222222-2222-4222-8222-222222222222',1000,'TEST-TOPUP-0001','test-topup-0001'
+);
+select public.post_verified_escrow_funding(
+  'dddddddd-0000-4000-8000-000000000001',5000,'TEST-PAYMENT-0001','test-escrow-0001'
+);
+reset role;
+
+-- Buyer and seller must both confirm before the service role can release escrow.
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+do $buyer_escrow_confirmation$
+begin
+  if public.confirm_escrow_completion(
+    (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000001'),
+    'Buyer confirms delivery'
+  ) <> 'awaiting_confirmations' then
+    raise exception 'FAIL: buyer confirmation should wait for seller';
+  end if;
+end;
+$buyer_escrow_confirmation$;
+
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $seller_escrow_confirmation$
+begin
+  if public.confirm_escrow_completion(
+    (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000001'),
+    'Seller confirms handover'
+  ) <> 'both_confirmed' then
+    raise exception 'FAIL: both confirmations did not authorize release';
+  end if;
+end;
+$seller_escrow_confirmation$;
+reset role;
+
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select public.settle_escrow_release(
+  (select id from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000001'),
+  'TEST-PAYOUT-0001','test-release-0001'
+);
+reset role;
+
+-- Verified review submission is limited to the completed order and purchased product.
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+select public.submit_trust_review(
+  'dddddddd-0000-4000-8000-000000000002',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  null,5,'موثوق','تمت العملية بنجاح'
+);
+do $wallet_escrow_review_checks$
+declare
+  buyer_available numeric;
+  buyer_held numeric;
+  seller_available numeric;
+  review_count integer;
+  catalog_count integer;
+begin
+  select available_mru,held_mru into buyer_available,buyer_held
+  from public.get_my_wallet_balances();
+  if buyer_available <> 1000 or buyer_held <> 0 then
+    raise exception 'FAIL: buyer wallet balances do not reflect top-up and escrow release';
+  end if;
+  select count(*) into review_count from public.trust_reviews
+  where operation_id='dddddddd-0000-4000-8000-000000000002'
+    and reviewer_id='22222222-2222-4222-8222-222222222222'
+    and business_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    and verified_transaction;
+  if review_count <> 1 then
+    raise exception 'FAIL: verified business review was not recorded';
+  end if;
+  select count(*) into catalog_count
+  from public.search_catalog_products(p_query=>'Test Camel',p_category_id=(select id from public.categories where slug='livestock'));
+  if catalog_count <> 1 then
+    raise exception 'FAIL: catalog search did not return the seeded product';
+  end if;
+  if (select status from public.escrow_cases where operation_id='dddddddd-0000-4000-8000-000000000001') <> 'released' then
+    raise exception 'FAIL: escrow did not reach released state';
+  end if;
+  if (select count(*) from public.wallet_journal_transactions) <> 3 then
+    raise exception 'FAIL: expected top-up, escrow funding, and escrow release journal transactions';
+  end if;
+  if (select count(*) from public.wallet_journal_entries e
+      join public.wallet_journal_transactions t on t.id=e.transaction_id
+      where t.kind in ('top_up','escrow_fund','escrow_release')
+      group by t.id having sum(e.debit_mru) <> sum(e.credit_mru)) <> 0 then
+    raise exception 'FAIL: a wallet transaction is not balanced';
+  end if;
+end;
+$wallet_escrow_review_checks$;
+reset role;
+
+select 'PASS: brokerage and account privacy, balanced wallet journal, two-party escrow release, verified reviews, and catalog search' as result;
 
 rollback;
