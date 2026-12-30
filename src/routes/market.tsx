@@ -33,11 +33,7 @@ export const Route = createFileRoute("/market")({
     neighborhood: z.string().trim().max(80).optional().default(""),
     deliveryOnly: z.boolean().optional().default(false),
     category: z.string().uuid().optional().default(""),
-    condition: z
-      .enum(["new", "used", "refurbished"])
-      .or(z.literal(""))
-      .optional()
-      .default(""),
+    condition: z.enum(["new", "used", "refurbished"]).or(z.literal("")).optional().default(""),
     saleType: z
       .enum(["sale", "rent", "exchange", "service"])
       .or(z.literal(""))
