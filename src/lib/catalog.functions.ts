@@ -154,7 +154,6 @@ export const getCatalog = createServerFn({ method: "GET" })
   .validator(catalogInput)
   .handler(({ data }) => catalogData(data));
 
-
 const productDetailInput = z.object({ productId: z.string().uuid() });
 
 export const getProductDetail = createServerFn({ method: "GET" })

@@ -32,7 +32,6 @@ export const supportTicketsQuery = () =>
     staleTime: 15_000,
   });
 
-
 export const productDetailQuery = (productId: string) =>
   queryOptions({
     queryKey: ["product-detail", productId],
