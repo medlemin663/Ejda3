@@ -33,8 +33,8 @@ export const Route = createFileRoute("/market")({
     category: z.string().uuid().optional().default(""),
     condition: z.enum(["new", "used", "refurbished"]).optional().default(""),
     saleType: z.enum(["sale", "rent", "exchange", "service"]).optional().default(""),
-    minPrice: z.string().regex(/^\\d{0,12}$/).optional().default(""),
-    maxPrice: z.string().regex(/^\\d{0,12}$/).optional().default(""),
+    minPrice: z.string().regex(/^\d{0,12}$/).optional().default(""),
+    maxPrice: z.string().regex(/^\d{0,12}$/).optional().default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
   }),
   loaderDeps: ({ search }) => ({
