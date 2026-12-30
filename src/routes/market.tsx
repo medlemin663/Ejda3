@@ -3,6 +3,8 @@ import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-quer
 import { useEffect, useState } from "react";
 import {
   MapPin,
+  LayoutGrid,
+  List,
   Minus,
   Plus,
   Search,
@@ -15,7 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { catalogQuery } from "@/lib/queries";
+import { catalogQuery, productDetailQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl, normalizeMauritaniaWhatsAppNumber } from "@/lib/whatsapp";
 import { loadCart, saveCart } from "@/lib/cart-storage";
@@ -35,10 +37,13 @@ export const Route = createFileRoute("/market")({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
+    product: z.string().uuid().optional(),
   }),
-  loaderDeps: ({ search }) => ({ q: search.q }),
-  loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(catalogQuery(deps.q, "market")),
+  loaderDeps: ({ search }) => ({ q: search.q, product: search.product }),
+  loader: async ({ context, deps }) => {
+    await context.queryClient.ensureQueryData(catalogQuery(deps.q, "market"));
+    if (deps.product) await context.queryClient.ensureQueryData(productDetailQuery(deps.product));
+  },
   head: () => ({
     links: [{ rel: "canonical", href: "https://timinitt.ink/market" }],
     meta: [
@@ -65,6 +70,10 @@ function MarketPage() {
   const filters = Route.useSearch();
   const navigateRoute = Route.useNavigate();
   const { data } = useSuspenseQuery(catalogQuery(filters.q, "market"));
+  const { data: productDetail } = useQuery({
+    ...productDetailQuery(filters.product ?? ""),
+    enabled: Boolean(filters.product),
+  });
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
@@ -83,6 +92,10 @@ function MarketPage() {
   const [cash, setCash] = useState("");
   const [saver, setSaver] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
+  const [layoutMode, setLayoutMode] = useState<"grid" | "list">("grid");
+  useEffect(() => {
+    setLayoutMode(readPref("market-layout") === "list" ? "list" : "grid");
+  }, []);
   useEffect(() => {
     setSaver(readPref("saver") === "1");
     const saved = readPref("searches").split("\n").filter(Boolean);
@@ -308,6 +321,95 @@ function MarketPage() {
       setLoading(false);
     }
   }
+  if (filters.product) {
+    if (!productDetail) {
+      return (
+        <div className="section-shell py-10">
+          <EmptyState
+            icon={ShoppingBag}
+            title="المنتج غير متاح"
+            description="قد يكون المنتج حُذف أو أوقفه المتجر، أو لم يعد الرابط صالحاً."
+          />
+          <Button className="mt-4" variant="outline" onClick={() => navigateRoute({ search: { q: filters.q, city: filters.city, sort: filters.sort } })}>
+            العودة إلى السوق
+          </Button>
+        </div>
+      );
+    }
+    const detailImage = productDetail.image_url?.startsWith("https://")
+      ? productDetail.image_url
+      : (productDetail.media_urls?.[0] ?? null);
+    const detailWhatsapp = buildWhatsAppUrl(
+      productDetail.stores?.phone,
+      `مرحباً، أود شراء المنتج ${productDetail.name} بسعر ${formatMRU(productDetail.price_mru)}.`,
+    );
+    return (
+      <div className="section-shell py-8 md:py-10">
+        <button
+          type="button"
+          className="mb-5 text-sm font-semibold text-primary underline"
+          onClick={() => navigateRoute({ search: { q: filters.q, city: filters.city, sort: filters.sort } })}
+        >
+          العودة إلى نتائج السوق
+        </button>
+        <div className="grid gap-8 rounded-3xl border bg-card p-5 md:grid-cols-2 md:p-8">
+          <div className="min-h-64 overflow-hidden rounded-2xl bg-muted">
+            {detailImage ? (
+              <img src={detailImage} alt={productDetail.name} className="h-full max-h-[520px] w-full object-contain" />
+            ) : (
+              <div className="grid min-h-64 place-items-center text-muted-foreground"><ShoppingBag className="size-16" /></div>
+            )}
+          </div>
+          <div className="flex flex-col">
+            <p className="text-xs font-bold tracking-wide text-primary">تفاصيل المنتج</p>
+            <h1 className="mt-2 text-3xl font-extrabold">{productDetail.name}</h1>
+            <p className="mt-4 whitespace-pre-wrap leading-8 text-muted-foreground">
+              {productDetail.description || "لا يوجد وصف إضافي لهذا المنتج."}
+            </p>
+            <div className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
+              <Store className="size-4" />
+              {productDetail.stores?.name ?? "متجر TIMINIT"}
+              {productDetail.stores?.city ? <><span>·</span><MapPin className="size-4" />{productDetail.stores.city}</> : null}
+            </div>
+            <p className="mt-6 text-2xl font-extrabold text-primary">{formatMRU(productDetail.price_mru)}</p>
+            <p className={productDetail.stock > 0 ? "mt-2 text-sm text-emerald-700" : "mt-2 text-sm text-destructive"}>
+              {productDetail.stock > 0 ? `متوفر: ${productDetail.stock}` : "نفد المخزون حالياً"}
+            </p>
+            <div className="mt-auto flex flex-wrap gap-3 pt-8">
+              <Button
+                disabled={productDetail.stock < 1}
+                onClick={() => {
+                  add(productDetail);
+                  navigateRoute({ search: { q: filters.q, city: filters.city, sort: filters.sort } });
+                  window.setTimeout(() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+                }}
+              >
+                <ShoppingCart className="size-4" />
+                اشتر الآن
+              </Button>
+              <Button
+                variant="outline"
+                disabled={productDetail.stock < 1}
+                onClick={() => {
+                  add(productDetail);
+                  toast.info("أُضيف المنتج إلى سلتك");
+                }}
+              >
+                <Plus className="size-4" />
+                أضف إلى السلة
+              </Button>
+              {detailWhatsapp && (
+                <a href={detailWhatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-md border px-4 text-sm font-semibold">
+                  <MessageCircle className="size-4" /> استفسر من المتجر
+                </a>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <PageHeader
@@ -464,6 +566,14 @@ function MarketPage() {
               </Button>
             ))}
             <span role="status">{products.length} منتج</span>
+            <div className="mr-auto inline-flex items-center gap-1 rounded-lg border p-1" aria-label="طريقة عرض المنتجات">
+              <Button size="sm" variant={layoutMode === "grid" ? "default" : "ghost"} aria-pressed={layoutMode === "grid"} onClick={() => { setLayoutMode("grid"); writePref("market-layout", "grid"); }}>
+                <LayoutGrid className="size-4" /> شبكة
+              </Button>
+              <Button size="sm" variant={layoutMode === "list" ? "default" : "ghost"} aria-pressed={layoutMode === "list"} onClick={() => { setLayoutMode("list"); writePref("market-layout", "list"); }}>
+                <List className="size-4" /> قائمة
+              </Button>
+            </div>
           </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
@@ -480,7 +590,7 @@ function MarketPage() {
               }
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={layoutMode === "grid" ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-3" : "grid gap-3"}>
               {products.map((product) => {
                 const imageUrl = product.image_url?.startsWith("https://")
                   ? product.image_url
@@ -493,7 +603,7 @@ function MarketPage() {
                     : `مرحباً، متى يتوفر المنتج ${product.name} من جديد؟`,
                 );
                 return (
-                  <article key={product.id} className="surface-card flex flex-col rounded-2xl p-5">
+                  <article key={product.id} className={`surface-card flex ${layoutMode === "grid" ? "flex-col rounded-2xl p-5" : "flex-row flex-wrap items-center gap-4 rounded-xl p-3 sm:flex-nowrap"}`}>
                     {imageUrl && !saver ? (
                       <a
                         href={imageUrl}
@@ -530,7 +640,11 @@ function MarketPage() {
                             : `متوفر: ${product.stock}`}
                       </span>
                     </div>
-                    <h2 className="mt-4 text-lg font-bold">{product.name}</h2>
+                    <h2 className="mt-4 text-lg font-bold">
+                      <button type="button" className="text-right hover:text-primary hover:underline" onClick={() => navigateRoute({ search: { ...filters, product: product.id } })}>
+                        {product.name}
+                      </button>
+                    </h2>
                     <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
                       {product.description || "منتج معروض من متجر مسجل على TIMINIT."}
                     </p>
@@ -575,6 +689,12 @@ function MarketPage() {
                           أضف
                           {cart.find((item) => item.id === product.id) &&
                             ` (${cart.find((item) => item.id === product.id)?.quantity})`}
+                        </Button>
+                        <Button size="sm" variant="secondary" disabled={product.stock < 1} onClick={() => {
+                          add(product);
+                          window.setTimeout(() => document.getElementById("cart")?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);
+                        }}>
+                          اشتر الآن
                         </Button>
                         <ShareButton productName={product.name} />
                         <FavoriteButton
