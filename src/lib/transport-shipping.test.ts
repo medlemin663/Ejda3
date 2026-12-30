@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   estimateShipmentFee,
   validateShipmentInput,
-  validateShipmentRequestDetails,
+  validateShipmentRequestDetails,\n  canTransitionShipmentStatus,\n  getAllowedShipmentStatusTransitions,\n  shipmentStatusLabels,
   type ShipmentEstimateInput,
   type ShipmentRateCard,
 } from "./transport-shipping";
@@ -126,5 +126,36 @@ describe("shipment request details", () => {
         serviceLevel: "express" as "standard",
       }),
     ).toEqual(["invalid_pickup_mode", "invalid_delivery_mode", "invalid_service_level"]);
+  });
+});
+
+
+describe("parcel shipment lifecycle", () => {
+  it("allows the expected carrier handoff and delivery path", () => {
+    expect(canTransitionShipmentStatus("draft", "awaiting_carrier")).toBe(true);
+    expect(canTransitionShipmentStatus("awaiting_carrier", "accepted")).toBe(true);
+    expect(canTransitionShipmentStatus("accepted", "picked_up")).toBe(true);
+    expect(canTransitionShipmentStatus("picked_up", "in_transit")).toBe(true);
+    expect(canTransitionShipmentStatus("in_transit", "at_destination")).toBe(true);
+    expect(canTransitionShipmentStatus("at_destination", "out_for_delivery")).toBe(true);
+    expect(canTransitionShipmentStatus("out_for_delivery", "delivered")).toBe(true);
+  });
+
+  it("prevents cancellation after carrier pickup and prevents skipped stages", () => {
+    expect(canTransitionShipmentStatus("draft", "cancelled")).toBe(true);
+    expect(canTransitionShipmentStatus("accepted", "cancelled")).toBe(true);
+    expect(canTransitionShipmentStatus("picked_up", "cancelled")).toBe(false);
+    expect(canTransitionShipmentStatus("draft", "in_transit")).toBe(false);
+    expect(canTransitionShipmentStatus("in_transit", "delivered")).toBe(false);
+  });
+
+  it("supports retry, return and exception handling without reopening terminal states", () => {
+    expect(canTransitionShipmentStatus("delivery_failed", "out_for_delivery")).toBe(true);
+    expect(canTransitionShipmentStatus("delivery_failed", "returned")).toBe(true);
+    expect(canTransitionShipmentStatus("damaged", "disputed")).toBe(true);
+    expect(canTransitionShipmentStatus("lost", "disputed")).toBe(true);
+    expect(getAllowedShipmentStatusTransitions("delivered")).toEqual([]);
+    expect(getAllowedShipmentStatusTransitions("cancelled")).toEqual([]);
+    expect(Object.keys(shipmentStatusLabels)).toHaveLength(14);
   });
 });

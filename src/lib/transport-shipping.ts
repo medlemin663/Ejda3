@@ -181,3 +181,54 @@ export function validateShipmentRequestDetails(
   if (!["standard", "urgent"].includes(details.serviceLevel)) issues.push("invalid_service_level");
   return issues;
 }
+
+
+export const shipmentStatusLabels = {
+  draft: "مسودة",
+  awaiting_carrier: "بانتظار الناقل",
+  accepted: "قبلها الناقل",
+  picked_up: "استُلمت",
+  in_transit: "في الطريق",
+  at_destination: "وصلت إلى المدينة",
+  out_for_delivery: "خرجت للتسليم",
+  delivered: "تم التسليم",
+  delivery_failed: "تعذر التسليم",
+  cancelled: "ملغاة",
+  returned: "أُعيدت إلى المرسل",
+  lost: "مفقودة",
+  damaged: "متضررة",
+  disputed: "قيد النزاع",
+} as const;
+
+export type ShipmentStatus = keyof typeof shipmentStatusLabels;
+
+const allowedShipmentTransitions: Record<ShipmentStatus, readonly ShipmentStatus[]> = {
+  draft: ["awaiting_carrier", "cancelled"],
+  awaiting_carrier: ["accepted", "cancelled"],
+  accepted: ["picked_up", "cancelled"],
+  picked_up: ["in_transit", "damaged", "lost", "disputed"],
+  in_transit: ["at_destination", "damaged", "lost", "disputed"],
+  at_destination: ["out_for_delivery", "delivered", "returned", "disputed"],
+  out_for_delivery: ["delivered", "delivery_failed", "disputed"],
+  delivery_failed: ["out_for_delivery", "returned", "disputed"],
+  delivered: [],
+  cancelled: [],
+  returned: [],
+  lost: ["disputed"],
+  damaged: ["disputed", "returned"],
+  disputed: ["delivered", "returned"],
+};
+
+/** Domain guard only; persistence, actor authorization and audit logging must be enforced server-side. */
+export function canTransitionShipmentStatus(
+  current: ShipmentStatus,
+  next: ShipmentStatus,
+): boolean {
+  return allowedShipmentTransitions[current].includes(next);
+}
+
+export function getAllowedShipmentStatusTransitions(
+  current: ShipmentStatus,
+): readonly ShipmentStatus[] {
+  return allowedShipmentTransitions[current];
+}
