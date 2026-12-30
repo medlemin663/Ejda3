@@ -914,7 +914,7 @@ begin
     raise exception 'FAIL: verified business review was not recorded';
   end if;
   select count(*) into catalog_count
-  from public.search_catalog_products(p_query=>'Test Camel',p_category_id=(select id from public.categories where slug='livestock'));
+  from public.search_catalog_products(p_query=>'Test Camel',p_category_id => (select id from public.categories where slug='livestock'));
   if catalog_count <> 1 then
     raise exception 'FAIL: catalog search did not return the seeded product';
   end if;
