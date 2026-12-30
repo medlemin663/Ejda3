@@ -126,7 +126,7 @@ function AccountPage() {
       link.href = url;
       link.download = `timinit-operations-${new Date().toISOString().slice(0, 10)}.csv`;
       link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success("تم تجهيز سجل العمليات للتنزيل");
     } catch (error) {
       console.error("[TIMINIT operations export]", error);
