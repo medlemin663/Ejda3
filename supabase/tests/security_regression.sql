@@ -902,6 +902,9 @@ begin
   if buyer_available <> 1000 or buyer_held <> 0 then
     raise exception 'FAIL: buyer wallet balances do not reflect top-up and escrow release';
   end if;
+  if (select count(*) from public.get_my_wallet_statement(100,0)) <> 5 then
+    raise exception 'FAIL: wallet statement did not return all five customer ledger movements';
+  end if;
   select count(*) into review_count from public.trust_reviews
   where operation_id='dddddddd-0000-4000-8000-000000000002'
     and reviewer_id='22222222-2222-4222-8222-222222222222'
