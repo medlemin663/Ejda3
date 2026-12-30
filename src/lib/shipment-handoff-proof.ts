@@ -32,15 +32,15 @@ export function validateShipmentHandoffProof(
   if (!input.recipientName.trim() || input.recipientName.trim().length > 120) {
     issues.push("recipient_name_required");
   }
-  if (!/^\\d{6}$/.test(input.confirmationCode)) issues.push("confirmation_code_invalid");
+  if (!/^\d{6}$/.test(input.confirmationCode)) issues.push("confirmation_code_invalid");
   if (input.photoObjectPath) {
     const path = input.photoObjectPath.trim();
     if (
       path.length > 500 ||
       path.startsWith("/") ||
       path.includes("..") ||
-      path.includes("\\\\") ||
-      !/^[a-zA-Z0-9/_-]+\\.(jpg|jpeg|png|webp)$/i.test(path)
+      path.includes("\\") ||
+      !/^[a-zA-Z0-9/_-]+\.(jpg|jpeg|png|webp)$/i.test(path)
     ) {
       issues.push("photo_path_invalid");
     }
