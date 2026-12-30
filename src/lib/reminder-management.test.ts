@@ -9,15 +9,20 @@ const reminders: ReminderListRow[] = [
   { id: "cancel", title: "ملغى", remind_at: "2026-12-27T12:00:00.000Z", status: "cancelled" },
 ];
 
+const overdueReminder = reminders[0]!;
+const upcomingReminder = reminders[1]!;
+const completedReminder = reminders[2]!;
+const cancelledReminder = reminders[3]!;
+
 describe("reminder management", () => {
   it("classifies active reminders by their due time", () => {
-    expect(getReminderBucket(reminders[0], now)).toBe("overdue");
-    expect(getReminderBucket(reminders[1], now)).toBe("upcoming");
+    expect(getReminderBucket(overdueReminder, now)).toBe("overdue");
+    expect(getReminderBucket(upcomingReminder, now)).toBe("upcoming");
   });
 
   it("keeps completed and cancelled reminders out of overdue", () => {
-    expect(getReminderBucket(reminders[2], now)).toBe("completed");
-    expect(getReminderBucket(reminders[3], now)).toBe("cancelled");
+    expect(getReminderBucket(completedReminder, now)).toBe("completed");
+    expect(getReminderBucket(cancelledReminder, now)).toBe("cancelled");
   });
 
   it("filters active, overdue, upcoming, completed, and cancelled reminders", () => {
