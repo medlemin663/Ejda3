@@ -7,6 +7,7 @@ name: CI
 # Re-run after tightening the RPC response types.
 # Verify formatter corrections before preview promotion.
 # Check the final market text wrapping and rating metadata.
+# Verify latest branch head after the final layout pass.
 
 on:
   pull_request:
