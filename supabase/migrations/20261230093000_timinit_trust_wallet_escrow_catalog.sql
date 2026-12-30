@@ -418,7 +418,7 @@ begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Service role required'; end if;
   if length(trim(coalesce(p_external_reference,'')))<4 or length(trim(coalesce(p_idempotency_key,'')))<8 then raise exception 'Verified refund reference required'; end if;
   select * into v_e from public.escrow_cases where id=p_escrow_id for update;
-  if not found or v_e.status not in ('disputed','refund_pending') then raise exception 'A documented refund decision is required'; end if;
+  if not found or v_e.status <> 'refund_pending' then raise exception 'A documented refund decision is required'; end if;
   v_ref:='ESC-REF-'||p_idempotency_key;
   select id into v_tx from public.wallet_journal_transactions where reference=v_ref;
   if v_tx is not null then return v_tx; end if;
