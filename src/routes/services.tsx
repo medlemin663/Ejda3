@@ -5,6 +5,7 @@ import { CalendarCheck2, Clock3, MapPin, Search, X, MessageCircle } from "lucide
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { buildAppointmentCalendarInvite } from "@/lib/appointment-calendar";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatMRU, toIso } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
@@ -106,10 +107,38 @@ function ServicesPage() {
         return;
       }
 
+      let calendarInviteDownloaded = false;
+      if (service) {
+        try {
+          const invite = buildAppointmentCalendarInvite({
+            uid: `${crypto.randomUUID()}@timinit.ink`,
+            serviceName: service.name,
+            businessName: service.businesses?.name,
+            city: service.city,
+            startsAt,
+            durationMinutes: service.duration_minutes,
+          });
+          const blob = new Blob([invite], { type: "text/calendar;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `timinit-appointment-${startsAt.toISOString().slice(0, 10)}.ics`;
+          link.click();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          calendarInviteDownloaded = true;
+        } catch (calendarError) {
+          console.error("[TIMINIT appointment calendar invite]", calendarError);
+        }
+      }
+
       setSelected(null);
       setDate("");
       setNotes("");
-      toast.success("تم تسجيل حجزك بنجاح");
+      toast.success(
+        calendarInviteDownloaded
+          ? "تم تسجيل طلب الموعد وتنزيل تذكير التقويم؛ تحقق من حالة الحجز في حسابك"
+          : "تم تسجيل طلب الموعد بنجاح",
+      );
       await queryClient.invalidateQueries({ queryKey: ["account"] });
       await queryClient.invalidateQueries({ queryKey: ["catalog", "services"] });
       navigate({ to: "/account" });
