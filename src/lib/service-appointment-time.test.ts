@@ -28,6 +28,6 @@ describe("getAppointmentEndTime", () => {
   });
 
   it("rejects dates whose calculated end exceeds the supported date range", () => {
-    expect(getAppointmentEndTime("275760-09-13T00:00:00.000Z", 60)).toBeNull();
+    expect(getAppointmentEndTime("+275760-09-12T23:59:59.999Z", 2)).toBeNull();
   });
 });
