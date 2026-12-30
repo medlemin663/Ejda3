@@ -3,6 +3,7 @@ name: CI
 # Feature-branch pushes are verified independently of the stacked pull-request base.
 # Keep the checks on after optional filter types and dynamic forms change.
 # Run formatting and validation on the exact branch head.
+# The catalogue RPC integration and delivery filters are part of this check.
 
 on:
   pull_request:
