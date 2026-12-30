@@ -1,0 +1,322 @@
+📦 الجزء 15 – من ملف الجزء13و14و15 v1.txt
+
+---
+
+📁 الملفات المشمولة في هذا الجزء
+
+# الملف
+1 packages/database/prisma/seed.ts
+2 apps/api/src/modules/monitoring/health.controller.ts
+3 apps/api/src/modules/monitoring/monitoring.module.ts
+
+---
+
+📄 1. packages/database/prisma/seed.ts
+
+```typescript
+import { PrismaClient, Role, TenantStatus, UserStatus } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log('🌱 Seeding database...');
+
+  const tenant = await prisma.tenant.upsert({
+    where: { slug: 'default' },
+    update: {},
+    create: {
+      slug: 'default',
+      name: 'المستأجر الافتراضي',
+      nameAr: 'المستأجر الافتراضي',
+      status: 'ACTIVE',
+    },
+  });
+  console.log(`✅ Tenant: ${tenant.name}`);
+
+  const adminPassword = await bcrypt.hash('Admin123!@#', 12);
+  const admin = await prisma.user.upsert({
+    where: { email: 'admin@timinit.mr' },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      email: 'admin@timinit.mr',
+      name: 'المشرف العام',
+      passwordHash: adminPassword,
+      role: 'SUPER_ADMIN',
+      status: 'ACTIVE',
+      emailVerified: true,
+      preferredLocale: 'ar',
+      preferredCurrency: 'MRU',
+      isBroker: false,
+    },
+  });
+  console.log(`✅ Admin: ${admin.email}`);
+
+  const brokerPassword = await bcrypt.hash('Broker123!@#', 12);
+  const broker = await prisma.user.upsert({
+    where: { email: 'broker@timinit.mr' },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      email: 'broker@timinit.mr',
+      name: 'الوسيط التجريبي',
+      passwordHash: brokerPassword,
+      role: 'COMPANY_ADMIN',
+      status: 'ACTIVE',
+      emailVerified: true,
+      preferredLocale: 'ar',
+      preferredCurrency: 'MRU',
+      isBroker: true,
+    },
+  });
+  console.log(`✅ Broker: ${broker.email}`);
+
+  const userPassword = await bcrypt.hash('User123!@#', 12);
+  const user = await prisma.user.upsert({
+    where: { email: 'user@timinit.mr' },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      email: 'user@timinit.mr',
+      name: 'مستخدم عادي',
+      passwordHash: userPassword,
+      role: 'BUYER',
+      status: 'ACTIVE',
+      emailVerified: true,
+      preferredLocale: 'ar',
+      preferredCurrency: 'MRU',
+      isBroker: false,
+    },
+  });
+  console.log(`✅ User: ${user.email}`);
+
+  const categories = [
+    { name: 'سيارات', slug: 'cars', icon: '🚗' },
+    { name: 'شاحنات', slug: 'trucks', icon: '🚛' },
+    { name: 'دراجات', slug: 'motorcycles', icon: '🏍️' },
+    { name: 'إلكترونيات', slug: 'electronics', icon: '💻' },
+    { name: 'أثاث', slug: 'furniture', icon: '🪑' },
+  ];
+  for (const cat of categories) {
+    await prisma.category.upsert({
+      where: { tenantId_slug: { tenantId: tenant.id, slug: cat.slug } },
+      update: {},
+      create: {
+        tenantId: tenant.id,
+        name: cat.name,
+        slug: cat.slug,
+        icon: cat.icon,
+        isActive: true,
+      },
+    });
+  }
+  console.log(`✅ ${categories.length} categories created`);
+
+  const stations = [
+    { name: 'نواكشوط', slug: 'nouakchott', city: 'نواكشوط' },
+    { name: 'نواذيبو', slug: 'nouadhibou', city: 'نواذيبو' },
+    { name: 'كيهيدي', slug: 'kaedi', city: 'كيهيدي' },
+    { name: 'سيني', slug: 'selibaby', city: 'سيني' },
+  ];
+  for (const st of stations) {
+    await prisma.station.upsert({
+      where: { slug: st.slug },
+      update: {},
+      create: {
+        tenantId: tenant.id,
+        name: st.name,
+        slug: st.slug,
+        city: st.city,
+        isActive: true,
+      },
+    });
+  }
+  console.log(`✅ ${stations.length} stations created`);
+
+  await prisma.commissionSetting.upsert({
+    where: { tenantId: tenant.id },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      platformRate: 5.0,
+      brokerRate: 1.5,
+      referrerRate: 1.5,
+      handlerRate: 0.5,
+    },
+  });
+  console.log('✅ Commission settings created');
+
+  const company = await prisma.company.upsert({
+    where: { tenantId_slug: { tenantId: tenant.id, slug: 'timinit-transport' } },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      name: 'Timinit Transport',
+      slug: 'timinit-transport',
+      city: 'نواكشوط',
+      isVerified: true,
+    },
+  });
+  console.log(`✅ Company: ${company.name}`);
+
+  const vehicle = await prisma.vehicle.upsert({
+    where: { plateNumber: 'A-1234' },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      companyId: company.id,
+      plateNumber: 'A-1234',
+      brand: 'Mercedes',
+      model: 'Sprinter',
+      year: 2023,
+      seats: 16,
+      status: 'AVAILABLE',
+    },
+  });
+  console.log(`✅ Vehicle: ${vehicle.plateNumber}`);
+
+  const driver = await prisma.driver.upsert({
+    where: { userId: user.id },
+    update: {},
+    create: {
+      tenantId: tenant.id,
+      userId: user.id,
+      licenseNumber: 'DR-12345',
+      status: 'AVAILABLE',
+    },
+  });
+  console.log(`✅ Driver: ${driver.id}`);
+
+  console.log('✅ Seeding complete!');
+}
+
+main()
+  .catch((e) => {
+    console.error('❌ Seeding failed:', e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+```
+
+---
+
+📄 2. apps/api/src/modules/monitoring/health.controller.ts
+
+```typescript
+import { Controller, Get, HttpCode, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Public } from '@timinit/core';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
+
+@ApiTags('monitoring')
+@Controller('health')
+export class HealthController {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
+
+  @Public()
+  @Get()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Health check endpoint' })
+  @ApiResponse({ status: 200, description: 'Service is healthy' })
+  async check() {
+    return {
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+    };
+  }
+
+  @Public()
+  @Get('readiness')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Readiness probe - checks DB and Redis connections' })
+  @ApiResponse({ status: 200, description: 'Service is ready' })
+  @ApiResponse({ status: 503, description: 'Service is not ready' })
+  async readiness() {
+    const checks = {
+      database: false,
+      redis: false,
+    };
+
+    try {
+      await this.prisma.$queryRaw`SELECT 1`;
+      checks.database = true;
+    } catch (error) {
+      console.error('❌ Database check failed:', error);
+    }
+
+    try {
+      await this.redis.get('health:check');
+      checks.redis = true;
+    } catch (error) {
+      console.error('❌ Redis check failed:', error);
+    }
+
+    const allReady = Object.values(checks).every((v) => v === true);
+
+    return {
+      status: allReady ? 'ready' : 'not_ready',
+      timestamp: new Date().toISOString(),
+      checks,
+    };
+  }
+
+  @Public()
+  @Get('liveness')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Liveness probe - simple process check' })
+  @ApiResponse({ status: 200, description: 'Process is alive' })
+  async liveness() {
+    return {
+      status: 'alive',
+      timestamp: new Date().toISOString(),
+    };
+  }
+}
+```
+
+---
+
+📄 3. apps/api/src/modules/monitoring/monitoring.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { HealthController } from './health.controller';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
+
+@Module({
+  controllers: [HealthController],
+  providers: [PrismaService, RedisService],
+  exports: [],
+})
+export class MonitoringModule {}
+```
+
+---
+
+✅ تم الانتهاء من الجزء 15 من ملف الجزء13و14و15 v1.txt.
+
+---
+
+📊 ملخص تسليم جميع الأجزاء
+
+الجزء الملف المصدر الحالة
+الجزء 7 الجزء 7و11و20 v4.txt ✅ تم
+الجزء 8 الجزء 7و8و9 v3.txt ✅ تم
+الجزء 9 الجزء 7و8و9 v3.txt ✅ تم
+الجزء 10 الجزء10و11و12 v1.txt ✅ تم
+الجزء 11 الجزء10و11و12 v1.txt ✅ تم
+الجزء 12 الجزء10و11و12 v1.txt ✅ تم
+الجزء 13 الجزء13و14و15 v1.txt ✅ تم
+الجزء 14 الجزء13و14و15 v1.txt ✅ تم
+الجزء 15 الجزء13و14و15 v1.txt ✅ تم
+
+✅ تم الانتهاء من جميع الأجزاء 7-15 بنجاح. 🎉

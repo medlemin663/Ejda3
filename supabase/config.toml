@@ -1,0 +1,50 @@
+# TIMINIT Supabase project configuration — mirror of the live project settings
+# verified read-only on 2026-12-26. This file documents the production state so
+# the repository matches reality; it is NOT applied automatically. Changing
+# production auth behavior requires an explicit decision and a `supabase config
+# push` (or dashboard change) — never edit production from this file blindly.
+
+project_id = "jlnkknirtzpegoeoefva"
+
+[api]
+# PostgREST schemas exposed through the Data API.
+schemas = ["public", "storage", "graphql_public"]
+# Max rows returned by a single API request.
+max_rows = 1000
+
+[db]
+# Local stack major version used for `supabase start` parity checks.
+major_version = 15
+
+[auth]
+# Email/password sign-in is the primary method. Phone OTP and Google OAuth
+# exist in the UI but their providers are NOT configured in production yet;
+# see docs/authentication-options-setup-ar.md before enabling either.
+enable_signup = true
+minimum_password_length = 8
+password_requirements = "letters_digits"
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+secure_password_change = true
+max_frequency = "60s"
+otp_expiry = 3600
+
+# Leaked-password (HIBP) protection is currently DISABLED in production.
+# Recorded here so the gap stays visible; enabling it is a dashboard/config
+# decision, not a code change.
+# password_hibp_enabled = false
+
+[auth.sms]
+# No SMS provider is configured in production; phone OTP sign-in depends on
+# provisioning one (Twilio/Vonage/etc.) in the dashboard first.
+enabled = true
+otp_expiry = 3600
+
+[storage]
+file_size_limit = "50MiB"
+
+[realtime]
+enabled = true

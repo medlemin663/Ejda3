@@ -1,0 +1,618 @@
+📦 الجزء 10 – من ملف الجزء10و11و12 v1.txt
+
+---
+
+📁 الملفات المشمولة في هذا الجزء
+
+# الملف
+1 apps/api/src/modules/favorites/dto/index.ts
+2 apps/api/src/modules/favorites/favorites.service.ts
+3 apps/api/src/modules/favorites/favorites.controller.ts
+4 apps/api/src/modules/favorites/favorites.module.ts
+5 apps/api/src/modules/inquiries/dto/index.ts
+6 apps/api/src/modules/inquiries/inquiries.service.ts
+7 apps/api/src/modules/inquiries/inquiries.controller.ts
+8 apps/api/src/modules/inquiries/inquiries.module.ts
+
+---
+
+📄 1. apps/api/src/modules/favorites/dto/index.ts
+
+```typescript
+import { z } from 'zod';
+
+export interface FavoriteQueryDto {
+  page?: number;
+  limit?: number;
+}
+
+export const toggleFavoriteSchema = z.object({
+  listingId: z.string().cuid(),
+});
+
+export const favoriteQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type ToggleFavoriteDto = z.infer<typeof toggleFavoriteSchema>;
+export type FavoriteQueryDto = z.infer<typeof favoriteQuerySchema>;
+```
+
+---
+
+📄 2. apps/api/src/modules/favorites/favorites.service.ts
+
+```typescript
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { AppError } from '@timinit/core';
+import { ToggleFavoriteDto, FavoriteQueryDto } from './dto';
+
+const FAVORITE_SELECT = {
+  id: true,
+  createdAt: true,
+  listing: {
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      price: true,
+      currency: true,
+      status: true,
+      city: true,
+      images: { select: { id: true, url: true, isPrimary: true }, take: 1 },
+    },
+  },
+} as const;
+
+@Injectable()
+export class FavoritesService {
+  private readonly logger = new Logger(FavoritesService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async toggle(dto: ToggleFavoriteDto, tenantId: string, userId: string) {
+    const listing = await this.prisma.listing.findFirst({
+      where: { id: dto.listingId, tenantId, deletedAt: null },
+      select: { id: true, favoritesCount: true },
+    });
+    if (!listing) throw AppError.notFound('MKT_401');
+
+    const existing = await this.prisma.favorite.findUnique({
+      where: { userId_listingId: { userId, listingId: dto.listingId } },
+      select: { id: true },
+    });
+
+    if (existing) {
+      await this.prisma.$transaction([
+        this.prisma.favorite.delete({ where: { id: existing.id } }),
+        this.prisma.listing.update({
+          where: { id: dto.listingId },
+          data: { favoritesCount: { decrement: 1 } },
+        }),
+      ]);
+      this.logger.log(`❌ Favorite removed: user ${userId} listing ${dto.listingId}`);
+      return { favorited: false };
+    } else {
+      await this.prisma.$transaction([
+        this.prisma.favorite.create({
+          data: { userId, listingId: dto.listingId },
+        }),
+        this.prisma.listing.update({
+          where: { id: dto.listingId },
+          data: { favoritesCount: { increment: 1 } },
+        }),
+      ]);
+      this.logger.log(`✅ Favorite added: user ${userId} listing ${dto.listingId}`);
+      return { favorited: true };
+    }
+  }
+
+  async findMyFavorites(tenantId: string, userId: string, query: FavoriteQueryDto) {
+    const { page = 1, limit = 20 } = query;
+    const safeLimit = Math.min(limit, 100);
+
+    const [data, total] = await Promise.all([
+      this.prisma.favorite.findMany({
+        where: {
+          userId,
+          listing: { tenantId, deletedAt: null },
+        },
+        select: FAVORITE_SELECT,
+        skip: (page - 1) * safeLimit,
+        take: safeLimit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.favorite.count({
+        where: { userId, listing: { tenantId, deletedAt: null } },
+      }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit),
+        hasNext: page * safeLimit < total,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  async isFavorited(listingId: string, userId: string) {
+    const favorite = await this.prisma.favorite.findUnique({
+      where: { userId_listingId: { userId, listingId } },
+      select: { id: true },
+    });
+    return { favorited: !!favorite };
+  }
+}
+```
+
+---
+
+📄 3. apps/api/src/modules/favorites/favorites.controller.ts
+
+```typescript
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Query,
+  Param,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { FavoritesService } from './favorites.service';
+import { ToggleFavoriteDto, FavoriteQueryDto, favoriteQuerySchema } from './dto';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { ZodValidationPipe, CurrentUser, AuthUser } from '@timinit/core';
+import { ParseUUIDPipe } from '../../common/pipes/parse-uuid.pipe';
+
+@ApiTags('favorites')
+@Controller('favorites')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth('JWT-auth')
+export class FavoritesController {
+  constructor(private readonly favoritesService: FavoritesService) {}
+
+  @Post('toggle')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Toggle favorite for a listing' })
+  @ApiResponse({ status: 200, description: 'Favorite toggled successfully' })
+  @ApiResponse({ status: 404, description: 'Listing not found' })
+  async toggle(
+    @Body(new ZodValidationPipe(toggleFavoriteSchema)) dto: ToggleFavoriteDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.favoritesService.toggle(dto, user.tenantId!, user.id);
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Get my favorites' })
+  @ApiResponse({ status: 200, description: 'List of favorites' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  async findMyFavorites(
+    @Query(new ZodValidationPipe(favoriteQuerySchema)) query: FavoriteQueryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.favoritesService.findMyFavorites(user.tenantId!, user.id, query);
+  }
+
+  @Get('check/:listingId')
+  @ApiOperation({ summary: 'Check if listing is favorited' })
+  @ApiResponse({ status: 200, description: 'Favorite status' })
+  async isFavorited(
+    @Param('listingId', ParseUUIDPipe) listingId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.favoritesService.isFavorited(listingId, user.id);
+  }
+}
+```
+
+---
+
+📄 4. apps/api/src/modules/favorites/favorites.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { FavoritesService } from './favorites.service';
+import { FavoritesController } from './favorites.controller';
+import { PrismaService } from '../../prisma/prisma.service';
+
+@Module({
+  controllers: [FavoritesController],
+  providers: [FavoritesService, PrismaService],
+  exports: [FavoritesService],
+})
+export class FavoritesModule {}
+```
+
+---
+
+📄 5. apps/api/src/modules/inquiries/dto/index.ts
+
+```typescript
+import { z } from 'zod';
+
+export interface InquiryQueryDto {
+  page?: number;
+  limit?: number;
+  listingId?: string;
+  isRead?: boolean;
+}
+
+export const createInquirySchema = z.object({
+  listingId: z.string().cuid(),
+  message: z.string().min(10).max(2000),
+});
+
+export const replyInquirySchema = z.object({
+  reply: z.string().min(2).max(2000),
+});
+
+export const inquiryQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  listingId: z.string().cuid().optional(),
+  isRead: z.coerce.boolean().optional(),
+});
+
+export type CreateInquiryDto = z.infer<typeof createInquirySchema>;
+export type ReplyInquiryDto = z.infer<typeof replyInquirySchema>;
+export type InquiryQueryDto = z.infer<typeof inquiryQuerySchema>;
+```
+
+---
+
+📄 6. apps/api/src/modules/inquiries/inquiries.service.ts
+
+```typescript
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '@timinit/database';
+import { AppError } from '@timinit/core';
+import { CreateInquiryDto, ReplyInquiryDto, InquiryQueryDto } from './dto';
+
+const INQUIRY_SELECT = {
+  id: true,
+  message: true,
+  reply: true,
+  isRead: true,
+  createdAt: true,
+  updatedAt: true,
+  sender: { select: { id: true, name: true } },
+  recipient: { select: { id: true, name: true } },
+  listing: { select: { id: true, title: true, slug: true } },
+} as const;
+
+@Injectable()
+export class InquiriesService {
+  private readonly logger = new Logger(InquiriesService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(dto: CreateInquiryDto, senderId: string, tenantId: string) {
+    const listing = await this.prisma.listing.findFirst({
+      where: { id: dto.listingId, tenantId, deletedAt: null },
+      select: { id: true, userId: true, inquiriesCount: true },
+    });
+    if (!listing) throw AppError.notFound('MKT_401');
+
+    if (listing.userId === senderId) {
+      throw AppError.badRequest('MKT_410', 'Cannot inquire on your own listing');
+    }
+
+    const recent = await this.prisma.inquiry.findFirst({
+      where: {
+        listingId: dto.listingId,
+        senderId,
+        createdAt: { gt: new Date(Date.now() - 5 * 60 * 1000) },
+      },
+      select: { id: true },
+    });
+    if (recent) {
+      throw AppError.badRequest('MKT_409', 'You already sent an inquiry recently');
+    }
+
+    const inquiry = await this.prisma.$transaction(async (tx) => {
+      const inquiry = await tx.inquiry.create({
+        data: {
+          tenantId,
+          listingId: dto.listingId,
+          senderId,
+          recipientId: listing.userId,
+          message: dto.message,
+        },
+        select: INQUIRY_SELECT,
+      });
+
+      await tx.listing.update({
+        where: { id: dto.listingId },
+        data: { inquiriesCount: { increment: 1 } },
+      });
+
+      return inquiry;
+    });
+
+    this.logger.log(`✅ Inquiry created: ${inquiry.id}`);
+    return inquiry;
+  }
+
+  async reply(id: string, dto: ReplyInquiryDto, userId: string, tenantId: string) {
+    const inquiry = await this.prisma.inquiry.findFirst({
+      where: { id, tenantId },
+      select: { id: true, listing: { select: { userId: true } } },
+    });
+    if (!inquiry) throw AppError.notFound('MKT_401');
+
+    if (inquiry.listing.userId !== userId) {
+      throw AppError.forbidden('MKT_403', 'Only listing owner can reply');
+    }
+
+    const updated = await this.prisma.inquiry.update({
+      where: { id },
+      data: { reply: dto.reply, isRead: false },
+      select: INQUIRY_SELECT,
+    });
+
+    this.logger.log(`✅ Inquiry replied: ${id}`);
+    return updated;
+  }
+
+  async findReceived(tenantId: string, userId: string, query: InquiryQueryDto) {
+    const { page = 1, limit = 20, listingId, isRead } = query;
+    const safeLimit = Math.min(limit, 100);
+
+    const where: any = {
+      tenantId,
+      listing: { userId, deletedAt: null },
+    };
+    if (listingId) where.listingId = listingId;
+    if (isRead !== undefined) where.isRead = isRead;
+
+    const [data, total] = await Promise.all([
+      this.prisma.inquiry.findMany({
+        where,
+        select: INQUIRY_SELECT,
+        skip: (page - 1) * safeLimit,
+        take: safeLimit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.inquiry.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit),
+        hasNext: page * safeLimit < total,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  async findSent(tenantId: string, senderId: string, query: InquiryQueryDto) {
+    const { page = 1, limit = 20, isRead } = query;
+    const safeLimit = Math.min(limit, 100);
+
+    const where: any = {
+      tenantId,
+      senderId,
+      listing: { deletedAt: null },
+    };
+    if (isRead !== undefined) where.isRead = isRead;
+
+    const [data, total] = await Promise.all([
+      this.prisma.inquiry.findMany({
+        where,
+        select: INQUIRY_SELECT,
+        skip: (page - 1) * safeLimit,
+        take: safeLimit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.inquiry.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit: safeLimit,
+        totalPages: Math.ceil(total / safeLimit),
+        hasNext: page * safeLimit < total,
+        hasPrev: page > 1,
+      },
+    };
+  }
+
+  async markAsRead(id: string, tenantId: string, userId: string) {
+    const inquiry = await this.prisma.inquiry.findFirst({
+      where: { id, tenantId, senderId: userId },
+      select: { id: true },
+    });
+    if (!inquiry) throw AppError.notFound('MKT_401');
+
+    const updated = await this.prisma.inquiry.update({
+      where: { id },
+      data: { isRead: true },
+      select: INQUIRY_SELECT,
+    });
+
+    this.logger.log(`✅ Inquiry marked as read: ${id}`);
+    return updated;
+  }
+
+  async remove(id: string, userId: string, tenantId: string) {
+    const inquiry = await this.prisma.inquiry.findFirst({
+      where: { id, tenantId, OR: [{ senderId: userId }, { listing: { userId } }] },
+      select: { id: true },
+    });
+    if (!inquiry) throw AppError.notFound('MKT_401');
+
+    await this.prisma.inquiry.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+
+    this.logger.log(`✅ Inquiry deleted: ${id}`);
+    return { success: true, message: 'Inquiry deleted successfully' };
+  }
+}
+```
+
+---
+
+📄 7. apps/api/src/modules/inquiries/inquiries.controller.ts
+
+```typescript
+import {
+  Controller,
+  Post,
+  Get,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { InquiriesService } from './inquiries.service';
+import { CreateInquiryDto, ReplyInquiryDto, InquiryQueryDto, inquiryQuerySchema } from './dto';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { ZodValidationPipe, CurrentUser, AuthUser } from '@timinit/core';
+import { ParseUUIDPipe } from '../../common/pipes/parse-uuid.pipe';
+
+@ApiTags('inquiries')
+@Controller('inquiries')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth('JWT-auth')
+export class InquiriesController {
+  constructor(private readonly inquiriesService: InquiriesService) {}
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Send an inquiry about a listing' })
+  @ApiResponse({ status: 201, description: 'Inquiry sent successfully' })
+  @ApiResponse({ status: 400, description: 'Cannot inquire on own listing or duplicate' })
+  @ApiResponse({ status: 404, description: 'Listing not found' })
+  async create(
+    @Body(new ZodValidationPipe(createInquirySchema)) dto: CreateInquiryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.inquiriesService.create(dto, user.id, user.tenantId!);
+  }
+
+  @Post(':id/reply')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reply to an inquiry' })
+  @ApiResponse({ status: 200, description: 'Reply sent successfully' })
+  @ApiResponse({ status: 403, description: 'Only listing owner can reply' })
+  @ApiResponse({ status: 404, description: 'Inquiry not found' })
+  async reply(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(replyInquirySchema)) dto: ReplyInquiryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.inquiriesService.reply(id, dto, user.id, user.tenantId!);
+  }
+
+  @Get('received')
+  @ApiOperation({ summary: 'Get inquiries received (as listing owner)' })
+  @ApiResponse({ status: 200, description: 'List of received inquiries' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiQuery({ name: 'listingId', required: false, type: String })
+  @ApiQuery({ name: 'isRead', required: false, type: Boolean })
+  async findReceived(
+    @Query(new ZodValidationPipe(inquiryQuerySchema)) query: InquiryQueryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.inquiriesService.findReceived(user.tenantId!, user.id, query);
+  }
+
+  @Get('sent')
+  @ApiOperation({ summary: 'Get inquiries sent (as inquirer)' })
+  @ApiResponse({ status: 200, description: 'List of sent inquiries' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiQuery({ name: 'isRead', required: false, type: Boolean })
+  async findSent(
+    @Query(new ZodValidationPipe(inquiryQuerySchema)) query: InquiryQueryDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.inquiriesService.findSent(user.tenantId!, user.id, query);
+  }
+
+  @Patch(':id/read')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Mark inquiry as read' })
+  @ApiResponse({ status: 200, description: 'Inquiry marked as read' })
+  @ApiResponse({ status: 404, description: 'Inquiry not found' })
+  async markAsRead(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.inquiriesService.markAsRead(id, user.tenantId!, user.id);
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Soft delete inquiry' })
+  @ApiResponse({ status: 200, description: 'Inquiry deleted successfully' })
+  @ApiResponse({ status: 404, description: 'Inquiry not found' })
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.inquiriesService.remove(id, user.id, user.tenantId!);
+  }
+}
+```
+
+---
+
+📄 8. apps/api/src/modules/inquiries/inquiries.module.ts
+
+```typescript
+import { Module } from '@nestjs/common';
+import { InquiriesService } from './inquiries.service';
+import { InquiriesController } from './inquiries.controller';
+import { PrismaService } from '../../prisma/prisma.service';
+
+@Module({
+  controllers: [InquiriesController],
+  providers: [InquiriesService, PrismaService],
+  exports: [InquiriesService],
+})
+export class InquiriesModule {}
+```
+
+---
+
+✅ تم الانتهاء من الجزء 10 من ملف الجزء10و11و12 v1.txt.

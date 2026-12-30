@@ -1,0 +1,97 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797180601219,
+      "tag": "0000_timinit_identity_business_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797180665434,
+      "tag": "0001_timinit_operations_engine",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797180902558,
+      "tag": "0002_timinit_operation_transitions_and_referrals",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797181059870,
+      "tag": "0003_timinit_notifications_and_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797209109971,
+      "tag": "0004_timinit_commission_double_entry_ledger",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797209136372,
+      "tag": "0005_timinit_expanded_commerce_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797209173920,
+      "tag": "0006_timinit_media_and_digital_queues",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797404445390,
+      "tag": "0007_timinit_admin_role_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797404474482,
+      "tag": "0008_timinit_points_operation_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797466379381,
+      "tag": "0009_timinit_security_access_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797466421967,
+      "tag": "0010_timinit_points_transfers_redemptions_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797466453276,
+      "tag": "0011_timinit_notifications_reminders_support",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797590195960,
+      "tag": "0012_bind_listing_media_reads_to_owner",
+      "breakpoints": true
+    }
+  ]
+}

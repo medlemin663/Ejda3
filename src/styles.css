@@ -1,0 +1,585 @@
+/* TIMINIT — GLOBAL DESIGN SYSTEM Version: 3.0 Framework: Tailwind CSS 4 Direction: RTL / LTR Languages: Arabic / French / English Primary: #0D5F3C Secondary: #F5A623 ========================================================= */ /* --------------------------------------------------------- 01. TAILWIND CSS 4 --------------------------------------------------------- */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css"; /* Dark mode variant */
+@custom-variant dark (&:where(.dark, .dark *)); /* --------------------------------------------------------- 02. THEME TOKENS --------------------------------------------------------- */
+@theme inline {
+  /* Typography */
+  --font-sans: "Cairo", "Inter", sans-serif;
+  --font-latin: "Inter", sans-serif;
+  --font-arabic: "Cairo", sans-serif; /* Radius */
+  --radius-xs: calc(var(--radius) - 6px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-full: 9999px; /* Background */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground); /* Cards */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground); /* Popovers */
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground); /* Brand */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-sun: var(--sun);
+  --color-sun-foreground: var(--sun-foreground); /* States */
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground); /* Borders */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring); /* Extended Brand Palette */
+  --color-brand-50: #edf7f1;
+  --color-brand-100: #d7eddf;
+  --color-brand-200: #b3dec3;
+  --color-brand-300: #82c9a0;
+  --color-brand-400: #4eaa77;
+  --color-brand-500: #27865a;
+  --color-brand-600: #0d5f3c;
+  --color-brand-700: #0a4d32;
+  --color-brand-800: #083d29;
+  --color-brand-900: #062f20;
+  --color-gold-50: #fff9eb;
+  --color-gold-100: #fff0c9;
+  --color-gold-200: #ffe099;
+  --color-gold-300: #ffcc66;
+  --color-gold-400: #f5a623;
+  --color-gold-500: #db8b13;
+  --color-gold-600: #b86c0c;
+  --color-gold-700: #89530b;
+} /* --------------------------------------------------------- 03. LIGHT THEME --------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --radius: 1rem; /* Main */
+  --background: #f7faf8;
+  --foreground: #18372b; /* Surfaces */
+  --card: #ffffff;
+  --card-foreground: #18372b;
+  --popover: #ffffff;
+  --popover-foreground: #18372b; /* Brand */
+  --primary: #0d5f3c;
+  --primary-foreground: #ffffff;
+  --secondary: #e8f2ec;
+  --secondary-foreground: #0d5f3c;
+  --sun: #f5a623;
+  --sun-foreground: #382300; /* Neutral */
+  --muted: #f0f4f1;
+  --muted-foreground: #66766d;
+  --accent: #fff2d9;
+  --accent-foreground: #89530b; /* Feedback */
+  --destructive: #c43c3c;
+  --destructive-foreground: #ffffff;
+  --success: #27865a;
+  --success-foreground: #ffffff;
+  --warning: #d99018;
+  --warning-foreground: #382300;
+  --info: #2874bd;
+  --info-foreground: #ffffff; /* Borders */
+  --border: #e1eae4;
+  --input: #d6e2da;
+  --ring: #3b8a64; /* Extended */
+  --overlay: rgb(12 32 21 / 48%);
+  --shadow-color: 24 55 43;
+} /* --------------------------------------------------------- 04. DARK THEME --------------------------------------------------------- */
+.dark {
+  color-scheme: dark;
+  --background: #101b15;
+  --foreground: #edf5ef;
+  --card: #17251d;
+  --card-foreground: #edf5ef;
+  --popover: #17251d;
+  --popover-foreground: #edf5ef;
+  --primary: #45a879;
+  --primary-foreground: #071b11;
+  --secondary: #20372a;
+  --secondary-foreground: #d9eee1;
+  --sun: #f5a623;
+  --sun-foreground: #382300;
+  --muted: #1e2c23;
+  --muted-foreground: #a2b5a8;
+  --accent: #3b301d;
+  --accent-foreground: #ffd58c;
+  --destructive: #e05a5a;
+  --destructive-foreground: #ffffff;
+  --success: #45a879;
+  --success-foreground: #071b11;
+  --warning: #f5b84d;
+  --warning-foreground: #382300;
+  --info: #4c9be0;
+  --info-foreground: #071b2c;
+  --border: #2c4033;
+  --input: #344b3b;
+  --ring: #65bd91;
+  --overlay: rgb(0 0 0 / 65%);
+  --shadow-color: 0 0 0;
+} /* --------------------------------------------------------- 05. BASE LAYER --------------------------------------------------------- */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--color-border);
+  }
+  html {
+    min-width: 320px;
+    scroll-behavior: smooth;
+    background: var(--color-background);
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    min-width: 320px;
+    min-height: 100vh;
+    margin: 0;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled,
+  input:disabled,
+  textarea:disabled,
+  select:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  a {
+    color: inherit;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 3px;
+  }
+  img,
+  svg,
+  video,
+  canvas {
+    display: block;
+    max-width: 100%;
+  }
+  img {
+    height: auto;
+  }
+  input,
+  textarea,
+  select {
+    accent-color: var(--color-primary);
+  }
+  textarea {
+    resize: vertical;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 3px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  [aria-invalid="true"] {
+    border-color: var(--color-destructive) !important;
+  }
+} /* --------------------------------------------------------- 06. TYPOGRAPHY --------------------------------------------------------- */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin-block: 0;
+    color: var(--color-foreground);
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+  }
+  h2 {
+    font-size: clamp(1.65rem, 3vw, 2.5rem);
+  }
+  h3 {
+    font-size: clamp(1.3rem, 2vw, 1.75rem);
+  }
+  p {
+    margin-block: 0 1rem;
+  }
+  small {
+    font-size: 0.875rem;
+  }
+  strong {
+    font-weight: 700;
+  }
+} /* --------------------------------------------------------- 07. SCROLLBARS --------------------------------------------------------- */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-muted-foreground) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--color-muted-foreground);
+  } /* Removed pseudo-class chaining on a vendor pseudo-element for Lightning CSS compatibility. */
+} /* --------------------------------------------------------- 08. CUSTOM UTILITIES — SURFACES --------------------------------------------------------- */
+@utility surface-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow:
+    0 1px 2px rgb(var(--shadow-color) / 4%),
+    0 14px 38px -30px rgb(13 95 60 / 28%);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+  &:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
+  }
+}
+@utility surface-glass {
+  border: 1px solid rgb(255 255 255 / 20%);
+  background: rgb(255 255 255 / 75%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+@utility surface-muted {
+  border: 1px solid var(--color-border);
+  background: var(--color-muted);
+} /* --------------------------------------------------------- 09. BRAND UTILITIES --------------------------------------------------------- */
+@utility hero-pattern {
+  background-color: var(--color-primary);
+  background-image:
+    radial-gradient(ellipse at 85% 15%, rgb(245 166 35 / 20%), transparent 32%),
+    radial-gradient(ellipse at 10% 90%, rgb(255 255 255 / 10%), transparent 35%),
+    radial-gradient(rgb(255 255 255 / 12%) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    24px 24px;
+}
+@utility brand-gradient {
+  background-image: linear-gradient(135deg, #0d5f3c 0%, #14764c 55%, #27865a 100%);
+}
+@utility gold-gradient {
+  background-image: linear-gradient(135deg, #f5a623 0%, #ffd078 100%);
+} /* --------------------------------------------------------- 10. LAYOUT UTILITIES --------------------------------------------------------- */
+@utility section-shell {
+  width: min(100% - 2rem, 78rem);
+  margin-inline: auto;
+}
+@utility page-container {
+  width: min(100% - 2rem, 90rem);
+  margin-inline: auto;
+}
+@utility content-narrow {
+  width: min(100% - 2rem, 48rem);
+  margin-inline: auto;
+}
+@utility full-bleed {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+} /* --------------------------------------------------------- 11. ACCESSIBILITY UTILITIES --------------------------------------------------------- */
+@utility focus-ring {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  &:focus-visible {
+    outline-color: var(--color-ring);
+  }
+}
+@utility sr-only-focusable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  &:focus {
+    position: fixed;
+    z-index: 9999;
+    width: auto;
+    height: auto;
+    padding: 0.75rem 1rem;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    background: var(--color-card);
+    color: var(--color-foreground);
+  }
+} /* --------------------------------------------------------- 12. STATUS UTILITIES --------------------------------------------------------- */
+@utility status-success {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 12%, transparent);
+}
+@utility status-warning {
+  color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 14%, transparent);
+}
+@utility status-danger {
+  color: var(--color-destructive);
+  background: color-mix(in srgb, var(--color-destructive) 12%, transparent);
+}
+@utility status-info {
+  color: var(--color-info);
+  background: color-mix(in srgb, var(--color-info) 12%, transparent);
+} /* --------------------------------------------------------- 13. ANIMATIONS --------------------------------------------------------- */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes slide-in-inline {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@utility animate-rise {
+  animation: rise-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility animate-fade {
+  animation: fade-in 0.35s ease both;
+}
+@utility animate-scale {
+  animation: scale-in 0.3s ease both;
+}
+@utility animate-slide {
+  animation: slide-in-inline 0.35s ease both;
+}
+@utility animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+@utility animate-spin-slow {
+  animation: spin-slow 2s linear infinite;
+} /* --------------------------------------------------------- 14. FORM UTILITIES --------------------------------------------------------- */
+@utility field-base {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-foreground);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+  &::placeholder {
+    color: var(--color-muted-foreground);
+  }
+  &:focus {
+    border-color: var(--color-ring);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ring) 18%, transparent);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-destructive);
+  }
+} /* --------------------------------------------------------- 15. INTERACTION STATES --------------------------------------------------------- */
+@layer base {
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
+  button:disabled:hover {
+    transform: none;
+  }
+  a:focus-visible,
+  button:focus-visible {
+    border-radius: 0.25rem;
+  }
+  [aria-busy="true"] {
+    cursor: progress;
+  }
+  [data-loading="true"] {
+    pointer-events: none;
+    opacity: 0.7;
+  }
+} /* --------------------------------------------------------- 16. RTL / LTR SUPPORT --------------------------------------------------------- */
+@layer base {
+  html[dir="rtl"] {
+    text-align: right;
+  }
+  html[dir="ltr"] {
+    text-align: left;
+  }
+  [dir="rtl"] .text-start {
+    text-align: right;
+  }
+  [dir="ltr"] .text-start {
+    text-align: left;
+  }
+  [dir="rtl"] .text-end {
+    text-align: left;
+  }
+  [dir="ltr"] .text-end {
+    text-align: right;
+  }
+  input[type="email"],
+  input[type="url"],
+  input[type="tel"],
+  input[type="number"],
+  [dir="ltr"] .latin-content {
+    direction: ltr;
+    text-align: left;
+  }
+  .force-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .force-rtl {
+    direction: rtl;
+    unicode-bidi: isolate;
+  }
+  bdi,
+  [dir="auto"] {
+    unicode-bidi: isolate;
+  }
+} /* --------------------------------------------------------- 17. RESPONSIVE LAYOUT --------------------------------------------------------- */
+@media (max-width: 640px) {
+  .section-shell,
+  .page-container {
+    width: min(100% - 1.25rem, 78rem);
+  }
+  body {
+    font-size: 15px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1024px) {
+  .section-shell,
+  .page-container {
+    width: min(100% - 2rem, 78rem);
+  }
+} /* --------------------------------------------------------- 18. HOVER EFFECTS --------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .surface-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 36px -24px rgb(13 95 60 / 25%);
+  }
+} /* --------------------------------------------------------- 19. REDUCED MOTION --------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+} /* --------------------------------------------------------- 20. PRINT --------------------------------------------------------- */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  a {
+    text-decoration: underline;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .surface-card {
+    break-inside: avoid;
+  }
+}
