@@ -18,6 +18,7 @@ import {
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +87,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <Button asChild variant="ghost" className="hidden rounded-xl sm:inline-flex">
               <Link to={user ? "/studio" : "/auth"}>
                 {user ? <LayoutDashboard /> : null}
@@ -114,6 +116,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="section-shell grid grid-cols-2 gap-2 border-t py-4 sm:grid-cols-3 xl:hidden"
             aria-label="قائمة الخدمات"
           >
+            <div className="col-span-2 flex justify-end border-b pb-2 sm:col-span-3">
+              <LanguageSwitcher />
+            </div>
             {primaryNavigation.map(({ to, label, icon: Icon }) => (
               <Link
                 key={to}
