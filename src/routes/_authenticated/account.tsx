@@ -9,6 +9,7 @@ import {
   Copy,
   Bell,
   Gift,
+  FileDown,
   Headphones,
   LogOut,
   MapPin,
@@ -18,6 +19,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
+import { buildOperationsCsv } from "@/lib/operations-export";
 import { friendlyAuthError, validatePasswordStrength } from "@/lib/auth-errors";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
@@ -100,6 +102,35 @@ function AccountPage() {
       toast.error("تعذر حفظ الملف الشخصي. تحقق من البيانات والاتصال ثم حاول مجدداً.");
     } finally {
       setSavingProfile(false);
+    }
+  }
+  function exportOperations() {
+    if (data.operations.length === 0) {
+      toast.info("لا توجد عمليات لتصديرها");
+      return;
+    }
+    try {
+      const csv = buildOperationsCsv(
+        data.operations.map((operation) => ({
+          reference: operation.reference,
+          operationType: operationLabels[operation.operation_type] ?? operation.operation_type,
+          businessName: operation.businesses?.name ?? "",
+          status: statusLabels[operation.status] ?? operation.status,
+          createdAt: formatDate(operation.created_at),
+          amountMru: operation.amount_mru,
+        })),
+      );
+      const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `timinit-operations-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success("تم تجهيز سجل العمليات للتنزيل");
+    } catch (error) {
+      console.error("[TIMINIT operations export]", error);
+      toast.error("تعذر تصدير سجل العمليات. حاول مجدداً.");
     }
   }
   async function logout() {
@@ -416,15 +447,31 @@ function AccountPage() {
       </nav>
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_320px]">
         <section>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-extrabold">أحدث العمليات</h2>
-            <Button asChild size="sm" variant="outline">
-              <Link to="/operations">
-                كل العمليات
-                <ArrowLeft />
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={exportOperations}
+                disabled={data.operations.length === 0}
+              >
+                <FileDown className="size-4" />
+                تصدير CSV
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/operations">
+                  كل العمليات
+                  <ArrowLeft />
+                </Link>
+              </Button>
+            </div>
           </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            يشمل التصدير آخر {data.operations.length} عملية محمّلة لحسابك (بحد أقصى 50)، ولا يتضمن
+            بيانات حسابات أو عملاء آخرين.
+          </p>
           {data.operations.length === 0 ? (
             <div className="mt-4">
               <EmptyState
