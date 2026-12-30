@@ -166,6 +166,12 @@ begin
   end if;
   select * into v_operation from public.operations where id = p_operation_id for update;
   if not found or v_operation.status in ('cancelled','refunded') or v_operation.business_id is null then raise exception 'Operation is not fundable'; end if;
+  if exists (
+    select 1 from public.businesses b
+    where b.id = v_operation.business_id and b.owner_id = v_operation.customer_id
+  ) then
+    raise exception 'A business owner cannot fund their own escrow transaction';
+  end if;
   if p_amount_mru <> v_operation.amount_mru then raise exception 'Funding must match the full operation amount'; end if;
   select id into v_buyer_account from public.wallet_accounts where owner_id = v_operation.customer_id and bucket = 'held';
   select id into v_clearing from public.wallet_accounts where code = 'WALLET-PLATFORM-CLEARING';
@@ -589,7 +595,7 @@ create or replace function public.search_catalog_products(
 ) language sql stable set search_path = public as $$
   with recursive category_tree as (
     select c.id from public.categories c where p_category_id is not null and c.id=p_category_id
-    union all
+    union
     select child.id from public.categories child join category_tree parent on child.parent_id=parent.id
   ), candidates as (
     select p.id as product_id,p.name as product_name,p.description,p.price_mru,p.condition,p.sale_type,
