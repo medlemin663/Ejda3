@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
-import { formatMRU } from "@/lib/format";
+import { formatMRU, formatNumber } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
@@ -548,12 +548,29 @@ function MarketPage() {
                     <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
                       {product.description || "منتج معروض من متجر مسجل على TIMINIT."}
                     </p>
-                    <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Store className="size-3.5" />
-                      {product.stores?.name}
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Store className="size-3.5" />
+                        {product.stores?.name}
+                      </span>
                       <span>·</span>
-                      <MapPin className="size-3.5" />
-                      {product.stores?.city}
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="size-3.5" />
+                        {product.stores?.city}
+                      </span>
+                      {product.neighborhood && <span>· {product.neighborhood}</span>}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      {Number(product.review_count) > 0 && (
+                        <span className="rounded-full bg-secondary px-2 py-1 font-semibold">
+                          ★ {formatNumber(product.average_rating)} ({formatNumber(product.review_count)})
+                        </span>
+                      )}
+                      {product.offers_delivery && (
+                        <span className="rounded-full bg-secondary px-2 py-1 font-semibold">
+                          التوصيل متاح
+                        </span>
+                      )}
                     </div>
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
