@@ -1,3 +1,5 @@
+import { operationLabels } from "@/lib/format";
+
 export type MerchantOperationInboxRow = {
   id: string;
   business_id: string | null;
@@ -28,7 +30,7 @@ export function filterMerchantOperations<T extends MerchantOperationInboxRow>(
 
     const searchable = [
       operation.reference,
-      operation.operation_type,
+      operationLabels[operation.operation_type] ?? operation.operation_type,
       operation.businesses?.name ?? "",
     ]
       .join(" ")
