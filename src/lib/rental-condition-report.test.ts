@@ -11,7 +11,12 @@ const report: RentalConditionReportInput = {
   inspectedAt: "2026-12-30T12:00:00.000Z",
   odometerOrUsage: "عداد 120 ساعة",
   items: [
-    { itemKey: "engine", label: "المحرك", rating: "good", photoObjectPaths: ["rental/123/engine.jpg"] },
+    {
+      itemKey: "engine",
+      label: "المحرك",
+      rating: "good",
+      photoObjectPaths: ["rental/123/engine.jpg"],
+    },
     { itemKey: "body", label: "الهيكل", rating: "fair", note: "خدوش بسيطة" },
   ],
   acknowledged: true,
@@ -35,8 +40,13 @@ describe("rental condition report contract", () => {
       validateRentalConditionReport({
         ...report,
         items: [
-          report.items[0]!,
-          { itemKey: "engine", label: "عنصر آخر", rating: "broken" as "good", photoObjectPaths: ["../x.svg"] },
+          report.items[0] ?? { itemKey: "fallback", label: "عنصر احتياطي", rating: "good" },
+          {
+            itemKey: "engine",
+            label: "عنصر آخر",
+            rating: "broken" as "good",
+            photoObjectPaths: ["../x.svg"],
+          },
         ],
       }),
     ).toEqual(["duplicate_item_key", "invalid_item", "photo_path_invalid"]);
