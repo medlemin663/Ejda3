@@ -149,11 +149,6 @@ function DiscoverPage() {
           <Link
             key={to}
             to={to}
-            search={
-              to === "/transport"
-                ? { from: city, to: "", date: "", sort: "departure" }
-                : { q, city, sort: "newest" }
-            }
             className="surface-card rounded-2xl p-4 transition-transform hover:-translate-y-0.5"
           >
             <Icon className="size-6 text-primary" />
