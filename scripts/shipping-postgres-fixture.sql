@@ -46,6 +46,7 @@ create table public.transport_companies (
   business_id uuid not null references public.businesses(id),
   is_active boolean not null default true
 );
+grant select on public.businesses, public.transport_companies to anon, authenticated;
 
 create or replace function public.is_business_owner(_business_id uuid)
 returns boolean
