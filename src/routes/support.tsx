@@ -299,22 +299,22 @@ function SupportPage() {
             ) : (
               visibleTickets.map((ticket) => (
                 <article key={ticket.id} className="surface-card rounded-2xl p-5">
-                <div className="flex flex-wrap justify-between gap-2">
-                  <h3 className="font-bold">{ticket.subject}</h3>
-                  <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
-                    {supportStatusLabels[ticket.status] ?? ticket.status}
-                  </span>
-                </div>
-                <p className="mt-2 text-sm text-muted-foreground">{ticket.message}</p>
-                <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
-                  {ticket.reference} · {formatDate(ticket.created_at)}
-                </p>
-                {ticket.admin_response && (
-                  <div className="mt-4 rounded-xl bg-secondary p-4 text-sm">
-                    <b>رد فريق الدعم:</b>
-                    <p className="mt-1 leading-7">{ticket.admin_response}</p>
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <h3 className="font-bold">{ticket.subject}</h3>
+                    <span className="rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+                      {supportStatusLabels[ticket.status] ?? ticket.status}
+                    </span>
                   </div>
-                )}
+                  <p className="mt-2 text-sm text-muted-foreground">{ticket.message}</p>
+                  <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
+                    {ticket.reference} · {formatDate(ticket.created_at)}
+                  </p>
+                  {ticket.admin_response && (
+                    <div className="mt-4 rounded-xl bg-secondary p-4 text-sm">
+                      <b>رد فريق الدعم:</b>
+                      <p className="mt-1 leading-7">{ticket.admin_response}</p>
+                    </div>
+                  )}
                 </article>
               ))
             )}
