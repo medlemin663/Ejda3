@@ -74,6 +74,7 @@ function MarketPage() {
   const [inStock, setInStock] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [onlyStore, setOnlyStore] = useState("");
+  const [userId, setUserId] = useState<string | null>(null);
   useEffect(() => {
     setAddress(readAddress(userId));
   }, [userId]);
@@ -111,7 +112,6 @@ function MarketPage() {
   const [loading, setLoading] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [userId, setUserId] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     const {
