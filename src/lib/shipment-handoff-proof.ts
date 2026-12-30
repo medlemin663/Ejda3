@@ -49,9 +49,6 @@ export function validateShipmentHandoffProof(
   return issues;
 }
 
-export function canRecordShipmentHandoff(
-  kind: ShipmentHandoffKind,
-  status: string,
-): boolean {
+export function canRecordShipmentHandoff(kind: ShipmentHandoffKind, status: string): boolean {
   return kind === "pickup" ? status === "accepted" : status === "out_for_delivery";
 }
