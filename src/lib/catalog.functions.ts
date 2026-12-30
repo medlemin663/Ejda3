@@ -36,6 +36,9 @@ const catalogInput = z.object({
   saleType: z.enum(["sale", "rent", "exchange", "service"]).optional(),
   minPrice: z.number().finite().min(0).optional(),
   maxPrice: z.number().finite().min(0).optional(),
+  from: z.string().trim().max(80).optional().default(""),
+  to: z.string().trim().max(80).optional().default(""),
+  departureDate: z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/).optional(),
 });
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
@@ -97,15 +100,24 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
           .limit(30)
       : Promise.resolve({ data: [], error: null }),
     include("transport")
-      ? db
-          .from("trips")
-          .select(
-            "id,departure_at,arrival_at,price_mru,seats_available,status,routes(origin,destination,transport_companies(businesses(name,phone)))",
-          )
-          .eq("status", "scheduled")
-          .gte("departure_at", new Date().toISOString())
-          .order("departure_at")
-          .limit(30)
+      ? (() => {
+          let query = db
+            .from("trips")
+            .select(
+              "id,departure_at,arrival_at,price_mru,seats_available,status,routes!inner(origin,destination,transport_companies(businesses(name,phone)))",
+            )
+            .eq("status", "scheduled")
+            .gte("departure_at", new Date().toISOString());
+          if (input.from) query = query.ilike("routes.origin", `%${input.from}%`);
+          if (input.to) query = query.ilike("routes.destination", `%${input.to}%`);
+          if (input.departureDate) {
+            const start = new Date(`${input.departureDate}T00:00:00.000Z`);
+            const end = new Date(start);
+            end.setUTCDate(end.getUTCDate() + 1);
+            query = query.gte("departure_at", start.toISOString()).lt("departure_at", end.toISOString());
+          }
+          return query.order("departure_at").limit(100);
+        })()
       : Promise.resolve({ data: [], error: null }),
   ]);
   const failure = [
