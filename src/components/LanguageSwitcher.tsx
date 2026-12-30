@@ -39,9 +39,7 @@ export function LanguageSwitcher() {
   }
 
   return (
-    <label className="sr-only">
-      لغة المنصة
-      <select
+    <select
         aria-label="لغة المنصة"
         value={locale}
         onChange={(event) => changeLocale(event.target.value)}
@@ -52,7 +50,6 @@ export function LanguageSwitcher() {
             {item.label}
           </option>
         ))}
-      </select>
-    </label>
+    </select>
   );
 }
