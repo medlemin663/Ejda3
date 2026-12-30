@@ -57,7 +57,11 @@ export function validateRentalConditionReport(
   const keys = input.items.map((item) => item.itemKey.trim());
   if (new Set(keys).size !== keys.length) issues.push("duplicate_item_key");
   for (const item of input.items) {
-    if (!item.itemKey.trim() || !item.label.trim() || !rentalConditionRatings.includes(item.rating)) {
+    if (
+      !item.itemKey.trim() ||
+      !item.label.trim() ||
+      !rentalConditionRatings.includes(item.rating)
+    ) {
       issues.push("invalid_item");
     }
     if ((item.note?.length ?? 0) > 1000) issues.push("item_note_too_long");
