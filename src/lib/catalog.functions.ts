@@ -48,6 +48,7 @@ const catalogInput = z.object({
     .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular"])
     .optional()
     .default("newest"),
+  page: z.number().int().min(1).max(100000).optional().default(1),
 });
 
 type CatalogSearchRow = {
@@ -124,13 +125,15 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             p_longitude: null,
             p_radius_km: null,
             p_sort: sort,
-            p_limit: 100,
-            p_offset: 0,
+            p_limit: 25,
+            p_offset: (input.page - 1) * 24,
           });
           if (error) return { data: null, error };
-          const searchRows = (rows ?? []) as CatalogSearchRow[];
+          const fetchedRows = (rows ?? []) as CatalogSearchRow[];
+          const hasMore = fetchedRows.length > 24;
+          const searchRows = fetchedRows.slice(0, 24);
           const ids = searchRows.map((row) => row.product_id);
-          if (ids.length === 0) return { data: [], error: null };
+          if (ids.length === 0) return { data: [], hasMore: false, error: null };
           const details = await db
             .from("products")
             .select("id,stock,media_urls,stores(phone)")
@@ -138,6 +141,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
           if (details.error) return { data: null, error: details.error };
           const detailById = new Map((details.data ?? []).map((item) => [item.id, item]));
           return {
+            hasMore,
             data: searchRows.map((row) => {
               const detail = detailById.get(row.product_id);
               return {
@@ -265,6 +269,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
     categories: categoryRows,
     cities: cities.data ?? [],
     products: productRows.map(withSignedMedia),
+    productsHasMore: products.hasMore ?? false,
     services: services.data ?? [],
     rentals: rentalRows.map(withSignedMedia),
     trips: trips.data ?? [],
