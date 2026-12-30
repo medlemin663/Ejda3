@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Package, Search, Truck } from "lucide-react";
+import { CheckCircle2, Circle, Package, Search, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +8,11 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { shipmentStatusLabels, type ShipmentStatus } from "@/lib/transport-shipping";
+import {
+  normalizeShipmentTrackingEvents,
+  shipmentStatusLabels,
+  type ShipmentStatus,
+} from "@/lib/transport-shipping";
 import { callShipmentRpc } from "@/lib/shipment-rpc";
 
 const searchSchema = z.object({
@@ -22,6 +26,7 @@ type TrackingResult = {
   destination: string;
   created_at: string;
   updated_at: string;
+  events: { status: ShipmentStatus; created_at: string }[];
 };
 
 export const Route = createFileRoute("/shipping")({
@@ -35,6 +40,41 @@ function ShippingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [tracking, setTracking] = useState<TrackingResult | null>(null);
+
+  async function loadTracking(code: string) {
+    const { data: timelineData, error: timelineError } = await callShipmentRpc(
+      "get_shipment_tracking_timeline",
+      { p_tracking_code: code },
+    );
+    if (!timelineError && Array.isArray(timelineData) && timelineData[0]) {
+      const row = timelineData[0] as Record<string, unknown>;
+      setTracking({
+        tracking_code: String(row.tracking_code ?? code),
+        status: String(row.status ?? ""),
+        origin: String(row.origin ?? ""),
+        destination: String(row.destination ?? ""),
+        created_at: String(row.created_at ?? ""),
+        updated_at: String(row.updated_at ?? ""),
+        events: normalizeShipmentTrackingEvents(row.events),
+      });
+      return;
+    }
+
+    // Compatibility fallback while the additive timeline migration is being deployed.
+    const { data, error } = await callShipmentRpc("get_shipment_tracking", {
+      p_tracking_code: code,
+    });
+    if (error) throw error;
+    const first = Array.isArray(data) ? data[0] : null;
+    setTracking(
+      first
+        ? {
+            ...(first as Omit<TrackingResult, "events">),
+            events: [],
+          }
+        : null,
+    );
+  }
 
   async function createRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -105,11 +145,11 @@ function ShippingPage() {
       formElement.reset();
       navigate({ to: "/shipping", search: { tracking: "" } });
       if (typeof data === "string") {
-        const { data: rows } = await callShipmentRpc("get_shipment_tracking", {
-          p_tracking_code: data,
-        });
-        const first = Array.isArray(rows) ? rows[0] : null;
-        if (first) setTracking(first as unknown as TrackingResult);
+        try {
+          await loadTracking(data);
+        } catch (trackingError) {
+          console.error("[TIMINIT shipment tracking after create]", trackingError);
+        }
       }
     } catch (error) {
       console.error("[TIMINIT shipment request]", error);
@@ -131,13 +171,10 @@ function ShippingPage() {
     }
     setTrackingLoading(true);
     try {
-      const { data, error } = await callShipmentRpc("get_shipment_tracking", {
-        p_tracking_code: value,
-      });
-      if (error) throw error;
-      const first = Array.isArray(data) ? data[0] : null;
-      setTracking((first as unknown as TrackingResult | null) ?? null);
-      if (!first) toast.error("لم نعثر على شحنة بهذا الرقم");
+      await loadTracking(value);
+      if (!tracking && !search.tracking) {
+        // The next render receives the fetched result; no personal shipment data is returned.
+      }
       navigate({ to: "/shipping", search: { tracking: value } });
     } catch (error) {
       console.error("[TIMINIT shipment tracking]", error);
@@ -216,6 +253,37 @@ function ShippingPage() {
                 <p className="mt-2">الحالة: {status ? shipmentStatusLabels[status] : tracking.status}</p>
                 <p className="mt-1">{tracking.origin} ← {tracking.destination}</p>
                 <p className="mt-1 text-xs text-muted-foreground">آخر تحديث: {new Date(tracking.updated_at).toLocaleString("ar-MR")}</p>
+                {tracking.events.length > 0 && (
+                  <div className="mt-4 border-t pt-4">
+                    <h3 className="mb-3 font-bold">سجل تحديثات الشحنة</h3>
+                    <ol className="space-y-3">
+                      {tracking.events.map((event, index) => {
+                        const eventDate = new Date(event.created_at);
+                        const validDate = Number.isFinite(eventDate.getTime());
+                        const isLatest = index === tracking.events.length - 1;
+                        return (
+                          <li key={`${event.status}-${event.created_at}-${index}`} className="flex gap-3">
+                            {isLatest ? (
+                              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
+                            ) : (
+                              <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                            )}
+                            <div className="min-w-0">
+                              <p className={isLatest ? "font-bold" : "text-muted-foreground"}>
+                                {shipmentStatusLabels[event.status]}
+                              </p>
+                              {validDate && (
+                                <time dateTime={event.created_at} className="text-xs text-muted-foreground">
+                                  {eventDate.toLocaleString("ar-MR")}
+                                </time>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                )}
               </div>
             )}
             <p className="mt-3 text-xs text-muted-foreground">التتبع العام لا يعرض أسماء أو أرقام هواتف أطراف الشحنة.</p>
