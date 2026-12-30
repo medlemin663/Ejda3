@@ -8,7 +8,7 @@ export type OperationsCsvRow = {
 };
 
 function escapeCsvText(value: string): string {
-  const safeValue = /^[\\s\\u0000-\\u001f]*[=+@-]/.test(value) ? `'${value}` : value;
+  const safeValue = /^[\s\u0000-\u001f]*[=+@-]/.test(value) ? `'${value}` : value;
   return `"${safeValue.replace(/"/g, '""')}"`;
 }
 
