@@ -20,7 +20,7 @@ function escapeCsvText(value: string): string {
 export function buildOperationsCsv(rows: readonly OperationsCsvRow[]): string {
   const header = ["رقم المرجع", "نوع العملية", "النشاط", "الحالة", "التاريخ", "المبلغ (MRU)"];
   const records = rows.map((row) => {
-    const amount = Number(row.amountMru);
+    const amount = row.amountMru === null || row.amountMru === "" ? Number.NaN : Number(row.amountMru);
     return [
       escapeCsvText(row.reference),
       escapeCsvText(row.operationType),
