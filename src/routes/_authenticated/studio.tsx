@@ -20,7 +20,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
-import { accountQuery } from "@/lib/queries";
+import { accountQuery, catalogQuery } from "@/lib/queries";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,19 @@ function StudioPage() {
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
   const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const submitSupportTicket = useServerFn(createSupportTicket);
+  const { data: marketCatalog } = useQuery({
+    ...catalogQuery("", "market"),
+    enabled: tab === "market",
+  });
+  const selectedCategory = marketCatalog?.categories.find(
+    (category) => category.id === selectedCategoryId,
+  );
+  const categoryAttributeSchema = (selectedCategory?.attributes_schema ?? {}) as Record<
+    string,
+    { type?: string; options?: string[]; label_ar?: string; min?: number; max?: number; required?: boolean }
+  >;
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
@@ -535,11 +547,34 @@ function StudioPage() {
                   }
                   await run(
                     async () => {
+                      if (!selectedCategoryId) {
+                        toast.error("اختر تصنيفاً للمنتج");
+                        return { error: { message: "category_required" } };
+                      }
+                      const attributes = Object.fromEntries(
+                        Object.entries(categoryAttributeSchema).flatMap(([key, definition]) => {
+                          const raw = field(form, `attribute_${key}`);
+                          if (!raw) return [];
+                          if (definition.type === "number") {
+                            const value = Number(raw);
+                            if (!Number.isFinite(value) || (definition.min !== undefined && value < definition.min) || (definition.max !== undefined && value > definition.max)) {
+                              throw new Error(`قيمة الخاصية ${definition.label_ar ?? key} غير صالحة`);
+                            }
+                            return [[key, value]];
+                          }
+                          if (definition.type === "boolean") return [[key, raw === "true"]];
+                          return [[key, raw]];
+                        }),
+                      );
                       const mediaUrls = files?.length
                         ? await uploadListingMedia(files, "products")
                         : [];
                       return supabase.from("products").insert({
                         store_id: field(form, "store_id"),
+                        category_id: selectedCategoryId,
+                        condition: field(form, "condition") || "new",
+                        sale_type: field(form, "sale_type") || "sale",
+                        attributes,
                         name: field(form, "name"),
                         description: field(form, "description"),
                         price_mru: Number(field(form, "price")),
@@ -569,6 +604,98 @@ function StudioPage() {
                   </Select>
                 </div>
                 <Field label="اسم المنتج" name="name" required />
+                <div>
+                  <Label>تصنيف المنتج</Label>
+                  <Select
+                    name="category_id"
+                    value={selectedCategoryId}
+                    onValueChange={setSelectedCategoryId}
+                    required
+                  >
+                    <SelectTrigger className="mt-2">
+                      <SelectValue placeholder="اختر المجال والتصنيف" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(marketCatalog?.categories ?? [])
+                        .filter((category) => category.sector === "market")
+                        .map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name_ar}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>حالة المنتج</Label>
+                    <Select name="condition" defaultValue="new">
+                      <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="new">جديد</SelectItem>
+                        <SelectItem value="used">مستعمل</SelectItem>
+                        <SelectItem value="refurbished">مجدد</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>نوع المعاملة</Label>
+                    <Select name="sale_type" defaultValue="sale">
+                      <SelectTrigger className="mt-2"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sale">بيع</SelectItem>
+                        <SelectItem value="rent">تأجير</SelectItem>
+                        <SelectItem value="exchange">مبادلة</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                {selectedCategory && Object.keys(categoryAttributeSchema).length > 0 && (
+                  <div className="rounded-xl border bg-muted/30 p-4">
+                    <p className="mb-3 text-sm font-bold">مواصفات {selectedCategory.name_ar}</p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {Object.entries(categoryAttributeSchema).map(([key, definition]) => (
+                        <div key={key}>
+                          <Label htmlFor={`attribute-${key}`}>
+                            {definition.label_ar ?? key.replaceAll("_", " ")}
+                          </Label>
+                          {definition.type === "select" ? (
+                            <Select name={`attribute_${key}`}>
+                              <SelectTrigger id={`attribute-${key}`} className="mt-2">
+                                <SelectValue placeholder="اختر قيمة" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {(definition.options ?? []).map((option) => (
+                                  <SelectItem key={option} value={option}>{option}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          ) : definition.type === "boolean" ? (
+                            <Select name={`attribute_${key}`}>
+                              <SelectTrigger id={`attribute-${key}`} className="mt-2">
+                                <SelectValue placeholder="حدد الخيار" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="true">نعم</SelectItem>
+                                <SelectItem value="false">لا</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <Input
+                              id={`attribute-${key}`}
+                              name={`attribute_${key}`}
+                              type={definition.type === "number" ? "number" : definition.type === "date" ? "date" : "text"}
+                              min={definition.min}
+                              max={definition.max}
+                              required={definition.required}
+                              className="mt-2"
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   <Field
                     label="السعر بالأوقية"
