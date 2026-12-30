@@ -43,9 +43,7 @@ export type ShipmentInputIssue =
   | "invalid_weight"
   | "invalid_dimensions";
 
-export function validateShipmentInput(
-  input: ShipmentEstimateInput,
-): ShipmentInputIssue[] {
+export function validateShipmentInput(input: ShipmentEstimateInput): ShipmentInputIssue[] {
   const issues: ShipmentInputIssue[] = [];
   const origin = input.origin.trim();
   const destination = input.destination.trim();
@@ -71,11 +69,7 @@ export function validateShipmentInput(
   }
 
   if (input.dimensionsCm) {
-    const values = [
-      input.dimensionsCm.length,
-      input.dimensionsCm.width,
-      input.dimensionsCm.height,
-    ];
+    const values = [input.dimensionsCm.length, input.dimensionsCm.width, input.dimensionsCm.height];
     if (values.some((value) => !Number.isFinite(value) || value <= 0 || value > 2000)) {
       issues.push("invalid_dimensions");
     }
@@ -117,8 +111,7 @@ export function estimateShipmentFee(
       Number.isFinite(card.maximumWeightKg) &&
       card.maximumWeightKg > 0 &&
       (card.volumetricDivisorCm3PerKg === null ||
-        (Number.isFinite(card.volumetricDivisorCm3PerKg) &&
-          card.volumetricDivisorCm3PerKg > 0))
+        (Number.isFinite(card.volumetricDivisorCm3PerKg) && card.volumetricDivisorCm3PerKg > 0))
     );
   });
 
