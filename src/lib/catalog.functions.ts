@@ -30,6 +30,12 @@ function publicClient() {
 const catalogInput = z.object({
   search: z.string().trim().max(100).optional().default(""),
   sector: z.enum(["all", "market", "services", "rental", "transport"]).optional().default("all"),
+  categoryId: z.string().uuid().optional(),
+  city: z.string().trim().max(80).optional().default(""),
+  condition: z.enum(["new", "used", "refurbished"]).optional(),
+  saleType: z.enum(["sale", "rent", "exchange", "service"]).optional(),
+  minPrice: z.number().finite().min(0).optional(),
+  maxPrice: z.number().finite().min(0).optional(),
 });
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
@@ -50,15 +56,22 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       .order("name_ar")
       .limit(50),
     include("market")
-      ? db
-          .from("products")
-          .select(
-            "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
-          )
-          .eq("is_active", true)
-          .ilike("name", `%${search}%`)
-          .order("created_at", { ascending: false })
-          .limit(30)
+      ? (() => {
+          let query = db
+            .from("products")
+            .select(
+              "id,name,description,price_mru,stock,image_url,media_urls,store_id,category_id,condition,sale_type,stores!inner(name,city,phone)",
+            )
+            .eq("is_active", true)
+            .ilike("name", `%${search}%`);
+          if (input.categoryId) query = query.eq("category_id", input.categoryId);
+          if (input.city) query = query.eq("stores.city", input.city);
+          if (input.condition) query = query.eq("condition", input.condition);
+          if (input.saleType) query = query.eq("sale_type", input.saleType);
+          if (input.minPrice !== undefined) query = query.gte("price_mru", input.minPrice);
+          if (input.maxPrice !== undefined) query = query.lte("price_mru", input.maxPrice);
+          return query.order("created_at", { ascending: false }).limit(100);
+        })()
       : Promise.resolve({ data: [], error: null }),
     include("services")
       ? db
