@@ -29,20 +29,20 @@ create function auth.uid()
 returns uuid
 language sql
 stable
-as $
+as $uid$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$;
+$uid$;
 
 create function auth.role()
 returns text
 language sql
 stable
-as $
+as $role$
   select coalesce(
     nullif(current_setting('request.jwt.claim.role', true), ''),
     auth.jwt() ->> 'role'
   );
-$;
+$role$;
 
 grant execute on function auth.role() to authenticated, service_role;
 
@@ -315,12 +315,12 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $business_owner$
   select exists (
     select 1 from public.businesses b
     where b.id = _business_id and b.owner_id = (select auth.uid())
   );
-$;
+$business_owner$;
 
 grant select on public.businesses, public.categories, public.stores, public.products to anon, authenticated;
 
