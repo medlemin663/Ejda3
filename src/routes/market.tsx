@@ -101,13 +101,11 @@ function MarketPage() {
   });
   const favoriteSet = new Set(favoriteIds);
   function toggleCompare(productId: string) {
-    setComparedIds((current) => {
-      const next = toggleComparedProduct(current, productId);
-      if (next.length === current.length && !current.includes(productId)) {
-        toast.info("يمكنك مقارنة 3 منتجات كحد أقصى");
-      }
-      return next;
-    });
+    if (!comparedIds.includes(productId) && comparedIds.length >= 3) {
+      toast.info("يمكنك مقارنة 3 منتجات كحد أقصى");
+      return;
+    }
+    setComparedIds(toggleComparedProduct(comparedIds, productId));
   }
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const storeName =
