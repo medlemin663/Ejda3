@@ -66,6 +66,7 @@ insert into public.user_roles(user_id, role) values
 \ir ../migrations/20261231123000_harden_capability_application_review.sql
 \ir ../migrations/20261231130000_engine_runtime_foundation.sql
 \ir ../migrations/20261231133000_capability_catalog_engine_alignment.sql
+\ir ../migrations/20261231140000_capability_application_submission_guards.sql
 
 -- Catalog: exact 28 primary families from the source spec; child taxonomy is a separate task.
 do $$
@@ -146,7 +147,7 @@ end;
 $$;
 
 -- A cannot mark their own fee paid or alter the fee amount.
-do $$
+do $
 begin
   begin
     update public.capability_applications
@@ -156,7 +157,69 @@ begin
   exception when insufficient_privilege then null;
   end;
 end;
-$$;
+$;
+
+-- A cannot submit until the required fee is confirmed by trusted server code.
+do $
+begin
+  begin
+    update public.capability_applications set status='submitted'
+    where applicant_id='11111111-1111-4111-8111-111111111111';
+    raise exception 'FAIL: application submitted with unpaid required fee';
+  exception when insufficient_privilege or check_violation then null;
+  end;
+end;
+$;
+
+-- Only service_role can confirm payment; then the applicant may submit.
+reset role;
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select set_config('request.jwt.claim.sub','',true);
+update public.capability_applications
+set fee_paid=5000, fee_status='paid'
+where applicant_id='11111111-1111-4111-8111-111111111111';
+reset role;
+
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+update public.capability_applications set status='submitted'
+where applicant_id='11111111-1111-4111-8111-111111111111';
+
+-- Admin cannot approve while the required document remains pending.
+select set_config('request.jwt.claim.sub','44444444-4444-4444-8444-444444444444',true);
+do $
+begin
+  begin
+    update public.capability_applications set status='approved'
+    where applicant_id='11111111-1111-4111-8111-111111111111';
+    raise exception 'FAIL: admin approved without accepted required document';
+  exception when check_violation then null;
+  end;
+end;
+$;
+
+update public.capability_application_documents
+set status='accepted', reviewed_by='44444444-4444-4444-8444-444444444444',
+    reviewed_at=now()
+where document_code='transport_license';
+update public.capability_applications set status='under_review'
+where applicant_id='11111111-1111-4111-8111-111111111111';
+update public.capability_applications set status='approved'
+where applicant_id='11111111-1111-4111-8111-111111111111';
+
+do $
+begin
+  if not exists (
+    select 1 from public.entity_capabilities
+    where applicant_id='11111111-1111-4111-8111-111111111111'
+      and capability_id='urban_transport' and status='active'
+  ) then
+    raise exception 'FAIL: approved application did not grant the capability';
+  end if;
+end;
+$;
 
 -- A cannot read B's application even when it exists.
 reset role;
@@ -164,15 +227,16 @@ insert into public.capability_applications(applicant_id, business_id, capability
 values ('22222222-2222-4222-8222-222222222222',
         'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','urban_transport','draft');
 set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-do $$
+do $
 begin
   if exists (select 1 from public.capability_applications
              where applicant_id='22222222-2222-4222-8222-222222222222') then
     raise exception 'FAIL: applicant A can read applicant B application';
   end if;
 end;
-$$;
+$;
 
 reset role;
 select 'PASS: capability migrations, 28-family seed, eight disabled engines, applicant isolation and guarded activation paths' as result;
