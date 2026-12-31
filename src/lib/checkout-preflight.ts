@@ -33,7 +33,7 @@ export function reconcileCheckoutCart(
 
   const refreshed: CheckoutCartLine[] = [];
   const changedProductIds: string[] = [];
-  let failure: CheckoutPreflight extends infer _T ? string | null : never = null;
+  let failure: "missing_product" | "invalid_snapshot" | "insufficient_stock" | "price_changed" | null = null;
 
   for (const line of cart) {
     const product = byId.get(line.id);
@@ -70,7 +70,7 @@ export function reconcileCheckoutCart(
   if (failure) {
     return {
       ok: false,
-      reason: failure as "missing_product" | "invalid_snapshot" | "insufficient_stock" | "price_changed",
+      reason: failure,
       lines: refreshed,
       changedProductIds,
     };
