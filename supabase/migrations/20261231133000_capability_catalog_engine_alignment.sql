@@ -78,7 +78,7 @@ create policy "Applicants submit eligible capability applications"
       from public.capability_requirements r
       where r.capability_id = capability_applications.capability_id
         and r.is_required
-        and r.requirement_type in ('document','fee')
+        and (r.requirement_type = 'fee' or (r.requirement_type = 'document' and r.document_required))
     )
     and not exists (
       select 1
