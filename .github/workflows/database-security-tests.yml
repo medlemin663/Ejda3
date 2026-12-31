@@ -42,3 +42,6 @@ jobs:
 
       - name: Run isolated PostgreSQL security regression tests
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/security_regression.sql
+
+      - name: Run capability and engine migration integration tests
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/capability_engine_regression.sql
