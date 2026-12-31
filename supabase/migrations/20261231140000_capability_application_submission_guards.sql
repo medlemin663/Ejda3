@@ -49,14 +49,19 @@ as $$
             and r.is_required
             and r.requirement_type = 'fee'
         ), 0)
-        and coalesce(p_fee_paid, 0) >= coalesce((
-          select sum(r.fee_amount)
-          from public.capability_requirements r
-          where r.capability_id = p_capability_id
-            and r.is_required
-            and r.requirement_type = 'fee'
-        ), 0)
-        and p_fee_status in ('paid','waived')
+        and (
+          p_fee_status = 'waived'
+          or (
+            p_fee_status = 'paid'
+            and coalesce(p_fee_paid, 0) >= coalesce((
+              select sum(r.fee_amount)
+              from public.capability_requirements r
+              where r.capability_id = p_capability_id
+                and r.is_required
+                and r.requirement_type = 'fee'
+            ), 0)
+          )
+        )
       )
     )
     and not exists (
@@ -233,8 +238,8 @@ begin
       and r.requirement_type = 'fee';
 
     if v_required_fee > 0 and (
-      new.fee_paid < v_required_fee
-      or new.fee_status not in ('paid','waived')
+      new.fee_status not in ('paid','waived')
+      or (new.fee_status = 'paid' and new.fee_paid < v_required_fee)
     ) then
       raise exception 'Capability fee not paid' using errcode = '23514';
     end if;
