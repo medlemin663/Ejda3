@@ -26,20 +26,20 @@ describe("shipment package weight contract", () => {
   });
 
   it("uses actual weight when it exceeds volumetric weight", () => {
+    expect(estimateShipmentWeight({ ...parcel, actualWeightKg: 18 })).toEqual({
+      volumeCm3: 60000,
+      volumetricWeightKg: 12,
+      actualWeightKg: 18,
+      billableWeightKg: 18,
+    });
+  });
+
+  it("uses volumetric weight when it exceeds actual weight", () => {
     expect(estimateShipmentWeight(parcel)).toEqual({
       volumeCm3: 60000,
       volumetricWeightKg: 12,
       actualWeightKg: 8,
       billableWeightKg: 12,
-    });
-  });
-
-  it("uses volumetric weight when it exceeds actual weight", () => {
-    expect(estimateShipmentWeight({ ...parcel, actualWeightKg: 15 })).toEqual({
-      volumeCm3: 60000,
-      volumetricWeightKg: 12,
-      actualWeightKg: 15,
-      billableWeightKg: 15,
     });
   });
 
