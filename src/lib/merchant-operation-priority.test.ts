@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prioritizeMerchantOperations } from "./merchant-operation-priority";
+import { getMerchantOperationNextAction, prioritizeMerchantOperations } from "./merchant-operation-priority";
 
 const now = Date.parse("2026-12-31T12:00:00.000Z");
 const rows = [
@@ -44,7 +44,6 @@ describe("merchant operation follow-up priority", () => {
 
 describe("merchant operation next action", () => {
   it("guides the merchant to the action supported by each active status", async () => {
-    const { getMerchantOperationNextAction } = await import("./merchant-operation-priority");
     expect(getMerchantOperationNextAction("pending")).toContain("أكّده");
     expect(getMerchantOperationNextAction("confirmed")).toContain("ابدأ");
     expect(getMerchantOperationNextAction("paid")).toContain("ابدأ");
