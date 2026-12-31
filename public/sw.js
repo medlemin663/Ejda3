@@ -1,21 +1,33 @@
 const CACHE_VERSION = "timinit-shell-v2";
-const SHELL = ["/", "/offline.html", "/manifest.webmanifest", "/timinit.svg", "/timinit-maskable.svg"];
+const SHELL = [
+  "/",
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/timinit.svg",
+  "/timinit-maskable.svg",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()),
+    caches
+      .open(CACHE_VERSION)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key.startsWith("timinit-shell-") && key !== CACHE_VERSION)
-          .map((key) => caches.delete(key)),
-      ),
-    ).then(() => self.clients.claim()),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("timinit-shell-") && key !== CACHE_VERSION)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -34,30 +46,35 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/storage/") ||
     url.pathname.startsWith("/functions/") ||
     url.pathname.startsWith("/account")
-  ) return;
+  ) {
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).then((response) => {
-        // Only cache the public root document. Do not cache authenticated route HTML.
-        if (url.pathname === "/" && response.ok) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.put("/", copy)));
-        }
-        return response;
-      }).catch(async () => {
-        if (url.pathname === "/") {
-          return (await caches.match("/")) || caches.match("/offline.html");
-        }
-        return caches.match("/offline.html");
-      }),
+      fetch(request)
+        .then((response) => {
+          // Only cache the public root document. Do not cache authenticated route HTML.
+          if (url.pathname === "/" && response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.put("/", copy)));
+          }
+          return response;
+        })
+        .catch(async () => {
+          if (url.pathname === "/") {
+            return (await caches.match("/")) || caches.match("/offline.html");
+          }
+          return caches.match("/offline.html");
+        }),
     );
     return;
   }
 
   // Cache only same-origin build assets and public app icons. Avoid arbitrary image URLs.
   const isBuildAsset = url.pathname.startsWith("/assets/");
-  const isPublicIcon = url.pathname.startsWith("/icons/") ||
+  const isPublicIcon =
+    url.pathname.startsWith("/icons/") ||
     url.pathname === "/timinit.svg" ||
     url.pathname === "/timinit-maskable.svg";
   if (!isBuildAsset && !isPublicIcon && url.pathname !== "/manifest.webmanifest") return;
