@@ -9,6 +9,32 @@ create role authenticated nologin;
 create role service_role nologin bypassrls;
 
 create schema auth;
+create schema storage;
+create table storage.buckets (
+  id text primary key,
+  name text not null unique,
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text not null references storage.buckets(id),
+  name text not null,
+  unique(bucket_id, name)
+);
+create function storage.foldername(p_name text)
+returns text[] language sql immutable as $
+  select case
+    when array_length(parts, 1) > 1 then parts[1:array_length(parts, 1) - 1]
+    else '{}'::text[]
+  end
+  from (select string_to_array(p_name, '/') as parts) s
+$;
+alter table storage.objects enable row level security;
+grant usage on schema storage to authenticated, service_role;
+grant select, insert, delete on storage.objects to authenticated;
+grant all on storage.buckets, storage.objects to service_role;
 create table auth.users (id uuid primary key, email text);
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
@@ -151,9 +177,34 @@ $$;
 
 -- The applicant may attach metadata only to their own draft; not to another account's application.
 insert into public.capability_application_documents(application_id, document_code, storage_path)
-select id, 'transport_license', 'capability-applications/a/transport-license.pdf'
+select id, 'transport_license',
+       applicant_id::text || '/' || id::text || '/transport_license/license.pdf'
 from public.capability_applications
 where applicant_id='11111111-1111-4111-8111-111111111111';
+
+-- The private bucket accepts only the applicant's own draft and required document path.
+insert into storage.objects(bucket_id, name)
+select 'capability-documents', d.storage_path
+from public.capability_application_documents d
+join public.capability_applications a on a.id = d.application_id
+where a.applicant_id='11111111-1111-4111-8111-111111111111';
+
+do $
+begin
+  if (select count(*) from storage.objects where bucket_id='capability-documents') <> 1 then
+    raise exception 'FAIL: applicant could not upload their own required document';
+  end if;
+  begin
+    insert into storage.objects(bucket_id, name)
+    select 'capability-documents',
+      '22222222-2222-4222-8222-222222222222/' || a.id::text || '/transport_license/forged.pdf'
+    from public.capability_applications a
+    where a.applicant_id='11111111-1111-4111-8111-111111111111';
+    raise exception 'FAIL: another applicant uploaded into A application folder';
+  exception when insufficient_privilege or check_violation then null;
+  end;
+end;
+$;
 
 -- A must not self-grant or modify an entity capability.
 do $$
@@ -239,6 +290,18 @@ begin
   ) then
     raise exception 'FAIL: approved application did not grant the capability';
   end if;
+  if not exists (
+    select 1 from public.capability_application_audit
+    where action='document_added' and actor_id='11111111-1111-4111-8111-111111111111'
+  ) or not exists (
+    select 1 from public.capability_application_audit
+    where action='document_reviewed' and actor_id='44444444-4444-4444-8444-444444444444'
+  ) or not exists (
+    select 1 from public.capability_application_audit
+    where action='status_changed' and to_status='approved'
+  ) then
+    raise exception 'FAIL: capability application/document audit events are missing';
+  end if;
 end;
 $$;
 
@@ -318,5 +381,5 @@ end;
 $$;
 
 reset role;
-select 'PASS: capability migrations, 28-family seed, eight disabled engines, applicant isolation, fee/document gates, approval grants, and engine queue dedupe/lease guards' as result;
+select 'PASS: capability migrations, private storage RLS, append-only audit events, 28-family seed, eight disabled engines, applicant isolation, fee/document gates, approval grants, and engine queue dedupe/lease guards' as result;
 rollback;
