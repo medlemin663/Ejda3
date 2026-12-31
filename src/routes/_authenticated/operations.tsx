@@ -8,6 +8,16 @@ import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/form
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/operations")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -29,6 +39,7 @@ export const Route = createFileRoute("/_authenticated/operations")({
 function OperationsPage() {
   const { data } = useSuspenseQuery(accountQuery());
   const [loading, setLoading] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<string | null>(null);
   const queryClient = useQueryClient();
   async function cancel(id: string) {
     if (loading) return;
@@ -94,7 +105,7 @@ function OperationsPage() {
                         size="sm"
                         className="mt-3"
                         disabled={loading === operation.id}
-                        onClick={() => cancel(operation.id)}
+                        onClick={() => setCancelTarget(operation.id)}
                       >
                         إلغاء العملية
                       </Button>
@@ -106,6 +117,29 @@ function OperationsPage() {
           ))}
         </div>
       )}
+      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open && loading === null) setCancelTarget(null); }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد إلغاء العملية</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تريد إلغاء هذه العملية؟ قد لا يمكن التراجع عن الإلغاء بعد تسجيله، وقد تتغير حالة الطلب إذا بدأ النشاط بتنفيذه.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>العودة دون إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={loading !== null}
+              onClick={() => {
+                if (cancelTarget) void cancel(cancelTarget);
+                setCancelTarget(null);
+              }}
+            >
+              نعم، ألغِ العملية
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
