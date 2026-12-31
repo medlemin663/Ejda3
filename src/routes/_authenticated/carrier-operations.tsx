@@ -187,6 +187,7 @@ function CarrierOperationsPage() {
   const [savingRate, setSavingRate] = useState(false);
   const [editingRate, setEditingRate] = useState<RateCard | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [proofCodes, setProofCodes] = useState<Record<string, string>>({});
   const company = data?.companies.find((item) => item.id === companyId) ?? data?.companies[0] ?? null;
 
   async function saveRate(event: React.FormEvent<HTMLFormElement>) {
@@ -255,6 +256,34 @@ function CarrierOperationsPage() {
       console.error("[TIMINIT carrier rate status]", caught);
       toast.error("تعذر تغيير حالة التعرفة؛ تحقق من صلاحية المالك");
     } finally { setBusyId(null); }
+  }
+
+  async function verifyDelivery(shipment: Shipment) {
+    const code = (proofCodes[shipment.id] ?? "").trim();
+    if (!/^[0-9a-fA-F]{32}$/.test(code) || busyId) {
+      toast.error("أدخل رمز التسليم الكامل المكوّن من 32 خانة");
+      return;
+    }
+    setBusyId(shipment.id);
+    try {
+      const { data, error } = await callShipmentRpc("verify_shipment_delivery_code", {
+        p_shipment_id: shipment.id,
+        p_code: code,
+      });
+      if (error) throw error;
+      if (data !== true) {
+        toast.error("الرمز غير صحيح أو منتهي أو سبق استخدامه؛ راجع العميل قبل المحاولة مجدداً.");
+        return;
+      }
+      toast.success("تم التحقق من الرمز وتسجيل التسليم");
+      setProofCodes((current) => ({ ...current, [shipment.id]: "" }));
+      await queryClient.invalidateQueries({ queryKey: ["carrier-operations"] });
+    } catch (caught) {
+      console.error("[TIMINIT delivery proof verification]", caught);
+      toast.error("تعذر التحقق من رمز التسليم أو لا تملك صلاحية هذه الشحنة.");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function transitionShipment(shipment: Shipment, next: ShipmentStatus) {
@@ -367,6 +396,17 @@ function CarrierOperationsPage() {
                       <Button key={next} size="sm" variant="outline" disabled={Boolean(busyId)} onClick={() => void transitionShipment(shipment, next)}>
                         {busyId === shipment.id ? "جارٍ التحديث..." : "تحديث إلى: " + shipmentStatusLabels[next]}
                       </Button>)}</div>}
+                    {["at_destination", "out_for_delivery"].includes(shipment.status) && (
+                      <div className="mt-4 grid gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                        <div>
+                          <Label htmlFor={`delivery-proof-${shipment.id}`}>رمز التسليم الذي يقدمه المستلم</Label>
+                          <Input id={`delivery-proof-${shipment.id}`} value={proofCodes[shipment.id] ?? ""} onChange={(event) => setProofCodes((current) => ({ ...current, [shipment.id]: event.target.value.toUpperCase().slice(0, 32) }))} maxLength={32} autoComplete="off" className="mt-2 font-mono" dir="ltr" placeholder="32 خانة" />
+                        </div>
+                        <Button type="button" className="self-end" disabled={Boolean(busyId)} onClick={() => void verifyDelivery(shipment)}>
+                          {busyId === shipment.id ? "جارٍ التحقق..." : "تأكيد التسليم بالرمز"}
+                        </Button>
+                      </div>
+                    )}
                   </article>;
                 })}</div>}
             </section>

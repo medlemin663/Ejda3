@@ -207,15 +207,15 @@ const allowedShipmentTransitions: Record<ShipmentStatus, readonly ShipmentStatus
   accepted: ["picked_up"],
   picked_up: ["in_transit", "damaged", "lost", "disputed"],
   in_transit: ["at_destination", "damaged", "lost", "disputed"],
-  at_destination: ["out_for_delivery", "delivered", "returned", "disputed"],
-  out_for_delivery: ["delivered", "delivery_failed", "disputed"],
+  at_destination: ["out_for_delivery", "returned", "disputed"],
+  out_for_delivery: ["delivery_failed", "disputed"],
   delivery_failed: ["out_for_delivery", "returned", "disputed"],
   delivered: [],
   cancelled: [],
   returned: [],
   lost: ["disputed"],
   damaged: ["disputed", "returned"],
-  disputed: ["delivered", "returned"],
+  disputed: ["returned"],
 };
 
 /** Client-side domain guard; the database RPC remains the authorization boundary. */

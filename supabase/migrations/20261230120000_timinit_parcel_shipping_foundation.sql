@@ -230,12 +230,12 @@ begin
       when 'accepted' then p_status = 'picked_up'
       when 'picked_up' then p_status in ('in_transit','damaged','lost','disputed')
       when 'in_transit' then p_status in ('at_destination','damaged','lost','disputed')
-      when 'at_destination' then p_status in ('out_for_delivery','delivered','returned','disputed')
-      when 'out_for_delivery' then p_status in ('delivered','delivery_failed','disputed')
+      when 'at_destination' then p_status in ('out_for_delivery','returned','disputed')
+      when 'out_for_delivery' then p_status in ('delivery_failed','disputed')
       when 'delivery_failed' then p_status in ('out_for_delivery','returned','disputed')
       when 'damaged' then p_status in ('disputed','returned')
       when 'lost' then p_status = 'disputed'
-      when 'disputed' then p_status in ('delivered','returned')
+      when 'disputed' then p_status = 'returned'
       else false
     end;
   end if;
@@ -261,3 +261,87 @@ grant execute on function public.get_shipment_tracking(text) to anon, authentica
 
 comment on table public.shipment_requests is 'Private parcel shipment requests; contact details are not exposed by public tracking.';
 comment on table public.shipment_events is 'Shipment status history; writes are restricted to trusted RPCs.';
+
+
+-- One-time delivery handoff proof; direct table access is denied to client roles.
+create table public.shipment_delivery_proofs (
+  shipment_id uuid primary key references public.shipment_requests(id) on delete restrict,
+  token_digest text not null check (token_digest ~ '^[0-9a-f]{32}$'),
+  expires_at timestamptz not null,
+  attempts integer not null default 0 check (attempts between 0 and 5),
+  issued_at timestamptz not null default now(),
+  issued_by uuid not null references public.profiles(id) on delete restrict,
+  verified_at timestamptz,
+  verified_by uuid references public.profiles(id) on delete set null
+);
+alter table public.shipment_delivery_proofs enable row level security;
+revoke all on public.shipment_delivery_proofs from public, anon, authenticated;
+grant all on public.shipment_delivery_proofs to service_role;
+
+create or replace function public.issue_shipment_delivery_code(p_shipment_id uuid)
+returns text language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_shipment public.shipment_requests%rowtype;
+  v_code text;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select * into v_shipment from public.shipment_requests where id = p_shipment_id for update;
+  if not found then raise exception 'Shipment not found'; end if;
+  if v_shipment.customer_id <> auth.uid() then raise exception 'Forbidden'; end if;
+  if v_shipment.status not in ('at_destination','out_for_delivery') then
+    raise exception 'Shipment is not ready for delivery verification';
+  end if;
+  v_code := replace(gen_random_uuid()::text, '-', '');
+  insert into public.shipment_delivery_proofs (
+    shipment_id, token_digest, expires_at, attempts, issued_at, issued_by, verified_at, verified_by
+  ) values (
+    p_shipment_id, md5(v_code), now() + interval '24 hours', 0, now(), auth.uid(), null, null
+  )
+  on conflict (shipment_id) do update set
+    token_digest = excluded.token_digest, expires_at = excluded.expires_at,
+    attempts = 0, issued_at = now(), issued_by = auth.uid(),
+    verified_at = null, verified_by = null;
+  return v_code;
+end;
+$$;
+revoke all on function public.issue_shipment_delivery_code(uuid) from public, anon;
+grant execute on function public.issue_shipment_delivery_code(uuid) to authenticated;
+
+create or replace function public.verify_shipment_delivery_code(p_shipment_id uuid, p_code text)
+returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_shipment public.shipment_requests%rowtype;
+  v_proof public.shipment_delivery_proofs%rowtype;
+  v_is_carrier_owner boolean := false;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  if p_code is null or p_code !~ '^[0-9a-fA-F]{32}$' then return false; end if;
+  select * into v_shipment from public.shipment_requests where id = p_shipment_id for update;
+  if not found then raise exception 'Shipment not found'; end if;
+  select exists (
+    select 1 from public.transport_companies tc
+    where tc.id = v_shipment.carrier_company_id and public.is_business_owner(tc.business_id)
+  ) into v_is_carrier_owner;
+  if not v_is_carrier_owner then raise exception 'Forbidden'; end if;
+  if v_shipment.status not in ('at_destination','out_for_delivery') then
+    raise exception 'Shipment is not awaiting delivery proof';
+  end if;
+  select * into v_proof from public.shipment_delivery_proofs
+  where shipment_id = p_shipment_id for update;
+  if not found or v_proof.verified_at is not null or v_proof.expires_at <= now() or v_proof.attempts >= 5 then
+    return false;
+  end if;
+  if v_proof.token_digest <> md5(lower(p_code)) then
+    update public.shipment_delivery_proofs set attempts = attempts + 1 where shipment_id = p_shipment_id;
+    return false;
+  end if;
+  update public.shipment_delivery_proofs set verified_at = now(), verified_by = auth.uid()
+    where shipment_id = p_shipment_id;
+  update public.shipment_requests set status = 'delivered', updated_at = now() where id = p_shipment_id;
+  insert into public.shipment_events(shipment_id, actor_id, from_status, to_status, note)
+  values (p_shipment_id, auth.uid(), v_shipment.status, 'delivered', 'تم التحقق من رمز التسليم لمرة واحدة');
+  return true;
+end;
+$$;
+revoke all on function public.verify_shipment_delivery_code(uuid,text) from public, anon;
+grant execute on function public.verify_shipment_delivery_code(uuid,text) to authenticated;

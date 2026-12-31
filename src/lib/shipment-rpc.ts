@@ -34,7 +34,7 @@ const shipmentData = supabase as unknown as {
  * project; do not pretend these functions exist in the current production schema.
  */
 export async function callShipmentRpc(
-  functionName: "create_shipment_request" | "get_shipment_tracking" | "transition_shipment",
+  functionName: "create_shipment_request" | "get_shipment_tracking" | "transition_shipment" | "issue_shipment_delivery_code" | "verify_shipment_delivery_code",
   args: Record<string, unknown>,
 ): Promise<ShipmentRpcResponse> {
   const rpc = supabase.rpc as unknown as (
@@ -45,6 +45,17 @@ export async function callShipmentRpc(
 }
 
 /** Resolves the opaque UUID returned by create_shipment_request to its public tracking code. */
+export async function getShipmentIdByTrackingCode(trackingCode: string): Promise<string | null> {
+  const { data, error } = await shipmentData
+    .from("shipment_requests")
+    .select("id")
+    .eq("tracking_code", trackingCode);
+  if (error) throw error;
+  const first = Array.isArray(data) ? data[0] : null;
+  if (!first || typeof first !== "object" || !("id" in first)) return null;
+  return typeof first.id === "string" ? first.id : null;
+}
+
 export async function getShipmentTrackingCode(shipmentId: string): Promise<string | null> {
   const { data, error } = await shipmentData
     .from("shipment_requests")

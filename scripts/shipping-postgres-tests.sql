@@ -139,7 +139,59 @@ begin
     raise exception 'TEST_FAILED: shipment customer cannot read complete event timeline';
   end if;
 end
-$$;
+$;
+
+select public.transition_shipment(current_setting('test.shipment_id')::uuid, 'at_destination', 'parcel arrived');
+select public.transition_shipment(current_setting('test.shipment_id')::uuid, 'out_for_delivery', 'courier dispatched');
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', false);
+select public.issue_shipment_delivery_code(current_setting('test.shipment_id')::uuid) as delivery_code \gset
+select set_config('test.delivery_code', :'delivery_code', false);
+do $
+begin
+  begin
+    perform public.verify_shipment_delivery_code(current_setting('test.shipment_id')::uuid, current_setting('test.delivery_code'));
+    raise exception 'TEST_FAILED: customer verified delivery code';
+  exception when others then
+    if sqlerrm = 'TEST_FAILED: customer verified delivery code' then raise; end if;
+  end;
+end
+$;
+
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+do $
+declare v_attempts integer;
+begin
+  begin
+    perform public.transition_shipment(current_setting('test.shipment_id')::uuid, 'delivered', 'bypass proof');
+    raise exception 'TEST_FAILED: direct delivered transition bypassed proof';
+  exception when others then
+    if sqlerrm = 'TEST_FAILED: direct delivered transition bypassed proof' then raise; end if;
+  end;
+  if public.verify_shipment_delivery_code(current_setting('test.shipment_id')::uuid, repeat('0',32)) then
+    raise exception 'TEST_FAILED: wrong delivery token was accepted';
+  end if;
+  select attempts into v_attempts from public.shipment_delivery_proofs where shipment_id = current_setting('test.shipment_id')::uuid;
+  if v_attempts <> 1 then raise exception 'TEST_FAILED: failed token attempt was not recorded'; end if;
+end
+$;
+select public.verify_shipment_delivery_code(current_setting('test.shipment_id')::uuid, current_setting('test.delivery_code'));
+do $
+declare v_status text; v_count integer;
+begin
+  select status into v_status from public.shipment_requests where id = current_setting('test.shipment_id')::uuid;
+  if v_status <> 'delivered' then raise exception 'TEST_FAILED: delivery code did not mark shipment delivered'; end if;
+  select count(*) into v_count from public.shipment_events where shipment_id = current_setting('test.shipment_id')::uuid;
+  if v_count <> 7 then raise exception 'TEST_FAILED: expected 7 events after proof, got %', v_count; end if;
+  if public.verify_shipment_delivery_code(current_setting('test.shipment_id')::uuid, current_setting('test.delivery_code')) then
+    raise exception 'TEST_FAILED: delivery token was reusable';
+  end if;
+end
+$;
 
 reset role;
 set role authenticated;
@@ -157,6 +209,9 @@ begin
   select count(*) into v_count from public.shipment_events where shipment_id = v_id;
   if v_count <> 0 then
     raise exception 'TEST_FAILED: foreign carrier can read shipment events';
+  end if;
+  if has_table_privilege('authenticated','public.shipment_delivery_proofs','select') then
+    raise exception 'TEST_FAILED: authenticated role can read delivery proof secrets';
   end if;
   begin
     perform public.transition_shipment(v_id, 'at_destination', 'foreign carrier');

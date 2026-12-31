@@ -13,6 +13,7 @@ import {
   callShipmentRpc,
   getShipmentTimeline,
   getShipmentTrackingCode,
+  getShipmentIdByTrackingCode,
   type ShipmentTimelineEvent,
 } from "@/lib/shipment-rpc";
 
@@ -41,6 +42,8 @@ function ShippingPage() {
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [tracking, setTracking] = useState<TrackingResult | null>(null);
   const [timeline, setTimeline] = useState<ShipmentTimelineEvent[]>([]);
+  const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
+  const [issuingDeliveryCode, setIssuingDeliveryCode] = useState(false);
 
   async function createRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,6 +114,7 @@ function ShippingPage() {
       formElement.reset();
       setTracking(null);
       setTimeline([]);
+      setDeliveryCode(null);
       navigate({ to: "/shipping", search: { tracking: "" } });
       if (typeof data === "string") {
         try {
@@ -153,6 +157,7 @@ function ShippingPage() {
     }
     setTracking(null);
     setTimeline([]);
+    setDeliveryCode(null);
     setTrackingLoading(true);
     try {
       const { data, error } = await callShipmentRpc("get_shipment_tracking", {
@@ -178,6 +183,29 @@ function ShippingPage() {
       toast.error("تعذر جلب حالة الشحنة حالياً");
     } finally {
       setTrackingLoading(false);
+    }
+  }
+
+  async function issueDeliveryCode() {
+    if (!tracking || issuingDeliveryCode || deliveryCode) return;
+    setIssuingDeliveryCode(true);
+    try {
+      const shipmentId = await getShipmentIdByTrackingCode(tracking.tracking_code);
+      if (!shipmentId) throw new Error("Shipment is not visible to this account");
+      const { data, error } = await callShipmentRpc("issue_shipment_delivery_code", {
+        p_shipment_id: shipmentId,
+      });
+      if (error) throw error;
+      if (typeof data !== "string" || !/^[0-9a-f]{32}$/i.test(data)) {
+        throw new Error("Delivery code response was invalid");
+      }
+      setDeliveryCode(data.toUpperCase());
+      toast.success("أنشأنا رمز تسليم لمرة واحدة. شاركه مع المستلم فقط.");
+    } catch (error) {
+      console.error("[TIMINIT issue delivery code]", error);
+      toast.error("لا يمكن إصدار رمز التسليم الآن. تأكد أنك صاحب الشحنة وأنها وصلت لمرحلة التسليم.");
+    } finally {
+      setIssuingDeliveryCode(false);
     }
   }
 
@@ -250,6 +278,22 @@ function ShippingPage() {
                 <p className="mt-2">الحالة: {status ? shipmentStatusLabels[status] : tracking.status}</p>
                 <p className="mt-1">{tracking.origin} ← {tracking.destination}</p>
                 <p className="mt-1 text-xs text-muted-foreground">آخر تحديث: {new Date(tracking.updated_at).toLocaleString("ar-MR")}</p>
+                {status && ["at_destination", "out_for_delivery"].includes(status) && (
+                  <div className="mt-4 border-t pt-4">
+                    <p className="text-xs text-muted-foreground">أصدر رمزاً لمرة واحدة وشاركه مع المستلم لتأكيد التسليم.</p>
+                    {deliveryCode ? (
+                      <div className="mt-2 rounded-lg border bg-background p-3">
+                        <p className="text-xs font-bold text-primary">رمز التسليم — يظهر مرة واحدة</p>
+                        <p className="mt-2 break-all text-center font-mono text-lg font-extrabold tracking-wider" dir="ltr">{deliveryCode}</p>
+                        <Button type="button" size="sm" variant="outline" className="mt-2 w-full" onClick={() => void navigator.clipboard.writeText(deliveryCode)}>نسخ الرمز</Button>
+                      </div>
+                    ) : (
+                      <Button type="button" size="sm" className="mt-2 w-full" disabled={issuingDeliveryCode} onClick={() => void issueDeliveryCode()}>
+                        {issuingDeliveryCode ? "جارٍ إصدار الرمز..." : "إصدار رمز التسليم"}
+                      </Button>
+                    )}
+                  </div>
+                )}
                 {timeline.length > 0 ? (
                   <div className="mt-4 border-t pt-4">
                     <h3 className="font-bold">سجل حركة الشحنة</h3>

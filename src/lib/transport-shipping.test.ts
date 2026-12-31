@@ -139,7 +139,8 @@ describe("parcel shipment lifecycle", () => {
     expect(canTransitionShipmentStatus("picked_up", "in_transit")).toBe(true);
     expect(canTransitionShipmentStatus("in_transit", "at_destination")).toBe(true);
     expect(canTransitionShipmentStatus("at_destination", "out_for_delivery")).toBe(true);
-    expect(canTransitionShipmentStatus("out_for_delivery", "delivered")).toBe(true);
+    expect(canTransitionShipmentStatus("at_destination", "delivered")).toBe(false);
+    expect(canTransitionShipmentStatus("out_for_delivery", "delivered")).toBe(false);
   });
 
   it("prevents cancellation after carrier pickup and prevents skipped stages", () => {
