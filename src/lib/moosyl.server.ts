@@ -28,7 +28,7 @@ export async function createMoosylSandboxCheckoutSession(
   options: { fetchImpl?: typeof fetch; env?: Record<string, string | undefined> } = {},
 ): Promise<MoosylCheckoutSession> {
   const env = options.env ?? process.env;
-  if (env.MOOSYL_ENVIRONMENT !== "sandbox") {
+  if (env["MOOSYL_ENVIRONMENT"] !== "sandbox") {
     throw new Error("Moosyl production payments are disabled for TIMINIT");
   }
 
@@ -135,5 +135,10 @@ export async function verifyMoosylWebhookSignature(
     ["verify"],
   );
 
-  return crypto.subtle.verify("HMAC", key, signature, rawBody);
+  const signatureBuffer = new ArrayBuffer(signature.byteLength);
+  new Uint8Array(signatureBuffer).set(signature);
+  const bodyBuffer = new ArrayBuffer(rawBody.byteLength);
+  new Uint8Array(bodyBuffer).set(rawBody);
+
+  return crypto.subtle.verify("HMAC", key, signatureBuffer, bodyBuffer);
 }
