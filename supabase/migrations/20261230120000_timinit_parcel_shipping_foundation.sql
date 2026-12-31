@@ -323,6 +323,7 @@ begin
     where tc.id = v_shipment.carrier_company_id and public.is_business_owner(tc.business_id)
   ) into v_is_carrier_owner;
   if not v_is_carrier_owner then raise exception 'Forbidden'; end if;
+  if v_shipment.status = 'delivered' then return false; end if;
   if v_shipment.status not in ('at_destination','out_for_delivery') then
     raise exception 'Shipment is not awaiting delivery proof';
   end if;
