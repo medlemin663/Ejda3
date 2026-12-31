@@ -103,7 +103,7 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated"}',true);
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 
-do $
+do $$
 begin
   begin
     insert into public.capability_applications(
@@ -117,7 +117,7 @@ begin
   exception when insufficient_privilege then null;
   end;
 end;
-$;
+$$;
 
 insert into public.capability_applications(applicant_id, business_id, capability_id, status, reason_text)
 values ('11111111-1111-4111-8111-111111111111',
