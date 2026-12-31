@@ -190,7 +190,7 @@ from public.capability_application_documents d
 join public.capability_applications a on a.id = d.application_id
 where a.applicant_id='11111111-1111-4111-8111-111111111111';
 
-do $
+do $storage_check$
 begin
   if (select count(*) from storage.objects where bucket_id='capability-documents') <> 1 then
     raise exception 'FAIL: applicant could not upload their own required document';
@@ -205,7 +205,7 @@ begin
   exception when insufficient_privilege or check_violation then null;
   end;
 end;
-$;
+$storage_check$;
 
 -- A must not self-grant or modify an entity capability.
 do $$
