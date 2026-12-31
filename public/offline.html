@@ -6,18 +6,57 @@
     <meta name="theme-color" content="#0D5F3C" />
     <title>غير متصل — TIMINIT</title>
     <style>
-      :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f7faf8; color: #17372a; }
-      body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; box-sizing: border-box; }
-      main { width: min(100%, 420px); padding: 28px; border: 1px solid #dce9e1; border-radius: 20px; background: white; text-align: center; box-shadow: 0 12px 40px #17372a12; }
-      h1 { margin: 0 0 12px; color: #0D5F3C; font-size: 1.5rem; }
-      p { line-height: 1.8; color: #52665a; }
-      button { margin-top: 12px; border: 0; border-radius: 10px; padding: 12px 20px; background: #0D5F3C; color: white; font: inherit; cursor: pointer; }
+      :root {
+        color-scheme: light;
+        font-family: system-ui, sans-serif;
+        background: #f7faf8;
+        color: #17372a;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      main {
+        width: min(100%, 420px);
+        padding: 28px;
+        border: 1px solid #dce9e1;
+        border-radius: 20px;
+        background: white;
+        text-align: center;
+        box-shadow: 0 12px 40px #17372a12;
+      }
+      h1 {
+        margin: 0 0 12px;
+        color: #0d5f3c;
+        font-size: 1.5rem;
+      }
+      p {
+        line-height: 1.8;
+        color: #52665a;
+      }
+      button {
+        margin-top: 12px;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 20px;
+        background: #0d5f3c;
+        color: white;
+        font: inherit;
+        cursor: pointer;
+      }
     </style>
   </head>
   <body>
     <main>
       <h1>أنت غير متصل بالإنترنت</h1>
-      <p>تعذر الوصول إلى الصفحة الآن. تحقق من الاتصال ثم أعد المحاولة. لا تُرسل الطلبات أو المدفوعات حتى يعود الاتصال وتظهر لك نتيجة مؤكدة.</p>
+      <p>
+        تعذر الوصول إلى الصفحة الآن. تحقق من الاتصال ثم أعد المحاولة. لا تُرسل الطلبات أو المدفوعات
+        حتى يعود الاتصال وتظهر لك نتيجة مؤكدة.
+      </p>
       <button type="button" onclick="location.reload()">إعادة المحاولة</button>
     </main>
   </body>

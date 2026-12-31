@@ -584,7 +584,6 @@
   }
 }
 
-
 /* Mobile-first interaction and accessibility baseline */
 @layer base {
   @media (max-width: 767px) {
