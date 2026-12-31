@@ -28,6 +28,7 @@ type Requirement = {
   requirement_type: "document" | "fee" | "reason" | "commission";
   is_required: boolean;
   document_name_ar: string | null;
+  document_required: boolean;
   reason_min_chars: number | null;
   reason_max_chars: number | null;
 };
@@ -103,14 +104,17 @@ function CapabilitiesPage() {
       const requirementsResult = await supabase
         .from("capability_requirements")
         .select(
-          "requirement_type,is_required,document_name_ar,reason_min_chars,reason_max_chars",
+          "requirement_type,is_required,document_required,document_name_ar,reason_min_chars,reason_max_chars",
         )
         .eq("capability_id", selected.id)
         .order("sort_order");
       if (requirementsResult.error) throw requirementsResult.error;
       const requirements = (requirementsResult.data ?? []) as Requirement[];
       const requiredDocuments = requirements.filter(
-        (item) => item.is_required && item.requirement_type === "document",
+        (item) =>
+          item.is_required &&
+          item.requirement_type === "document" &&
+          item.document_required,
       );
       const requiredFees = requirements.filter(
         (item) => item.is_required && item.requirement_type === "fee",
