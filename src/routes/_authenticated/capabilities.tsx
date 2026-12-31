@@ -2,13 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import {
-  BadgeCheck,
-  BriefcaseBusiness,
-  FileCheck2,
-  LoaderCircle,
-  RefreshCw,
-} from "lucide-react";
+import { BadgeCheck, BriefcaseBusiness, FileCheck2, LoaderCircle, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -112,8 +106,7 @@ function CapabilitiesPage() {
       const requirements = (requirementsResult.data ?? []) as Requirement[];
       const requiredDocuments = requirements.filter(
         (item) =>
-          item.is_required &&
-          item.requirement_type === "document" &&
+          item.is_required && item.requirement_type === "document" &&
           item.document_required,
       );
       const requiredFees = requirements.filter(
@@ -185,20 +178,14 @@ function CapabilitiesPage() {
             <h1 className="text-2xl font-extrabold">أنشطتي وتفعيل القدرات</h1>
           </div>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => void refetch()}
-          disabled={isFetching}
-        >
-          <RefreshCw
-            className={isFetching ? "size-4 animate-spin" : "size-4"}
-          />
+        <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+          <RefreshCw className={isFetching ? "size-4 animate-spin" : "size-4"} />
           تحديث
         </Button>
       </div>
       <p className="mt-3 max-w-3xl text-sm leading-7 text-muted-foreground">
-        اختر النشاط الذي تريد ممارسته عبر المنصة، وأرسل طلب التفعيل. لا تُمنح
-        صلاحية النشاط إلا بعد استكمال المتطلبات ومراجعة الإدارة.
+        اختر النشاط الذي تريد ممارسته عبر المنصة، وأرسل طلب التفعيل. لا تُمنح صلاحية النشاط إلا بعد
+        استكمال المتطلبات ومراجعة الإدارة.
       </p>
       {isLoading ? (
         <div className="mt-8 flex items-center gap-2 text-muted-foreground">
@@ -207,12 +194,8 @@ function CapabilitiesPage() {
         </div>
       ) : null}
       {isError ? (
-        <div
-          role="alert"
-          className="mt-6 rounded-xl border border-destructive/30 p-4 text-sm"
-        >
-          تعذر تحميل بيانات الأنشطة. تأكد من تطبيق ترحيلات قاعدة البيانات ثم
-          أعد المحاولة.
+        <div role="alert" className="mt-6 rounded-xl border border-destructive/30 p-4 text-sm">
+          تعذر تحميل بيانات الأنشطة. تأكد من تطبيق ترحيلات قاعدة البيانات ثم أعد المحاولة.
         </div>
       ) : null}
       {data ? (
@@ -242,8 +225,8 @@ function CapabilitiesPage() {
                 </select>
                 {data.capabilities.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
-                    لا توجد أنشطة مفعلة في قاعدة البيانات حالياً. ستظهر بعد
-                    تطبيق ترحيل كتالوج القدرات.
+                    لا توجد أنشطة مفعلة في قاعدة البيانات حالياً. ستظهر بعد تطبيق ترحيل كتالوج
+                    القدرات.
                   </p>
                 ) : null}
               </div>
@@ -262,9 +245,8 @@ function CapabilitiesPage() {
                 </span>
               </div>
               <div className="rounded-xl bg-muted/60 p-3 text-xs leading-6 text-muted-foreground">
-                تُفحص المتطلبات المسجلة لكل نشاط قبل الإرسال. لن يسمح النظام
-                بتجاوز وثيقة أو رسم إلزامي؛ رفع الوثائق والدفع الإلكتروني لم
-                يُفعّلا بعد.
+                تُفحص المتطلبات المسجلة لكل نشاط قبل الإرسال. لن يسمح النظام بتجاوز وثيقة أو رسم
+                إلزامي؛ رفع الوثائق والدفع الإلكتروني لم يُفعّلا بعد.
               </div>
               <Button type="submit" disabled={saving || !capabilityId}>
                 {saving ? (
@@ -285,10 +267,7 @@ function CapabilitiesPage() {
                     (item) => item.id === application.capability_id,
                   );
                   return (
-                    <article
-                      key={application.id}
-                      className="surface-card rounded-xl p-4"
-                    >
+                    <article key={application.id} className="surface-card rounded-xl p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-bold">
                           {capability?.name_ar ?? application.capability_id}
@@ -303,10 +282,7 @@ function CapabilitiesPage() {
                         </p>
                       ) : null}
                       <p className="mt-2 text-xs text-muted-foreground">
-                        تاريخ الطلب:{" "}
-                        {new Date(application.created_at).toLocaleDateString(
-                          "ar-MR",
-                        )}
+                        تاريخ الطلب: {new Date(application.created_at).toLocaleDateString("ar-MR")}
                       </p>
                     </article>
                   );
