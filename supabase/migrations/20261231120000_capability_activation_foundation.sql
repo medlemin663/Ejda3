@@ -115,6 +115,7 @@ create index if not exists capability_application_documents_application_idx
   on public.capability_application_documents(application_id);
 
 create table if not exists public.entity_capabilities (
+  id uuid primary key default gen_random_uuid(),
   applicant_id uuid not null references public.profiles(id) on delete cascade,
   business_id uuid references public.businesses(id) on delete cascade,
   capability_id text not null references public.capability_taxonomy(id) on delete restrict,
@@ -125,9 +126,10 @@ create table if not exists public.entity_capabilities (
   expires_at timestamptz,
   custom_limits jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  primary key (applicant_id, capability_id, business_id)
+  updated_at timestamptz not null default now()
 );
+create unique index if not exists entity_capabilities_scope_uidx
+  on public.entity_capabilities(applicant_id, capability_id, coalesce(business_id, '00000000-0000-0000-0000-000000000000'::uuid));
 
 -- Applicant ownership is always checked against auth.uid(); privileged review
 -- remains limited to platform_admin. No applicant can self-approve a capability.
@@ -163,6 +165,7 @@ drop policy if exists "Applicants create own draft capability applications" on p
 create policy "Applicants create own draft capability applications"
   on public.capability_applications for insert to authenticated
   with check (applicant_id = (select auth.uid()) and status = 'draft'
+    and (business_id is null or (select public.is_business_owner(business_id)))
     and reviewed_at is null and reviewed_by is null and activated_at is null);
 
 drop policy if exists "Applicants update own draft capability applications" on public.capability_applications;
@@ -170,6 +173,7 @@ create policy "Applicants update own draft capability applications"
   on public.capability_applications for update to authenticated
   using (applicant_id = (select auth.uid()) and status = 'draft')
   with check (applicant_id = (select auth.uid()) and status = 'draft'
+    and (business_id is null or (select public.is_business_owner(business_id)))
     and reviewed_at is null and reviewed_by is null and activated_at is null);
 
 drop policy if exists "Applicants read own capability documents" on public.capability_application_documents;
