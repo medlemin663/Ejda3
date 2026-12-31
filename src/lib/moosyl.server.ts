@@ -2,6 +2,8 @@ const MOOSYL_API_BASE_URL = "https://api.moosyl.com";
 const MOOSYL_CHECKOUT_HOST = "payments.moosyl.com";
 
 export type MoosylCheckoutInput = {
+  /** Decrypted merchant-specific Sandbox secret; pass only from server code. */
+  secretKey: string;
   transactionId: string;
   amountMru: number;
   successUrl: string;
@@ -30,8 +32,8 @@ export async function createMoosylSandboxCheckoutSession(
     throw new Error("Moosyl production payments are disabled for TIMINIT");
   }
 
-  const secretKey = env.MOOSYL_SECRET_KEY;
-  if (!secretKey) throw new Error("MOOSYL_SECRET_KEY is not configured");
+  const secretKey = input.secretKey;
+  if (!secretKey || secretKey.length < 8) throw new Error("A valid merchant Sandbox key is required");
 
   if (
     !Number.isSafeInteger(input.amountMru) ||
