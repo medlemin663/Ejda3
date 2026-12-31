@@ -106,8 +106,7 @@ function CapabilitiesPage() {
       const requirements = (requirementsResult.data ?? []) as Requirement[];
       const requiredDocuments = requirements.filter(
         (item) =>
-          item.is_required && item.requirement_type === "document" &&
-          item.document_required,
+          item.is_required && item.requirement_type === "document" && item.document_required,
       );
       const requiredFees = requirements.filter(
         (item) => item.is_required && item.requirement_type === "fee",
