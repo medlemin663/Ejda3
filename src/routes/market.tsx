@@ -435,7 +435,9 @@ function MarketPage() {
                         <button
                           type="button"
                           onClick={() => quantity(item.id, -1)}
-                          aria-label={item.quantity === 1 ? `إزالة ${item.name} من السلة` : `تقليل كمية ${item.name}`}
+                          aria-label={item.quantity === 1
+                              ? `إزالة ${item.name} من السلة`
+                              : `تقليل كمية ${item.name}`}
                           className="grid size-7 place-items-center rounded-lg bg-card"
                         >
                           <Minus className="size-3" />
