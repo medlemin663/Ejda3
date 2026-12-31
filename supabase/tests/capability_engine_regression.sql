@@ -24,13 +24,13 @@ create table storage.objects (
   unique(bucket_id, name)
 );
 create function storage.foldername(p_name text)
-returns text[] language sql immutable as $
+returns text[] language sql immutable as $foldername$
   select case
     when array_length(parts, 1) > 1 then parts[1:array_length(parts, 1) - 1]
     else '{}'::text[]
   end
   from (select string_to_array(p_name, '/') as parts) s
-$;
+$foldername$;
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated, service_role;
 grant select, insert, delete on storage.objects to authenticated;
@@ -93,6 +93,7 @@ insert into public.user_roles(user_id, role) values
 \ir ../migrations/20261231130000_engine_runtime_foundation.sql
 \ir ../migrations/20261231133000_capability_catalog_engine_alignment.sql
 \ir ../migrations/20261231140000_capability_application_submission_guards.sql
+\ir ../migrations/20261231150000_capability_document_storage_and_audit.sql
 
 -- Catalog: exact 28 primary families from the source spec; child taxonomy is a separate task.
 do $$
