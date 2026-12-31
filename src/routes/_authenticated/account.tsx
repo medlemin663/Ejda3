@@ -192,7 +192,9 @@ function AccountPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline"><a href="/capabilities">أنشطتي وتفعيل القدرات</a></Button>
+          <Button asChild variant="outline">
+            <a href="/capabilities">أنشطتي وتفعيل القدرات</a>
+          </Button>
           <Button variant="outline" onClick={() => setEditingProfile((value) => !value)}>
             {editingProfile ? "إغلاق التعديل" : "تعديل الملف الشخصي"}
           </Button>
