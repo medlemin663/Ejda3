@@ -1,0 +1,52 @@
+name: Format phase documentation and existing lint baseline
+
+on:
+  push:
+    branches:
+      - feat/capability-activation-foundation
+    paths:
+      - ".github/workflows/format-pr146.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout work branch
+        uses: actions/checkout@v7
+        with:
+          ref: feat/capability-activation-foundation
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format the existing phase documents and baseline files
+        run: >-
+          bunx prettier --write
+          docs/phase-2-data-model-mvp-ar.md
+          docs/phase-3-technical-architecture-ar.md
+          docs/phase-4-ux-ui-design-ar.md
+          docs/phase-5-business-model-monetization-ar.md
+          docs/phase-6-trust-safety-operations-ar.md
+          docs/phase-7-launch-growth-strategy-ar.md
+          docs/phase-8-legal-compliance-ar.md
+          docs/phase-9-payments-logistics-ar.md
+          public/offline.html
+          src/styles.css
+
+      - name: Commit formatting-only changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/phase-2-data-model-mvp-ar.md docs/phase-3-technical-architecture-ar.md docs/phase-4-ux-ui-design-ar.md docs/phase-5-business-model-monetization-ar.md docs/phase-6-trust-safety-operations-ar.md docs/phase-7-launch-growth-strategy-ar.md docs/phase-8-legal-compliance-ar.md docs/phase-9-payments-logistics-ar.md public/offline.html src/styles.css
+          if git diff --cached --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git commit -m "style: format phase documentation and baseline files"
+          git push origin HEAD:feat/capability-activation-foundation
