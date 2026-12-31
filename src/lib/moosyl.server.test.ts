@@ -10,7 +10,9 @@ describe("Moosyl sandbox payment adapter", () => {
     await expect(
       createMoosylSandboxCheckoutSession(
         {
-          transactionId: "tm-order-123456",
+          secretKey: "sandbox-secret",
+          secretKey: "sandbox-secret",
+        transactionId: "tm-order-123456",
           amountMru: 2500,
           successUrl: "https://timinitt.ink/account",
           cancelUrl: "https://timinitt.ink/market",
@@ -44,7 +46,7 @@ describe("Moosyl sandbox payment adapter", () => {
         cancelUrl: "https://timinitt.ink/market",
       },
       {
-        env: { MOOSYL_ENVIRONMENT: "sandbox", MOOSYL_SECRET_KEY: "sandbox-secret" },
+        env: { MOOSYL_ENVIRONMENT: "sandbox" },
         fetchImpl,
       },
     );
