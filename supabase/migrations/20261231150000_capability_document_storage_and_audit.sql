@@ -172,5 +172,3 @@ revoke all on function public.audit_capability_document_change() from public, an
 
 comment on table public.capability_application_audit is
   'Append-only audit events for capability application and document review actions.';
-comment on bucket capability-documents is
-  'Private identity and authorization documents; maximum 5 MiB; JPG, PNG and PDF only.';
