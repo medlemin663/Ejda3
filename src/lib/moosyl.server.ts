@@ -128,9 +128,7 @@ export async function verifyMoosylWebhookSignature(
 
   const signatureBytes = hex.match(/.{2}/g);
   if (!signatureBytes) return false;
-  const signature = new Uint8Array(
-    signatureBytes.map((byte) => Number.parseInt(byte, 16)),
-  );
+  const signature = new Uint8Array(signatureBytes.map((byte) => Number.parseInt(byte, 16)));
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(webhookSecret),
