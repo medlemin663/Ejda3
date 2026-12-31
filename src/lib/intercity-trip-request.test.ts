@@ -19,6 +19,7 @@ describe("intercity passenger trip request", () => {
   it("validates a future route request", () => {
     expect(validateIntercityTripRequest(request, "2027-01-01")).toEqual([]);
   });
+
   it("rejects same-city, past date, excessive passengers and invalid time range", () => {
     expect(
       validateIntercityTripRequest(
@@ -32,13 +33,9 @@ describe("intercity passenger trip request", () => {
         },
         "2027-01-01",
       ),
-    ).toEqual([
-      "same_city",
-      "date_in_past",
-      "invalid_passenger_count",
-      "invalid_time_window",
-    ]);
+    ).toEqual(["same_city", "date_in_past", "invalid_passenger_count", "invalid_time_window"]);
   });
+
   it("matches only the requested route, date, time window and capacity", () => {
     const trip = {
       origin: "نواكشوط",
