@@ -33,7 +33,9 @@ export async function createMoosylSandboxCheckoutSession(
   }
 
   const secretKey = input.secretKey;
-  if (!secretKey || secretKey.length < 8) throw new Error("A valid merchant Sandbox key is required");
+  if (!secretKey || secretKey.length < 8) {
+    throw new Error("A valid merchant Sandbox key is required");
+  }
 
   if (
     !Number.isSafeInteger(input.amountMru) ||
@@ -124,8 +126,10 @@ export async function verifyMoosylWebhookSignature(
   const hex = signatureHeader.slice("sha256=".length);
   if (!/^[0-9a-f]{64}$/i.test(hex)) return false;
 
+  const signatureBytes = hex.match(/.{2}/g);
+  if (!signatureBytes) return false;
   const signature = new Uint8Array(
-    hex.match(/.{2}/g)!.map((byte) => Number.parseInt(byte, 16)),
+    signatureBytes.map((byte) => Number.parseInt(byte, 16)),
   );
   const key = await crypto.subtle.importKey(
     "raw",
