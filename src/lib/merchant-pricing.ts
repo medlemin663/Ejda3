@@ -57,18 +57,22 @@ export function calculateMerchantUnitEconomics(
     return { valid: false, reason: "invalid_input" };
   }
 
-  const platformFee = Math.ceil((salePrice * platformFeeBps) / 10_000);
-  const totalVariableCost = unitCost + otherVariableCost + platformFee;
+  const feeNumerator = BigInt(salePrice) * BigInt(platformFeeBps);
+  const platformFee = Number((feeNumerator + 9_999n) / 10_000n);
+  const baseCost = unitCost + otherVariableCost;
+  const totalVariableCost = baseCost + platformFee;
   if (!Number.isSafeInteger(totalVariableCost)) {
     return { valid: false, reason: "invalid_input" };
   }
 
   const netProfitPerUnit = salePrice - totalVariableCost;
-  const netMarginBps = Math.floor((netProfitPerUnit * 10_000) / salePrice);
+  const netMarginBps = Number(
+    (BigInt(netProfitPerUnit) * 10_000n) / BigInt(salePrice),
+  );
   const markupBps =
-    unitCost + otherVariableCost === 0
+    baseCost === 0
       ? null
-      : Math.floor((netProfitPerUnit * 10_000) / (unitCost + otherVariableCost));
+      : Number((BigInt(netProfitPerUnit) * 10_000n) / BigInt(baseCost));
 
   let recommendedPrice: number | null = null;
   if (targetNetMarginBps !== undefined) {
@@ -76,8 +80,9 @@ export function calculateMerchantUnitEconomics(
     if (denominator <= 0) {
       return { valid: false, reason: "target_margin_unreachable" };
     }
-    recommendedPrice = Math.ceil(
-      ((unitCost + otherVariableCost) * 10_000) / denominator,
+    const priceNumerator = BigInt(baseCost) * 10_000n;
+    recommendedPrice = Number(
+      (priceNumerator + BigInt(denominator) - 1n) / BigInt(denominator),
     );
     if (!Number.isSafeInteger(recommendedPrice)) {
       return { valid: false, reason: "invalid_input" };
