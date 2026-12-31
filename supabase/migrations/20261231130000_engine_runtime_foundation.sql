@@ -207,9 +207,11 @@ begin
     from candidates c where j.id = c.id
     returning j.*
   ), logged as (
-    insert into public.engine_job_attempts(job_id, attempt_no, worker_id, lease_token, outcome)
+    insert into public.engine_job_attempts as attempt_log(
+      job_id, attempt_no, worker_id, lease_token, outcome
+    )
     select c.id, c.attempts, c.locked_by, c.lease_token, 'claimed' from claimed c
-    returning job_id
+    returning attempt_log.job_id
   )
   select c.id, c.engine_key, c.job_type, c.payload, c.attempts, c.lease_token, c.locked_until
   from claimed c;
