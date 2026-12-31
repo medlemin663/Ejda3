@@ -9,6 +9,8 @@ type Analytics = {
   cancelledCount: number;
   totalValueMru: number;
   completedValueMru: number;
+  pendingValueMru: number;
+  completionRatePercent: number;
   averageOperationMru: number;
   capped: boolean;
 };
@@ -26,6 +28,8 @@ export function MerchantAnalytics({ data }: { data: Analytics }) {
       icon: CheckCircle2,
     },
     { label: "قيد التنفيذ", value: data.pendingCount.toLocaleString("ar-MR"), icon: Clock3 },
+    { label: "قيمة العمليات قيد التنفيذ", value: formatMRU(data.pendingValueMru), icon: Clock3 },
+    { label: "معدل الإكمال", value: `${data.completionRatePercent.toFixed(1)}%`, icon: CheckCircle2 },
     { label: "ملغاة", value: data.cancelledCount.toLocaleString("ar-MR"), icon: XCircle },
     { label: "قيمة العمليات المسجلة", value: formatMRU(data.totalValueMru), icon: Wallet },
     {
@@ -45,7 +49,7 @@ export function MerchantAnalytics({ data }: { data: Analytics }) {
           متوسط العملية: {formatMRU(data.averageOperationMru)}
         </p>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map(({ label, value, icon: Icon }) => (
           <article key={label} className="rounded-xl border bg-background p-3">
             <div className="flex items-center justify-between gap-2">
