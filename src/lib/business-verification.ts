@@ -39,17 +39,6 @@ const allowedDocumentTypes = new Set([
   "other",
 ]);
 
-const transitions: Record<VerificationStatus, readonly VerificationStatus[]> = {
-  unverified: ["submitted"],
-  submitted: ["under_review", "cancelled" as VerificationStatus].filter(Boolean) as VerificationStatus[],
-  under_review: ["approved", "rejected", "needs_more_info"],
-  needs_more_info: ["submitted", "under_review", "rejected"],
-  approved: ["expired"],
-  rejected: ["submitted"],
-  expired: ["submitted"],
-};
-
-// Fix submitted transitions without fake cancelled
 const verificationTransitions: Record<VerificationStatus, readonly VerificationStatus[]> = {
   unverified: ["submitted"],
   submitted: ["under_review"],
@@ -103,9 +92,7 @@ export function validateReviewerDecision(
 }
 
 /** Public badge only when approved and not expired. */
-export function verificationBadge(
-  status: VerificationStatus,
-): "none" | "verified" {
+export function verificationBadge(status: VerificationStatus): "none" | "verified" {
   return status === "approved" ? "verified" : "none";
 }
 
