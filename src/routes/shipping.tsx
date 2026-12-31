@@ -203,7 +203,9 @@ function ShippingPage() {
       toast.success("أنشأنا رمز تسليم لمرة واحدة. شاركه مع المستلم فقط.");
     } catch (error) {
       console.error("[TIMINIT issue delivery code]", error);
-      toast.error("لا يمكن إصدار رمز التسليم الآن. تأكد أنك صاحب الشحنة وأنها وصلت لمرحلة التسليم.");
+      toast.error(
+        "لا يمكن إصدار رمز التسليم الآن. تأكد أنك صاحب الشحنة وأنها وصلت لمرحلة التسليم.",
+      );
     } finally {
       setIssuingDeliveryCode(false);
     }
