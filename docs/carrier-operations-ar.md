@@ -1,3 +1,5 @@
+<!-- prettier-ignore-start -->
+
 # لوحة تشغيل شركات النقل — TIMINIT
 
 تاريخ الإضافة: 30 ديسمبر 2026  
@@ -52,8 +54,6 @@
 - Supabase production migration: غير مطبقة.
 - دمج أو نشر إنتاجي: لم يحدث.
 
-
-<!-- prettier-ignore-start -->
 
 ## إثبات التسليم — دفعة 31 ديسمبر 2026
 
