@@ -32,7 +32,9 @@ export const getMerchantAnalytics = createServerFn({ method: "GET" })
         cancelledCount: 0,
         totalValueMru: 0,
         completedValueMru: 0,
+        pendingValueMru: 0,
         averageOperationMru: 0,
+        completionRatePercent: 0,
         capped: false,
       };
     }
