@@ -1310,6 +1310,29 @@ function StudioPage() {
         )}
       </div>
     </div>
+      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open && transitioning === null) setCancelTarget(null); }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد إلغاء العملية</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تريد إلغاء هذه العملية؟ قد لا يمكن التراجع عن الإلغاء بعد تسجيله، وقد تتغير حالة الطلب إذا بدأ النشاط بتنفيذه.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>العودة دون إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={transitioning !== null}
+              onClick={() => {
+                if (cancelTarget) void transition(cancelTarget, "cancelled");
+                setCancelTarget(null);
+              }}
+            >
+              نعم، ألغِ العملية
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
   );
 }
 
@@ -1561,29 +1584,6 @@ function MediaField({ single = false }: { single?: boolean }) {
         JPG أو PNG أو WebP أو AVIF، بحد أقصى 5 ميغابايت للصورة
         {single ? "، وتُستخدم الصورة الأولى فقط" : "، حتى 4 صور"}.
       </p>
-      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open && transitioning === null) setCancelTarget(null); }}>
-        <AlertDialogContent dir="rtl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>تأكيد إلغاء العملية</AlertDialogTitle>
-            <AlertDialogDescription>
-              هل تريد إلغاء هذه العملية؟ قد لا يمكن التراجع عن الإلغاء بعد تسجيله، وقد تتغير حالة الطلب إذا بدأ النشاط بتنفيذه.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>العودة دون إلغاء</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={transitioning !== null}
-              onClick={() => {
-                if (cancelTarget) void transition(cancelTarget, "cancelled");
-                setCancelTarget(null);
-              }}
-            >
-              نعم، ألغِ العملية
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
