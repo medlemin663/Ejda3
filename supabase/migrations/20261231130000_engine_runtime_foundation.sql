@@ -170,6 +170,23 @@ begin
     raise exception 'Invalid worker claim parameters';
   end if;
 
+  -- A worker that disappeared on its final attempt must not leave a job running forever.
+  with exhausted as (
+    update public.engine_jobs j
+    set status = 'dead', completed_at = now(), updated_at = now(),
+        last_error_code = coalesce(j.last_error_code, 'LEASE_EXPIRED'),
+        last_error = coalesce(j.last_error, 'Worker lease expired after final attempt'),
+        locked_by = null, lease_token = null, locked_until = null
+    where j.status = 'running' and j.locked_until < now()
+      and j.attempts >= j.max_attempts
+    returning j.id, j.attempts
+  )
+  update public.engine_job_attempts a
+  set outcome = 'dead', error_code = 'LEASE_EXPIRED',
+      error_message = 'Worker lease expired after final attempt', finished_at = now()
+  from exhausted e
+  where a.job_id = e.id and a.attempt_no = e.attempts and a.finished_at is null;
+
   return query
   with candidates as (
     select j.id
