@@ -76,19 +76,19 @@ create policy "Applicants submit eligible capability applications"
     and not exists (
       select 1
       from public.capability_requirements r
-      where r.capability_id = capability_id
+      where r.capability_id = capability_applications.capability_id
         and r.is_required
         and r.requirement_type in ('document','fee')
     )
     and not exists (
       select 1
       from public.capability_requirements r
-      where r.capability_id = capability_id
+      where r.capability_id = capability_applications.capability_id
         and r.is_required
         and r.requirement_type = 'reason'
         and (
-          length(trim(coalesce(reason_text, ''))) < coalesce(r.reason_min_chars, 0)
-          or length(trim(coalesce(reason_text, ''))) > coalesce(r.reason_max_chars, 500)
+          length(trim(coalesce(capability_applications.reason_text, ''))) < coalesce(r.reason_min_chars, 0)
+          or length(trim(coalesce(capability_applications.reason_text, ''))) > coalesce(r.reason_max_chars, 500)
         )
     )
   );
