@@ -12,6 +12,7 @@ import {
   BusFront,
   CalendarCheck2,
   ClipboardList,
+  Clock3,
   Copy,
   Package,
   Plus,
@@ -38,6 +39,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { StudioOverview } from "@/components/StudioOverview";
 import { MerchantAnalytics } from "@/components/MerchantAnalytics";
 import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
+import { prioritizeMerchantOperations } from "@/lib/merchant-operation-priority";
 import { createSupportTicket } from "@/lib/support.functions";
 import {
   createListingMediaSignedUrl,
@@ -105,6 +107,7 @@ function StudioPage() {
       return rows;
     },
   });
+  const ownerOperationPriority = prioritizeMerchantOperations(ownerOperations);
   const storeIds = business?.stores.map((store) => store.id) ?? [];
   const { data: inventory = [], refetch: refetchInventory } = useQuery({
     queryKey: ["studio-inventory", business?.id],
@@ -1229,8 +1232,32 @@ function StudioPage() {
                 action={false}
               />
             ) : (
-              <div className="space-y-4">
-                {ownerOperations.map((operation) => (
+              <>
+                <section
+                  aria-label="ملخص متابعة العمليات"
+                  className="mb-4 grid gap-3 sm:grid-cols-2"
+                >
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">تحتاج إلى متابعة</p>
+                    <p className="mt-1 text-2xl font-extrabold text-primary">
+                      {ownerOperationPriority.needsFollowUpCount}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      طلبات معلقة منذ 24 ساعة أو عمليات جارية منذ 48 ساعة
+                    </p>
+                  </article>
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">طلبات بانتظار التأكيد</p>
+                    <p className="mt-1 text-2xl font-extrabold">
+                      {ownerOperationPriority.pendingCount}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      راجعها لتأكيدها أو اتخاذ الإجراء المناسب
+                    </p>
+                  </article>
+                </section>
+                <div className="space-y-4">
+                {ownerOperationPriority.operations.map((operation) => (
                   <article key={operation.id} className="surface-card rounded-2xl p-5">
                     <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
                       <div>
@@ -1248,6 +1275,21 @@ function StudioPage() {
                         <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
                           {operation.reference}
                         </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock3 className="size-3.5" aria-hidden="true" />
+                            {operation.ageHours === null
+                              ? "العمر غير متاح"
+                              : operation.ageHours < 24
+                                ? `منذ ${Math.floor(operation.ageHours)} ساعة`
+                                : `منذ ${Math.floor(operation.ageHours / 24)} يوم`}
+                          </span>
+                          {operation.needsFollowUp && (
+                            <span className="rounded-full bg-amber-100 px-2 py-1 font-bold text-amber-900">
+                              تحتاج متابعة
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <strong className="text-primary">{formatMRU(operation.amount_mru)}</strong>
                     </div>
@@ -1293,7 +1335,8 @@ function StudioPage() {
                     </div>
                   </article>
                 ))}
-              </div>
+                </div>
+              </>
             )}
           </div>
         )}
