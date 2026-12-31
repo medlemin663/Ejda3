@@ -318,5 +318,5 @@ end;
 $$;
 
 reset role;
-select 'PASS: capability migrations, 28-family seed, eight disabled engines, applicant isolation and guarded activation paths' as result;
+select 'PASS: capability migrations, 28-family seed, eight disabled engines, applicant isolation, fee/document gates, approval grants, and engine queue dedupe/lease guards' as result;
 rollback;
