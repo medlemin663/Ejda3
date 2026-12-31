@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarClock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
+import { getCustomerOperationGuidance } from "@/lib/customer-operation-guidance";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -79,6 +80,25 @@ function OperationsPage() {
                   <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
                     {operation.reference}
                   </p>
+                  {(() => {
+                    const guidance = getCustomerOperationGuidance(
+                      operation.status,
+                      operation.operation_type,
+                    );
+                    return (
+                      <div className="mt-4 rounded-xl bg-secondary/60 p-3">
+                        <p className="text-sm leading-6 text-foreground">{guidance.message}</p>
+                        {guidance.destination && guidance.actionLabel && (
+                          <Link
+                            to={guidance.destination}
+                            className="mt-3 inline-flex min-h-10 items-center rounded-lg border border-primary/30 px-3 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {guidance.actionLabel}
+                          </Link>
+                        )}
+                      </div>
+                    );
+                  })()}
                   <p className="mt-2 text-xs text-muted-foreground">
                     {operation.businesses?.name} · {formatDate(operation.created_at)}
                   </p>
