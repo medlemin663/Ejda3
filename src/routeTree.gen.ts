@@ -21,10 +21,12 @@ import { Route as RentalRouteImport } from './routes/rental'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SupportRouteImport } from './routes/support'
+import { Route as ShippingRouteImport } from './routes/shipping'
 import { Route as TransportRouteImport } from './routes/transport'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedBrokerageRouteImport } from './routes/_authenticated/brokerage'
+import { Route as AuthenticatedCarrierOperationsRouteImport } from './routes/_authenticated/carrier-operations'
 import { Route as AuthenticatedModerationSupportRouteImport } from './routes/_authenticated/moderation-support'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedOperationsRouteImport } from './routes/_authenticated/operations'
@@ -93,6 +95,11 @@ const SupportRoute = SupportRouteImport.update({
   path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShippingRoute = ShippingRouteImport.update({
+  id: '/shipping',
+  path: '/shipping',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransportRoute = TransportRouteImport.update({
   id: '/transport',
   path: '/transport',
@@ -111,6 +118,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const AuthenticatedBrokerageRoute = AuthenticatedBrokerageRouteImport.update({
   id: '/brokerage',
   path: '/brokerage',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCarrierOperationsRoute = AuthenticatedCarrierOperationsRouteImport.update({
+  id: '/carrier-operations',
+  path: '/carrier-operations',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedModerationSupportRoute =
@@ -169,10 +181,12 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/support': typeof SupportRoute
+  '/shipping': typeof ShippingRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
+  '/carrier-operations': typeof AuthenticatedCarrierOperationsRoute
   '/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
@@ -194,10 +208,12 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/support': typeof SupportRoute
+  '/shipping': typeof ShippingRoute
   '/transport': typeof TransportRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/brokerage': typeof AuthenticatedBrokerageRoute
+  '/carrier-operations': typeof AuthenticatedCarrierOperationsRoute
   '/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/operations': typeof AuthenticatedOperationsRoute
@@ -221,10 +237,12 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/services': typeof ServicesRoute
   '/support': typeof SupportRoute
+  '/shipping': typeof ShippingRoute
   '/transport': typeof TransportRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/brokerage': typeof AuthenticatedBrokerageRoute
+  '/_authenticated/carrier-operations': typeof AuthenticatedCarrierOperationsRoute
   '/_authenticated/moderation-support': typeof AuthenticatedModerationSupportRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/operations': typeof AuthenticatedOperationsRoute
@@ -248,10 +266,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/services'
     | '/support'
+    | '/shipping'
     | '/transport'
     | '/account'
     | '/admin'
     | '/brokerage'
+    | '/carrier-operations'
     | '/moderation-support'
     | '/notifications'
     | '/operations'
@@ -273,10 +293,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/services'
     | '/support'
+    | '/shipping'
     | '/transport'
     | '/account'
     | '/admin'
     | '/brokerage'
+    | '/carrier-operations'
     | '/moderation-support'
     | '/notifications'
     | '/operations'
@@ -299,10 +321,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/services'
     | '/support'
+    | '/shipping'
     | '/transport'
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/_authenticated/brokerage'
+    | '/_authenticated/carrier-operations'
     | '/_authenticated/moderation-support'
     | '/_authenticated/notifications'
     | '/_authenticated/operations'
@@ -326,6 +350,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ServicesRoute: typeof ServicesRoute
   SupportRoute: typeof SupportRoute
+  ShippingRoute: typeof ShippingRoute
   TransportRoute: typeof TransportRoute
 }
 
@@ -415,6 +440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shipping': {
+      id: '/shipping'
+      path: '/shipping'
+      fullPath: '/shipping'
+      preLoaderRoute: typeof ShippingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transport': {
       id: '/transport'
       path: '/transport'
@@ -441,6 +473,13 @@ declare module '@tanstack/react-router' {
       path: '/brokerage'
       fullPath: '/brokerage'
       preLoaderRoute: typeof AuthenticatedBrokerageRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/carrier-operations': {
+      id: '/_authenticated/carrier-operations'
+      path: '/carrier-operations'
+      fullPath: '/carrier-operations'
+      preLoaderRoute: typeof AuthenticatedCarrierOperationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/moderation-support': {
@@ -506,6 +545,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedBrokerageRoute: typeof AuthenticatedBrokerageRoute
+  AuthenticatedCarrierOperationsRoute: typeof AuthenticatedCarrierOperationsRoute
   AuthenticatedModerationSupportRoute: typeof AuthenticatedModerationSupportRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedOperationsRoute: typeof AuthenticatedOperationsRoute
@@ -520,6 +560,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedBrokerageRoute: AuthenticatedBrokerageRoute,
+  AuthenticatedCarrierOperationsRoute: AuthenticatedCarrierOperationsRoute,
   AuthenticatedModerationSupportRoute: AuthenticatedModerationSupportRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedOperationsRoute: AuthenticatedOperationsRoute,
@@ -546,6 +587,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ServicesRoute: ServicesRoute,
   SupportRoute: SupportRoute,
+  ShippingRoute: ShippingRoute,
   TransportRoute: TransportRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,0 +1,58 @@
+name: Parcel shipping PostgreSQL integration
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "scripts/shipping-postgres-*.sql"
+      - ".github/workflows/shipping-postgres.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "scripts/shipping-postgres-*.sql"
+      - ".github/workflows/shipping-postgres.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  shipping-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: timinit_shipping_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d timinit_shipping_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: timinit_shipping_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Create isolated Supabase auth and transport fixture
+        run: psql --set ON_ERROR_STOP=1 --file scripts/shipping-postgres-fixture.sql
+
+      - name: Apply proposed shipping migration to isolated PostgreSQL
+        run: psql --set ON_ERROR_STOP=1 --file supabase/migrations/20261230120000_timinit_parcel_shipping_foundation.sql
+
+      - name: Verify carrier isolation, shipment lifecycle and public tracking
+        run: psql --set ON_ERROR_STOP=1 --file scripts/shipping-postgres-tests.sql
