@@ -46,13 +46,18 @@ export async function callShipmentRpc(
 
 /** Resolves the opaque UUID returned by create_shipment_request to its public tracking code. */
 export async function getShipmentIdByTrackingCode(trackingCode: string): Promise<string | null> {
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!auth.user) return null;
+
   const { data, error } = await shipmentData
     .from("shipment_requests")
-    .select("id")
+    .select("id,customer_id")
     .eq("tracking_code", trackingCode);
   if (error) throw error;
   const first = Array.isArray(data) ? data[0] : null;
-  if (!first || typeof first !== "object" || !("id" in first)) return null;
+  if (!first || typeof first !== "object" || !("id" in first) || !("customer_id" in first)) return null;
+  if (first.customer_id !== auth.user.id) return null;
   return typeof first.id === "string" ? first.id : null;
 }
 
