@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
+import { getInventoryHealthSummary, isLowStock } from "@/lib/inventory-health";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,6 +82,7 @@ function StudioPage() {
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
   const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
+  const [showLowStockOnly, setShowLowStockOnly] = useState(false);
   const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
@@ -220,6 +222,9 @@ function StudioPage() {
       };
     },
   });
+  const inventoryHealth = getInventoryHealthSummary(inventory);
+  const visibleInventory = showLowStockOnly ? inventory.filter((product) => isLowStock(product.stock)) : inventory;
+
   async function invalidate() {
     await queryClient.invalidateQueries({ queryKey: ["account"] });
     await queryClient.invalidateQueries({ queryKey: ["catalog"] });
@@ -589,27 +594,36 @@ function StudioPage() {
               </FormCard>
             </div>
             <section className="mt-8">
+              <div className="mb-4 grid gap-3 sm:grid-cols-3" aria-label="ملخص حالة المخزون">
+                <div className="surface-card rounded-xl p-4"><p className="text-xs text-muted-foreground">منتجات نافدة</p><p className="mt-1 font-latin text-2xl font-extrabold">{inventoryHealth.outOfStock}</p></div>
+                <div className="surface-card rounded-xl p-4"><p className="text-xs text-muted-foreground">مخزون منخفض (5 وحدات أو أقل)</p><p className="mt-1 font-latin text-2xl font-extrabold">{inventoryHealth.lowStock}</p></div>
+                <div className="surface-card rounded-xl p-4"><p className="text-xs text-muted-foreground">مخزون سليم</p><p className="mt-1 font-latin text-2xl font-extrabold">{inventoryHealth.healthy}</p></div>
+              </div>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-primary">إدارة المخزون</p>
                   <h2 className="mt-1 text-xl font-extrabold">منتجات متاجرك</h2>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => refetchInventory()}
-                >
-                  تحديث القائمة
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant={showLowStockOnly ? "default" : "outline"} size="sm" aria-pressed={showLowStockOnly} onClick={() => setShowLowStockOnly((current) => !current)}>
+                    {showLowStockOnly ? "عرض كل المنتجات" : "عرض المخزون المنخفض"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => refetchInventory()}>
+                    تحديث القائمة
+                  </Button>
+                </div>
               </div>
               {inventory.length === 0 ? (
                 <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                   لا توجد منتجات في متاجرك حتى الآن. أضف أول منتج من النموذج أعلاه.
                 </div>
+              ) : visibleInventory.length === 0 ? (
+                <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                  لا توجد منتجات منخفضة المخزون ضمن القائمة المحمّلة.
+                </div>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {inventory.map((product) => (
+                  {visibleInventory.map((product) => (
                     <InventoryProduct
                       key={product.id}
                       product={product}
