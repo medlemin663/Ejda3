@@ -167,8 +167,7 @@ $$;
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
-do $$
-declare v_attempts integer;
+do $
 begin
   begin
     perform public.transition_shipment(current_setting('test.shipment_id')::uuid, 'delivered', 'bypass proof');
@@ -179,10 +178,20 @@ begin
   if public.verify_shipment_delivery_code(current_setting('test.shipment_id')::uuid, repeat('0',32)) then
     raise exception 'TEST_FAILED: wrong delivery token was accepted';
   end if;
+end
+$;
+
+reset role;
+do $
+declare v_attempts integer;
+begin
   select attempts into v_attempts from public.shipment_delivery_proofs where shipment_id = current_setting('test.shipment_id')::uuid;
   if v_attempts <> 1 then raise exception 'TEST_FAILED: failed token attempt was not recorded'; end if;
 end
-$$;
+$;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
 select public.verify_shipment_delivery_code(current_setting('test.shipment_id')::uuid, current_setting('test.delivery_code'));
 do $$
 declare v_status text; v_count integer;
