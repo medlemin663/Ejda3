@@ -4,7 +4,7 @@ import { CalendarClock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
-import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
+import { formatDate, formatMRU, getOperationLabel, getStatusLabel } from "@/lib/format";
 import { getCustomerOperationGuidance } from "@/lib/customer-operation-guidance";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/EmptyState";
@@ -72,9 +72,9 @@ function OperationsPage() {
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-extrabold">{operationLabels[operation.operation_type]}</h2>
+                    <h2 className="font-extrabold">{getOperationLabel(operation.operation_type)}</h2>
                     <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-secondary-foreground">
-                      {statusLabels[operation.status]}
+                      {getStatusLabel(operation.status)}
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
