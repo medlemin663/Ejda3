@@ -1,0 +1,179 @@
+\set ON_ERROR_STOP on
+
+-- PostgreSQL 17 integration harness for the actual TIMINIT capability/engine migrations.
+-- Runs in an isolated CI database; no Supabase production credentials or data are used.
+begin;
+
+create role anon nologin;
+create role authenticated nologin;
+create role service_role nologin bypassrls;
+
+create schema auth;
+create table auth.users (id uuid primary key, email text);
+create function auth.uid() returns uuid language sql stable as $$
+  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+$$;
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
+$$;
+create function auth.role() returns text language sql stable as $$
+  select coalesce(auth.jwt()->>'role', current_user)
+$$;
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on function auth.uid(), auth.jwt(), auth.role() to anon, authenticated, service_role;
+
+create table public.profiles (id uuid primary key);
+create table public.businesses (
+  id uuid primary key,
+  owner_id uuid not null references public.profiles(id),
+  name text not null
+);
+create table public.user_roles (user_id uuid not null, role text not null, primary key(user_id, role));
+
+create function public.has_role(p_user_id uuid, p_role text)
+returns boolean language sql stable security definer set search_path = public, auth as $$
+  select coalesce(
+    (auth.role() = 'service_role')
+    or (p_user_id = auth.uid() and exists (
+      select 1 from public.user_roles ur where ur.user_id = p_user_id and ur.role = p_role
+    )),
+    false
+  )
+$$;
+create function public.is_business_owner(p_business_id uuid)
+returns boolean language sql stable security definer set search_path = public, auth as $$
+  select exists (
+    select 1 from public.businesses b
+    where b.id = p_business_id and b.owner_id = auth.uid()
+  )
+$$;
+grant execute on function public.has_role(uuid, text), public.is_business_owner(uuid)
+  to authenticated, service_role;
+
+insert into public.profiles(id) values
+  ('11111111-1111-4111-8111-111111111111'),
+  ('22222222-2222-4222-8222-222222222222'),
+  ('44444444-4444-4444-8444-444444444444');
+insert into public.businesses(id, owner_id, name) values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','11111111-1111-4111-8111-111111111111','Business A'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','22222222-2222-4222-8222-222222222222','Business B');
+insert into public.user_roles(user_id, role) values
+  ('11111111-1111-4111-8111-111111111111','customer'),
+  ('22222222-2222-4222-8222-222222222222','customer'),
+  ('44444444-4444-4444-8444-444444444444','platform_admin');
+
+\ir ../migrations/20261231120000_capability_activation_foundation.sql
+\ir ../migrations/20261231123000_harden_capability_application_review.sql
+\ir ../migrations/20261231130000_engine_runtime_foundation.sql
+\ir ../migrations/20261231133000_capability_catalog_engine_alignment.sql
+
+-- Catalog: exact 28 primary families from the source spec; child taxonomy is a separate task.
+do $$
+begin
+  if (select count(*) from public.capability_taxonomy where country='MR' and level=1) <> 28 then
+    raise exception 'FAIL: expected exactly 28 Mauritania primary capability families';
+  end if;
+  if (select count(*) from public.engine_definitions where engine_key in
+    ('routing','batching','opportunities','trips','fleet','pricing','tracking','settlement')) <> 8 then
+    raise exception 'FAIL: expected eight distinct core engine definitions';
+  end if;
+  if exists (select 1 from public.engine_definitions where engine_key in
+    ('routing','batching','opportunities','trips','fleet','pricing','tracking','settlement') and is_enabled) then
+    raise exception 'FAIL: core engines must remain disabled until workers are verified';
+  end if;
+end;
+$$;
+
+-- Four requirement types are represented in the schema. This fixture makes one
+-- capability require a document, a fee, a reason and a commission policy.
+insert into public.capability_requirements
+  (capability_id, requirement_type, document_code, document_name_ar, document_required,
+   fee_amount, reason_min_chars, reason_max_chars, commission_type, commission_rate,
+   calculation_base, is_required)
+values
+  ('urban_transport','document','transport_license','رخصة نقل',true,null,null,null,null,null,null,true),
+  ('urban_transport','fee',null,null,false,5000,null,null,null,null,null,true),
+  ('urban_transport','reason',null,null,false,null,10,500,null,null,null,true),
+  ('urban_transport','commission',null,null,false,null,null,null,'percentage',2,'paid_transaction',true);
+
+-- A and B submit independent drafts; each must only see their own records.
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+
+insert into public.capability_applications(applicant_id, business_id, capability_id, status, reason_text)
+values ('11111111-1111-4111-8111-111111111111',
+        'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','urban_transport','draft',
+        'خدمة نقل داخل المدينة');
+
+do $$
+begin
+  if (select count(*) from public.capability_applications) <> 1 then
+    raise exception 'FAIL: applicant A cannot read their own application or can read another applicant';
+  end if;
+end;
+$$;
+
+-- Applicant A must not be able to create an application for B's business.
+do $$
+begin
+  begin
+    insert into public.capability_applications(applicant_id, business_id, capability_id, status)
+    values ('11111111-1111-4111-8111-111111111111',
+            'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','urban_transport','draft');
+    raise exception 'FAIL: applicant A created an application for business B';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- The applicant may attach metadata only to their own draft; not to another account's application.
+insert into public.capability_application_documents(application_id, document_code, storage_path)
+select id, 'transport_license', 'capability-applications/a/transport-license.pdf'
+from public.capability_applications
+where applicant_id='11111111-1111-4111-8111-111111111111';
+
+-- A must not self-grant or modify an entity capability.
+do $$
+begin
+  begin
+    insert into public.entity_capabilities(applicant_id, capability_id, status)
+    values ('11111111-1111-4111-8111-111111111111','urban_transport','active');
+    raise exception 'FAIL: applicant self-granted an active capability';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- A cannot mark their own fee paid or alter the fee amount.
+do $$
+begin
+  begin
+    update public.capability_applications
+    set fee_paid=5000, fee_status='paid', fee_required=5000
+    where applicant_id='11111111-1111-4111-8111-111111111111';
+    raise exception 'FAIL: applicant forged a paid fee';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$$;
+
+-- A cannot read B's application even when it exists.
+reset role;
+insert into public.capability_applications(applicant_id, business_id, capability_id, status)
+values ('22222222-2222-4222-8222-222222222222',
+        'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','urban_transport','draft');
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $$
+begin
+  if exists (select 1 from public.capability_applications
+             where applicant_id='22222222-2222-4222-8222-222222222222') then
+    raise exception 'FAIL: applicant A can read applicant B application';
+  end if;
+end;
+$$;
+
+reset role;
+select 'PASS: capability migrations, 28-family seed, eight disabled engines, applicant isolation and guarded activation paths' as result;
+rollback;
