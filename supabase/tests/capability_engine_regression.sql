@@ -95,11 +95,29 @@ insert into public.user_roles(user_id, role) values
 \ir ../migrations/20261231140000_capability_application_submission_guards.sql
 \ir ../migrations/20261231150000_capability_document_storage_and_audit.sql
 
--- Catalog: exact 28 primary families from the source spec; child taxonomy is a separate task.
+-- Catalog: 28 primary families plus the 100 sub-capabilities supplied by the platform owner.
 do $$
 begin
   if (select count(*) from public.capability_taxonomy where country='MR' and level=1) <> 28 then
     raise exception 'FAIL: expected exactly 28 Mauritania primary capability families';
+  end if;
+  if (select count(*) from public.capability_taxonomy where country='MR' and level=2) <> 100 then
+    raise exception 'FAIL: expected exactly 100 owner-supplied NARIM-derived sub-capabilities';
+  end if;
+  if exists (
+    select 1 from public.capability_taxonomy child
+    left join public.capability_taxonomy parent on parent.id=child.parent_id
+    where child.country='MR' and child.level=2
+      and (parent.id is null or parent.level<>1)
+  ) then
+    raise exception 'FAIL: sub-capability has an invalid parent';
+  end if;
+  if exists (
+    select 1 from public.capability_taxonomy
+    where country='MR' and level=2
+      and (classification_system<>'NARIM' or classification_code is null)
+  ) then
+    raise exception 'FAIL: sub-capability classification metadata is missing';
   end if;
   if (select count(*) from public.engine_definitions where engine_key in
     ('routing','batching','opportunities','trips','fleet','pricing','tracking','settlement')) <> 8 then
