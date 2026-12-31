@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { updateCartQuantity } from "@/lib/cart-quantity";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
@@ -151,13 +152,7 @@ function MarketPage() {
     setSelectedStoreName(product.stores?.name ?? "متجر");
   }
   function quantity(id: string, delta: number) {
-    setCart((old) =>
-      old.map((item) =>
-        item.id === id
-          ? { ...item, quantity: Math.max(1, Math.min(item.stock, item.quantity + delta)) }
-          : item,
-      ),
-    );
+    setCart((old) => updateCartQuantity(old, id, delta as -1 | 1));
   }
   function removeFromCart(id: string) {
     if (cart.length === 1 && cart[0]?.id === id) {
@@ -430,7 +425,9 @@ function MarketPage() {
                         <button
                           type="button"
                           onClick={() => quantity(item.id, 1)}
-                          className="grid size-7 place-items-center rounded-lg bg-card"
+                          disabled={item.quantity >= item.stock}
+                          aria-label={`زيادة كمية ${item.name}`}
+                          className="grid size-7 place-items-center rounded-lg bg-card disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <Plus className="size-3" />
                         </button>
@@ -438,6 +435,7 @@ function MarketPage() {
                         <button
                           type="button"
                           onClick={() => quantity(item.id, -1)}
+                          aria-label={item.quantity === 1 ? `إزالة ${item.name} من السلة` : `تقليل كمية ${item.name}`}
                           className="grid size-7 place-items-center rounded-lg bg-card"
                         >
                           <Minus className="size-3" />
