@@ -91,6 +91,7 @@ function StudioPage() {
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState<string | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<string | null>(null);
   const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
   const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
@@ -1286,7 +1287,7 @@ function StudioPage() {
                         <Button
                           size="sm"
                           disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "completed")}
+                          onClick={() => setCompleteTarget(operation.id)}
                         >
                           إكمال العملية
                         </Button>
@@ -1310,6 +1311,28 @@ function StudioPage() {
         )}
       </div>
     </div>
+      <AlertDialog open={completeTarget !== null} onOpenChange={(open) => { if (!open && transitioning === null) setCompleteTarget(null); }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد إكمال العملية</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تأكدت من تسليم الطلب أو إنجاز الخدمة فعلياً؟ تسجيل الإكمال يحدّث الحالة الرسمية للعملية وقد يترتب عليه استحقاق مالي وفق قواعد المنصة.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>العودة للمراجعة</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={transitioning !== null}
+              onClick={() => {
+                if (completeTarget) void transition(completeTarget, "completed");
+                setCompleteTarget(null);
+              }}
+            >
+              نعم، تم الإنجاز
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open && transitioning === null) setCancelTarget(null); }}>
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
