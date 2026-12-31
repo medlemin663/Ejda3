@@ -10,7 +10,8 @@ export type ShipmentPackageIssue =
   | "invalid_width"
   | "invalid_height"
   | "invalid_actual_weight"
-  | "invalid_volumetric_divisor";
+  | "invalid_volumetric_divisor"
+  | "invalid_calculated_weight";
 
 export type ShipmentWeightEstimate = {
   volumeCm3: number;
@@ -44,6 +45,21 @@ export function validateShipmentPackage(
   }
   if (!Number.isFinite(volumetricDivisor) || volumetricDivisor <= 0) {
     issues.push("invalid_volumetric_divisor");
+  }
+  const dimensionsValid =
+    Number.isFinite(parcel.lengthCm) &&
+    parcel.lengthCm > 0 &&
+    Number.isFinite(parcel.widthCm) &&
+    parcel.widthCm > 0 &&
+    Number.isFinite(parcel.heightCm) &&
+    parcel.heightCm > 0;
+  if (
+    dimensionsValid &&
+    Number.isFinite(volumetricDivisor) &&
+    volumetricDivisor > 0 &&
+    !Number.isFinite((parcel.lengthCm * parcel.widthCm * parcel.heightCm) / volumetricDivisor)
+  ) {
+    issues.push("invalid_calculated_weight");
   }
   return issues;
 }
