@@ -33,6 +33,14 @@ as $$
           )
         )
     )
+    and not exists (
+      select 1
+      from public.capability_requirements r
+      where r.capability_id = p_capability_id
+        and r.is_required
+        and r.requirement_type = 'fee'
+        and r.fee_amount is null
+    )
     and (
       coalesce((
         select sum(r.fee_amount)
@@ -127,6 +135,7 @@ create policy "Applicants create own capability application drafts"
   with check (
     applicant_id = (select auth.uid())
     and status in ('draft','submitted')
+    and (status = 'draft' or submitted_at is not null)
     and (business_id is null or (select public.is_business_owner(business_id)))
     and reviewed_at is null
     and reviewed_by is null
@@ -147,6 +156,7 @@ create policy "Applicants update own draft capability applications"
   with check (
     applicant_id = (select auth.uid())
     and status in ('draft','submitted')
+    and (status = 'draft' or submitted_at is not null)
     and (business_id is null or (select public.is_business_owner(business_id)))
     and reviewed_at is null
     and reviewed_by is null
@@ -214,6 +224,8 @@ begin
     if new.fee_required is distinct from old.fee_required
        or new.fee_paid is distinct from old.fee_paid
        or new.fee_status is distinct from old.fee_status
+       or new.fee_currency is distinct from old.fee_currency
+       or new.submitted_at is distinct from old.submitted_at
        or new.metadata is distinct from old.metadata
        or new.reviewed_at is distinct from old.reviewed_at
        or new.reviewed_by is distinct from old.reviewed_by
@@ -226,6 +238,9 @@ begin
     if old.status <> 'draft' or new.status not in ('draft','submitted') then
       raise exception 'Applicants may only edit drafts or submit them'
         using errcode = '42501';
+    end if;
+    if new.status = 'submitted' then
+      new.submitted_at := coalesce(new.submitted_at, now());
     end if;
   end if;
 
@@ -273,6 +288,10 @@ begin
         using errcode = '23514';
     end if;
 
+    if new.reviewed_by is null then
+      raise exception 'An authenticated reviewer is required for capability approval'
+        using errcode = '23514';
+    end if;
     new.activated_at := coalesce(new.activated_at, now());
     new.reviewed_at := coalesce(new.reviewed_at, now());
   end if;
