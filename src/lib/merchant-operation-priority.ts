@@ -49,3 +49,22 @@ export function prioritizeMerchantOperations<T extends MerchantOperationRow>(
     pendingCount: enriched.filter((item) => item.status === "pending").length,
   };
 }
+
+
+export function getMerchantOperationNextAction(status: string): string {
+  switch (status) {
+    case "pending":
+      return "راجع الطلب ثم أكّده أو ألغِه";
+    case "confirmed":
+    case "paid":
+      return "ابدأ تنفيذ الطلب أو الخدمة";
+    case "in_progress":
+      return "سجّل الإكمال بعد التسليم أو الإنجاز الفعلي";
+    case "completed":
+      return "اكتملت العملية";
+    case "cancelled":
+      return "أُلغيت العملية";
+    default:
+      return "راجع حالة العملية وتفاصيلها";
+  }
+}
