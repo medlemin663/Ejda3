@@ -242,6 +242,64 @@ begin
 end;
 $$;
 
+-- Engine runtime: dedupe is stable, claims are leased, and stale workers cannot complete.
+reset role;
+update public.engine_definitions set is_enabled=true where engine_key='routing';
+
+set local role authenticated;
+select set_config('request.jwt.claims','{"role":"authenticated"}',true);
+do $
+begin
+  begin
+    perform public.enqueue_engine_job(
+      'routing','route_order_item','{"order_item_id":"test-item"}'::jsonb,'forbidden-client-key'
+    );
+    raise exception 'FAIL: authenticated client enqueued a privileged engine job';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$;
+reset role;
+
+set local role service_role;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+select set_config('request.jwt.claim.sub','',true);
+do $
+declare
+  v_job_id uuid;
+  v_duplicate_id uuid;
+  v_claim record;
+begin
+  v_job_id := public.enqueue_engine_job(
+    'routing','route_order_item','{"order_item_id":"test-item"}'::jsonb,'routing-item-001'
+  );
+  v_duplicate_id := public.enqueue_engine_job(
+    'routing','route_order_item','{"order_item_id":"test-item"}'::jsonb,'routing-item-001'
+  );
+  if v_job_id <> v_duplicate_id then
+    raise exception 'FAIL: duplicate enqueue created a second job';
+  end if;
+  if (select count(*) from public.engine_jobs where engine_key='routing' and dedupe_key='routing-item-001') <> 1 then
+    raise exception 'FAIL: engine job deduplication did not hold';
+  end if;
+
+  select * into v_claim from public.claim_engine_jobs('integration-worker',1,120);
+  if v_claim.job_id is distinct from v_job_id or v_claim.attempt_no <> 1 then
+    raise exception 'FAIL: engine job claim returned an unexpected job or attempt';
+  end if;
+  if public.complete_engine_job(v_job_id,'integration-worker',gen_random_uuid(),'{}'::jsonb) then
+    raise exception 'FAIL: stale worker completed a job with the wrong lease token';
+  end if;
+  if not public.complete_engine_job(v_job_id,'integration-worker',v_claim.lease_token,'{"ok":true}'::jsonb) then
+    raise exception 'FAIL: current lease owner could not complete the job';
+  end if;
+  if (select status from public.engine_jobs where id=v_job_id) <> 'succeeded' then
+    raise exception 'FAIL: completed engine job did not reach succeeded state';
+  end if;
+end;
+$;
+reset role;
+
 -- A cannot read B's application even when it exists.
 reset role;
 insert into public.capability_applications(applicant_id, business_id, capability_id, status)
