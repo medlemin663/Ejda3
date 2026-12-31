@@ -98,6 +98,10 @@ values
   ('urban_transport','commission',null,null,false,null,null,null,'percentage',2,'paid_transaction',true),
   ('restaurants','fee',null,null,false,null,null,null,null,null,null,true);
 
+-- Seed a capability for B as the database owner; A must not see or alter it.
+insert into public.entity_capabilities(applicant_id, capability_id, status)
+values ('22222222-2222-4222-8222-222222222222','urban_transport','active');
+
 -- A and B submit independent drafts; each must only see their own records.
 set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated"}',true);
