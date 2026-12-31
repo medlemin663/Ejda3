@@ -11,13 +11,12 @@ describe("Moosyl sandbox payment adapter", () => {
       createMoosylSandboxCheckoutSession(
         {
           secretKey: "sandbox-secret",
-          secretKey: "sandbox-secret",
-        transactionId: "tm-order-123456",
+          transactionId: "tm-order-123456",
           amountMru: 2500,
           successUrl: "https://timinitt.ink/account",
           cancelUrl: "https://timinitt.ink/market",
         },
-        { env: { MOOSYL_ENVIRONMENT: "production", MOOSYL_SECRET_KEY: "secret" }, fetchImpl },
+        { env: { MOOSYL_ENVIRONMENT: "production" }, fetchImpl },
       ),
     ).rejects.toThrow("production payments are disabled");
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -40,15 +39,13 @@ describe("Moosyl sandbox payment adapter", () => {
 
     const session = await createMoosylSandboxCheckoutSession(
       {
+        secretKey: "sandbox-secret",
         transactionId: "tm-order-123456",
         amountMru: 2500,
         successUrl: "https://timinitt.ink/account",
         cancelUrl: "https://timinitt.ink/market",
       },
-      {
-        env: { MOOSYL_ENVIRONMENT: "sandbox" },
-        fetchImpl,
-      },
+      { env: { MOOSYL_ENVIRONMENT: "sandbox" }, fetchImpl },
     );
 
     expect(session.checkoutUrl).toBe("https://payments.moosyl.com/checkout/session-123");
@@ -71,15 +68,13 @@ describe("Moosyl sandbox payment adapter", () => {
     await expect(
       createMoosylSandboxCheckoutSession(
         {
+          secretKey: "sandbox-secret",
           transactionId: "tm-order-123456",
           amountMru: 2500,
           successUrl: "https://timinitt.ink/account",
           cancelUrl: "https://timinitt.ink/market",
         },
-        {
-          env: { MOOSYL_ENVIRONMENT: "sandbox", MOOSYL_SECRET_KEY: "sandbox-secret" },
-          fetchImpl,
-        },
+        { env: { MOOSYL_ENVIRONMENT: "sandbox" }, fetchImpl },
       ),
     ).rejects.toThrow("untrusted checkout URL");
   });
