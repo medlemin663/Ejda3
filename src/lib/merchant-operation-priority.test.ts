@@ -40,3 +40,21 @@ describe("merchant operation follow-up priority", () => {
     expect(invalid?.needsFollowUp).toBe(false);
   });
 });
+
+
+describe("merchant operation next action", () => {
+  it("guides the merchant to the action supported by each active status", async () => {
+    const { getMerchantOperationNextAction } = await import("./merchant-operation-priority");
+    expect(getMerchantOperationNextAction("pending")).toContain("أكّده");
+    expect(getMerchantOperationNextAction("confirmed")).toContain("ابدأ");
+    expect(getMerchantOperationNextAction("paid")).toContain("ابدأ");
+    expect(getMerchantOperationNextAction("in_progress")).toContain("الإكمال");
+  });
+
+  it("does not suggest an active action for terminal or unknown statuses", async () => {
+    const { getMerchantOperationNextAction } = await import("./merchant-operation-priority");
+    expect(getMerchantOperationNextAction("completed")).toContain("اكتملت");
+    expect(getMerchantOperationNextAction("cancelled")).toContain("أُلغيت");
+    expect(getMerchantOperationNextAction("unknown")).toContain("راجع");
+  });
+});
