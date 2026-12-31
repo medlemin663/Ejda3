@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, Search, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
+import { filterCustomerOperations } from "@/lib/customer-operations";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/EmptyState";
@@ -29,6 +30,11 @@ export const Route = createFileRoute("/_authenticated/operations")({
 function OperationsPage() {
   const { data } = useSuspenseQuery(accountQuery());
   const [loading, setLoading] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("");
+  const [operationType, setOperationType] = useState("");
+  const filteredOperations = filterCustomerOperations(data.operations, { query, status, operationType });
+  const hasFilters = Boolean(query.trim() || status || operationType);
   const queryClient = useQueryClient();
   async function cancel(id: string) {
     if (loading) return;
@@ -65,8 +71,39 @@ function OperationsPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 space-y-4">
-          {data.operations.map((operation) => (
+        <>
+          <section aria-label="تصفية العمليات" className="surface-card mt-8 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end">
+            <div>
+              <label htmlFor="operations-search" className="mb-2 block text-sm font-medium">ابحث بالمرجع أو اسم النشاط</label>
+              <div className="relative">
+                <Search aria-hidden="true" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <input id="operations-search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} placeholder="مثال: TIM-1001 أو اسم المتجر" className="h-10 w-full rounded-md border bg-background pe-9 ps-3 text-sm" />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="operations-status" className="mb-2 block text-sm font-medium">الحالة</label>
+              <select id="operations-status" value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="">كل الحالات</option>
+                {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="operations-type" className="mb-2 block text-sm font-medium">نوع العملية</label>
+              <select id="operations-type" value={operationType} onChange={(event) => setOperationType(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+                <option value="">كل الأنواع</option>
+                {Object.entries(operationLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="whitespace-nowrap text-xs text-muted-foreground">{filteredOperations.length} من {data.operations.length}</span>
+              {hasFilters && <Button type="button" variant="outline" size="sm" onClick={() => { setQuery(""); setStatus(""); setOperationType(""); }}><X className="size-4" /> مسح</Button>}
+            </div>
+          </section>
+          {filteredOperations.length === 0 ? (
+            <div className="mt-5"><EmptyState icon={Search} title="لا توجد عمليات مطابقة" description="غيّر عبارة البحث أو مرشحات الحالة والنوع لعرض نتائج أخرى." action={false} /></div>
+          ) : (
+        <div className="mt-5 space-y-4">
+          {filteredOperations.map((operation) => (
             <article key={operation.id} className="surface-card rounded-2xl p-5">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
@@ -105,6 +142,8 @@ function OperationsPage() {
             </article>
           ))}
         </div>
+          )}
+        </>
       )}
     </div>
   );
