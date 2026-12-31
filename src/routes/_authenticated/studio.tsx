@@ -39,7 +39,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { StudioOverview } from "@/components/StudioOverview";
 import { MerchantAnalytics } from "@/components/MerchantAnalytics";
 import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
-import { prioritizeMerchantOperations } from "@/lib/merchant-operation-priority";
+import { getMerchantOperationNextAction, prioritizeMerchantOperations } from "@/lib/merchant-operation-priority";
 import { createSupportTicket } from "@/lib/support.functions";
 import {
   createListingMediaSignedUrl,
@@ -1234,26 +1234,38 @@ function StudioPage() {
             ) : (
               <>
                 <section
-                  aria-label="ملخص متابعة العمليات"
-                  className="mb-4 grid gap-3 sm:grid-cols-2"
+                  aria-label="ملخص الإجراءات المطلوبة"
+                  className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
                 >
                   <article className="surface-card rounded-2xl p-4">
-                    <p className="text-xs text-muted-foreground">تحتاج إلى متابعة</p>
+                    <p className="text-xs text-muted-foreground">تحتاج إلى متابعة زمنية</p>
                     <p className="mt-1 text-2xl font-extrabold text-primary">
                       {ownerOperationPriority.needsFollowUpCount}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      طلبات معلقة منذ 24 ساعة أو عمليات جارية منذ 48 ساعة
+                      بحسب عمر الطلب أو العملية
                     </p>
                   </article>
                   <article className="surface-card rounded-2xl p-4">
-                    <p className="text-xs text-muted-foreground">طلبات بانتظار التأكيد</p>
+                    <p className="text-xs text-muted-foreground">بانتظار قرارك</p>
                     <p className="mt-1 text-2xl font-extrabold">
-                      {ownerOperationPriority.pendingCount}
+                      {ownerOperations.filter((item) => item.status === "pending").length}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      راجعها لتأكيدها أو اتخاذ الإجراء المناسب
+                    <p className="mt-1 text-xs text-muted-foreground">راجع الطلب وأكّده أو ألغِه</p>
+                  </article>
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">جاهزة لبدء التنفيذ</p>
+                    <p className="mt-1 text-2xl font-extrabold">
+                      {ownerOperations.filter((item) => ["confirmed", "paid"].includes(item.status)).length}
                     </p>
+                    <p className="mt-1 text-xs text-muted-foreground">ابدأ تنفيذ الطلب أو الخدمة</p>
+                  </article>
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">قيد التنفيذ</p>
+                    <p className="mt-1 text-2xl font-extrabold">
+                      {ownerOperations.filter((item) => item.status === "in_progress").length}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">أكمل بعد التسليم أو الإنجاز الفعلي</p>
                   </article>
                 </section>
                 <div className="space-y-4">
@@ -1274,6 +1286,9 @@ function StudioPage() {
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
                           {operation.reference}
+                        </p>
+                        <p className="mt-2 text-xs font-semibold text-primary">
+                          الإجراء التالي: {getMerchantOperationNextAction(operation.status)}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           <span className="inline-flex items-center gap-1">
