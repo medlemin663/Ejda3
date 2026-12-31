@@ -95,12 +95,29 @@ values
   ('urban_transport','document','transport_license','رخصة نقل',true,null,null,null,null,null,null,true),
   ('urban_transport','fee',null,null,false,5000,null,null,null,null,null,true),
   ('urban_transport','reason',null,null,false,null,10,500,null,null,null,true),
-  ('urban_transport','commission',null,null,false,null,null,null,'percentage',2,'paid_transaction',true);
+  ('urban_transport','commission',null,null,false,null,null,null,'percentage',2,'paid_transaction',true),
+  ('restaurants','fee',null,null,false,null,null,null,null,null,null,true);
 
 -- A and B submit independent drafts; each must only see their own records.
 set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated"}',true);
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+
+do $
+begin
+  begin
+    insert into public.capability_applications(
+      applicant_id, business_id, capability_id, status, reason_text, submitted_at
+    ) values (
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','restaurants','submitted',
+      'مطعم تجريبي مع بيانات مكتملة',now()
+    );
+    raise exception 'FAIL: application bypassed a required fee with no configured amount';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$;
 
 insert into public.capability_applications(applicant_id, business_id, capability_id, status, reason_text)
 values ('11111111-1111-4111-8111-111111111111',
