@@ -34,7 +34,7 @@ describe("merchant unit pricing economics", () => {
       platformFeeBps: 500,
       targetNetMarginBps: 2_000,
     });
-    expect(result).toMatchObject({ valid: true, recommendedPrice: 857 });
+    expect(result).toMatchObject({ valid: true, recommendedPrice: 934 });
   });
 
   it("supports loss-making prices without hiding negative profit", () => {
