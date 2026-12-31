@@ -94,6 +94,7 @@ insert into public.user_roles(user_id, role) values
 \ir ../migrations/20261231133000_capability_catalog_engine_alignment.sql
 \ir ../migrations/20261231140000_capability_application_submission_guards.sql
 \ir ../migrations/20261231150000_capability_document_storage_and_audit.sql
+\ir ../migrations/20261231160000_seed_narim_sub_capabilities.sql
 
 -- Catalog: 28 primary families plus the 100 sub-capabilities supplied by the platform owner.
 do $$
