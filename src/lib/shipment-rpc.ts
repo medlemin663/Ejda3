@@ -61,7 +61,8 @@ export async function getShipmentIdByTrackingCode(trackingCode: string): Promise
     .eq("tracking_code", trackingCode);
   if (error) throw error;
   const first = Array.isArray(data) ? data[0] : null;
-  if (!first || typeof first !== "object" || !("id" in first) || !("customer_id" in first)) return null;
+  if (!first || typeof first !== "object" || !("id" in first) || !("customer_id" in first))
+    return null;
   if (first.customer_id !== auth.user.id) return null;
   return typeof first.id === "string" ? first.id : null;
 }
