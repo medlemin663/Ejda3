@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  createMoosylSandboxCheckoutSession,
-  verifyMoosylWebhookSignature,
-} from "./moosyl.server";
+import { createMoosylSandboxCheckoutSession, verifyMoosylWebhookSignature } from "./moosyl.server";
 
 describe("Moosyl sandbox payment adapter", () => {
   it("refuses production mode before making a network request", async () => {
@@ -50,7 +47,9 @@ describe("Moosyl sandbox payment adapter", () => {
 
     expect(session.checkoutUrl).toBe("https://payments.moosyl.com/checkout/session-123");
     expect(fetchImpl).toHaveBeenCalledOnce();
-    const [, request] = fetchImpl.mock.calls[0]!;
+    const firstCall = fetchImpl.mock.calls.at(0);
+    expect(firstCall).toBeDefined();
+    const request = firstCall?.[1];
     expect(new Headers(request?.headers).get("Authorization")).toBe("sandbox-secret");
     expect(String(request?.body)).toContain('"amount":2500');
   });
@@ -81,7 +80,9 @@ describe("Moosyl sandbox payment adapter", () => {
 
   it("verifies HMAC-SHA256 against the exact raw webhook body", async () => {
     const secret = "test-webhook-secret";
-    const body = new TextEncoder().encode('{"event":"payment-created","data":{"status":"completed"}}');
+    const body = new TextEncoder().encode(
+      '{"event":"payment-created","data":{"status":"completed"}}',
+    );
     const key = await crypto.subtle.importKey(
       "raw",
       new TextEncoder().encode(secret),
