@@ -24,6 +24,16 @@ import { accountQuery } from "@/lib/queries";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,6 +90,7 @@ function StudioPage() {
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<string | null>(null);
   const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
   const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
@@ -1285,7 +1296,7 @@ function StudioPage() {
                           size="sm"
                           variant="ghost"
                           disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "cancelled")}
+                          onClick={() => setCancelTarget(operation.id)}
                         >
                           إلغاء
                         </Button>
@@ -1550,6 +1561,29 @@ function MediaField({ single = false }: { single?: boolean }) {
         JPG أو PNG أو WebP أو AVIF، بحد أقصى 5 ميغابايت للصورة
         {single ? "، وتُستخدم الصورة الأولى فقط" : "، حتى 4 صور"}.
       </p>
+      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open && transitioning === null) setCancelTarget(null); }}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد إلغاء العملية</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تريد إلغاء هذه العملية؟ قد لا يمكن التراجع عن الإلغاء بعد تسجيله، وقد تتغير حالة الطلب إذا بدأ النشاط بتنفيذه.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>العودة دون إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={transitioning !== null}
+              onClick={() => {
+                if (cancelTarget) void transition(cancelTarget, "cancelled");
+                setCancelTarget(null);
+              }}
+            >
+              نعم، ألغِ العملية
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
