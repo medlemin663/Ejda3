@@ -476,8 +476,6 @@ export type Database = {
       capability_taxonomy: {
         Row: {
           code: string
-          classification_code?: string | null
-          classification_system?: string | null
           classification_code: string | null
           classification_system: string | null
           color: string | null
@@ -502,6 +500,8 @@ export type Database = {
         }
         Insert: {
           code: string
+          classification_code?: string | null
+          classification_system?: string | null
           color?: string | null
           country?: string
           created_at?: string
