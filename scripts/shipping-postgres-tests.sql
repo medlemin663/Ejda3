@@ -141,6 +141,10 @@ begin
 end
 $$;
 
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', false);
+
 select public.transition_shipment(current_setting('test.shipment_id')::uuid, 'at_destination', 'parcel arrived');
 select public.transition_shipment(current_setting('test.shipment_id')::uuid, 'out_for_delivery', 'courier dispatched');
 
