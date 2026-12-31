@@ -1,7 +1,7 @@
 # TIMINIT — المرحلة التاسعة: الدفع واللوجستيك
 
 **الحالة:** تأسيس تقني آمن واختبارات PostgreSQL مضافة إلى CI؛ لا يوجد تكامل إنتاجي أو شريك لوجستي متعاقد مثبت حتى الآن.
-**تاريخ المراجعة:** 31 ديسمبر 2026.
+**تاريخ المراجعة:** 31 ديسمبر 2026. آخر تحقق CI للفرع: HEAD `ef03380079675315688af6d079b9067f50cdf5da`.
 
 ## 1. قرارات التصميم الأساسية
 
@@ -212,7 +212,7 @@ requested → accepted → picked_up → in_transit → delivered
 | HMAC webhook verifier                 | أضيف واختباراته مكتوبة              |
 | migration لطلبات التوصيل وسجل الحالات | أضيف إلى الفرع                      |
 | RLS وصلاحيات الكتابة                  | أضيفت                               |
-| اختبارات PostgreSQL                   | أضيفت إلى workflow؛ انتظار تشغيل CI |
+| اختبارات PostgreSQL                   | نجحت على HEAD الحالي في GitHub Actions (PostgreSQL 17 معزول) |
 | حساب/Platform ID/Secret لدى Moosyl    | غير متوفر للمشروع                   |
 | اتصال Moosyl Platform Connect         | لم يبدأ                             |
 | webhook endpoint فعلي                 | لم ينشأ بعد                         |
