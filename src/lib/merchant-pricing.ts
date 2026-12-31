@@ -1,0 +1,98 @@
+export interface MerchantPricingInput {
+  salePrice: number;
+  unitCost: number;
+  otherVariableCost: number;
+  platformFeeBps: number;
+  targetNetMarginBps?: number;
+}
+
+export interface MerchantPricingResult {
+  valid: true;
+  salePrice: number;
+  platformFee: number;
+  totalVariableCost: number;
+  netProfitPerUnit: number;
+  netMarginBps: number;
+  markupBps: number | null;
+  recommendedPrice: number | null;
+  targetNetMarginBps: number | null;
+}
+
+export type MerchantPricingAssessment =
+  | MerchantPricingResult
+  | { valid: false; reason: "invalid_input" | "target_margin_unreachable" };
+
+function isMoney(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * Estimates per-unit economics in the smallest currency unit (e.g. MRU ouguiya).
+ * Fee and target margin are basis points; no currency conversion is performed.
+ */
+export function calculateMerchantUnitEconomics(
+  input: MerchantPricingInput,
+): MerchantPricingAssessment {
+  const {
+    salePrice,
+    unitCost,
+    otherVariableCost,
+    platformFeeBps,
+    targetNetMarginBps,
+  } = input;
+
+  if (
+    !isMoney(salePrice) ||
+    salePrice === 0 ||
+    !isMoney(unitCost) ||
+    !isMoney(otherVariableCost) ||
+    !Number.isSafeInteger(platformFeeBps) ||
+    platformFeeBps < 0 ||
+    platformFeeBps > 10_000 ||
+    (targetNetMarginBps !== undefined &&
+      (!Number.isSafeInteger(targetNetMarginBps) ||
+        targetNetMarginBps < 0 ||
+        targetNetMarginBps >= 10_000))
+  ) {
+    return { valid: false, reason: "invalid_input" };
+  }
+
+  const platformFee = Math.ceil((salePrice * platformFeeBps) / 10_000);
+  const totalVariableCost = unitCost + otherVariableCost + platformFee;
+  if (!Number.isSafeInteger(totalVariableCost)) {
+    return { valid: false, reason: "invalid_input" };
+  }
+
+  const netProfitPerUnit = salePrice - totalVariableCost;
+  const netMarginBps = Math.floor((netProfitPerUnit * 10_000) / salePrice);
+  const markupBps =
+    unitCost + otherVariableCost === 0
+      ? null
+      : Math.floor((netProfitPerUnit * 10_000) / (unitCost + otherVariableCost));
+
+  let recommendedPrice: number | null = null;
+  if (targetNetMarginBps !== undefined) {
+    const denominator = 10_000 - platformFeeBps - targetNetMarginBps;
+    if (denominator <= 0) {
+      return { valid: false, reason: "target_margin_unreachable" };
+    }
+    recommendedPrice = Math.ceil(
+      ((unitCost + otherVariableCost) * 10_000) / denominator,
+    );
+    if (!Number.isSafeInteger(recommendedPrice)) {
+      return { valid: false, reason: "invalid_input" };
+    }
+  }
+
+  return {
+    valid: true,
+    salePrice,
+    platformFee,
+    totalVariableCost,
+    netProfitPerUnit,
+    netMarginBps,
+    markupBps,
+    recommendedPrice,
+    targetNetMarginBps: targetNetMarginBps ?? null,
+  };
+}
