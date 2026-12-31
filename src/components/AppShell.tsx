@@ -52,9 +52,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const accountTo = user ? "/account" : "/auth";
   const mobileNavigation = [
     { to: "/", label: "الرئيسية", icon: House },
+    { to: "/discover", label: "اكتشف", icon: Compass },
     { to: "/market", label: "السوق", icon: Store },
-    { to: "/services", label: "الخدمات", icon: CalendarCheck2 },
-    { to: "/rental", label: "التأجير", icon: Wrench },
     { to: "/transport", label: "النقل", icon: BusFront },
     { to: accountTo, label: "حسابي", icon: UserRound },
   ];
