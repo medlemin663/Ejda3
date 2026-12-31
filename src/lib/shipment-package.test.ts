@@ -47,6 +47,17 @@ describe("shipment package weight contract", () => {
     expect(estimateShipmentWeight(parcel, 6000).billableWeightKg).toBe(10);
   });
 
+  it("rejects arithmetic overflow in the dimensional weight calculation", () => {
+    expect(
+      validateShipmentPackage({
+        lengthCm: Number.MAX_VALUE,
+        widthCm: 2,
+        heightCm: 2,
+        actualWeightKg: 1,
+      }),
+    ).toEqual(["invalid_calculated_weight"]);
+  });
+
   it("throws a stable validation error instead of returning an invalid estimate", () => {
     expect(() => estimateShipmentWeight({ ...parcel, heightCm: 0 })).toThrow(
       "invalid_shipment_package:invalid_height",
