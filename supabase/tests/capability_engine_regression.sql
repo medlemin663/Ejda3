@@ -248,7 +248,7 @@ update public.engine_definitions set is_enabled=true where engine_key='routing';
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated"}',true);
-do $
+do $$
 begin
   begin
     perform public.enqueue_engine_job(
@@ -258,13 +258,13 @@ begin
   exception when insufficient_privilege then null;
   end;
 end;
-$;
+$$;
 reset role;
 
 set local role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select set_config('request.jwt.claim.sub','',true);
-do $
+do $$
 declare
   v_job_id uuid;
   v_duplicate_id uuid;
@@ -297,7 +297,7 @@ begin
     raise exception 'FAIL: completed engine job did not reach succeeded state';
   end if;
 end;
-$;
+$$;
 reset role;
 
 -- A cannot read B's application even when it exists.
