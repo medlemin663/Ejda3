@@ -124,7 +124,6 @@ function RootComponent() {
             if (installing.state === "installed") announceUpdate();
           });
         });
-        void registration.update().catch(() => undefined);
       })
       .catch(() => undefined);
 
