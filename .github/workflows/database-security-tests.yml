@@ -1,4 +1,4 @@
-name: Database security regression tests
+name: Database security and business-logic regression tests
 
 on:
   pull_request:
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 jobs:
-  security-regression:
+  database-regression:
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -42,3 +42,6 @@ jobs:
 
       - name: Run isolated PostgreSQL security regression tests
         run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/security_regression.sql
+
+      - name: Run isolated PostgreSQL business-logic regression tests
+        run: psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --file supabase/tests/business_logic_commission_regression.sql
