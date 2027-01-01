@@ -231,6 +231,20 @@ function ServicesPage() {
             </Button>
           ))}
         </div>
+        <div className="mb-4 flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              navigateRoute({
+                search: { q: "", city: "", minPrice: "", maxPrice: "", maxDuration: "", sort: "newest" },
+              })
+            }
+          >
+            مسح مرشحات الخدمات
+          </Button>
+        </div>
         <p className="mb-4 text-xs text-muted-foreground">
           {services.length} خدمة مطابقة · تُطبّق حدود السعر والمدة والمدينة على نتائج الكتالوج (حتى 30 خدمة).
         </p>
