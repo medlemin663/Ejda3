@@ -8,10 +8,11 @@ import {
 
 const storeId = "11111111-1111-4111-8111-111111111111";
 const productId = "22222222-2222-4222-8222-222222222222";
+const item = { id: productId, name: "منتج", price: 120, stock: 5, quantity: 2 };
 const cart = {
   storeId,
   storeName: "متجر التجربة",
-  items: [{ id: productId, name: "منتج", price: 120, stock: 5, quantity: 2 }],
+  items: [item],
 };
 const KEY = marketCartStorageKey(null);
 const NOW = 1_800_000_000_000;
@@ -40,13 +41,13 @@ describe("market cart persistence", () => {
     expect(
       writeMarketCart(localStorage, KEY, {
         ...cart,
-        items: [{ ...cart.items[0], quantity: 6 }],
+        items: [{ ...item, quantity: 6 }],
       }, NOW),
     ).toBe(false);
     expect(
       writeMarketCart(localStorage, KEY, {
         ...cart,
-        items: [cart.items[0], cart.items[0]],
+        items: [item, item],
       }, NOW),
     ).toBe(false);
     localStorage.setItem(KEY, JSON.stringify({ version: 1, ...cart, savedAt: NOW, items: [{}] }));
