@@ -31,9 +31,7 @@ export function canTransitionDeliveryStatus(
   return transitions[current].includes(next);
 }
 
-export function getAllowedDeliveryTransitions(
-  current: DeliveryStatus,
-): readonly DeliveryStatus[] {
+export function getAllowedDeliveryTransitions(current: DeliveryStatus): readonly DeliveryStatus[] {
   return transitions[current];
 }
 
@@ -72,13 +70,31 @@ export function matchDeliveryPartner(
 ): DeliveryPartnerCandidate | null {
   const wilaya = normalized(input.wilaya);
   const commune = normalized(input.commune);
+
   return (
     candidates
       .filter((candidate) => candidate.active)
-      .filter((candidate) => candidate.maxWeightKg == null || input.weightKg == null || input.weightKg <= candidate.maxWeightKg)
-      .filter((candidate) => candidate.coverageWilayas.some((value) => normalized(value) === wilaya))
-      .filter((candidate) => candidate.coverageCommunes.length === 0 || candidate.coverageCommunes.some((value) => normalized(value) === commune))
-      .sort((a, b) => scoreDeliveryPartner(b) - scoreDeliveryPartner(a) || b.ratingCount - a.ratingCount || a.id.localeCompare(b.id))[0] ?? null
+      .filter(
+        (candidate) =>
+          candidate.maxWeightKg === null ||
+          input.weightKg === null ||
+          input.weightKg === undefined ||
+          input.weightKg <= candidate.maxWeightKg,
+      )
+      .filter((candidate) =>
+        candidate.coverageWilayas.some((value) => normalized(value) === wilaya),
+      )
+      .filter(
+        (candidate) =>
+          candidate.coverageCommunes.length === 0 ||
+          candidate.coverageCommunes.some((value) => normalized(value) === commune),
+      )
+      .sort(
+        (a, b) =>
+          scoreDeliveryPartner(b) - scoreDeliveryPartner(a) ||
+          b.ratingCount - a.ratingCount ||
+          a.id.localeCompare(b.id),
+      )[0] ?? null
   );
 }
 
@@ -92,13 +108,16 @@ export function sellerNetFromRecordedCommission(input: {
   if (values.some((value) => !Number.isFinite(value) || value < 0)) {
     throw new RangeError("Commission values must be finite non-negative MRU amounts");
   }
-  const net = Math.round(
-    (input.eligibleAmountMru -
-      input.platformAmountMru -
-      input.customerReferralAmountMru -
-      input.merchantReferralAmountMru) *
-      100,
-  ) / 100;
+
+  const net =
+    Math.round(
+      (input.eligibleAmountMru -
+        input.platformAmountMru -
+        input.customerReferralAmountMru -
+        input.merchantReferralAmountMru) *
+        100,
+    ) / 100;
+
   if (net < 0) throw new RangeError("Recorded commission exceeds eligible amount");
   return net;
 }
