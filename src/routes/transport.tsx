@@ -201,6 +201,7 @@ function TransportPage() {
           <div>
             <Label htmlFor="trip-from">من مدينة</Label>
             <Input
+              key={filters.from}
               id="trip-from"
               name="from"
               defaultValue={filters.from}
@@ -212,6 +213,7 @@ function TransportPage() {
           <div>
             <Label htmlFor="trip-to">إلى مدينة</Label>
             <Input
+              key={filters.to}
               id="trip-to"
               name="to"
               defaultValue={filters.to}
@@ -232,6 +234,7 @@ function TransportPage() {
           <div>
             <Label htmlFor="trip-date">تاريخ السفر</Label>
             <Input
+              key={filters.date}
               id="trip-date"
               name="date"
               type="date"
@@ -289,6 +292,7 @@ function TransportPage() {
           <div>
             <Label htmlFor="trip-max-price">أقصى سعر للتذكرة (MRU)</Label>
             <Input
+              key={filters.maxPrice}
               id="trip-max-price"
               name="maxPrice"
               form="trip-search-form"
@@ -302,6 +306,7 @@ function TransportPage() {
           <div>
             <Label htmlFor="trip-min-seats">الحد الأدنى للمقاعد المتاحة</Label>
             <Input
+              key={filters.minSeats}
               id="trip-min-seats"
               name="minSeats"
               form="trip-search-form"
