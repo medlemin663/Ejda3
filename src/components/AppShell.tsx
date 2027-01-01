@@ -119,9 +119,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
           </div>
         </div>
-        {menuOpen && (
-          <nav
+        <nav
             id="timinit-mobile-service-menu"
+            hidden={!menuOpen}
             className="section-shell grid grid-cols-2 gap-2 border-t py-4 sm:grid-cols-3 xl:hidden"
             aria-label="قائمة الخدمات"
           >
@@ -191,8 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
               <ArrowLeft className="size-4 opacity-50" />
             </Link>
-          </nav>
-        )}
+        </nav>
       </header>
       <main className="min-h-[55vh] pb-24 md:pb-0">{children}</main>
       <footer className="mt-16 bg-foreground text-background">
