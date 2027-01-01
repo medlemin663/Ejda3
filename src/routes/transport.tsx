@@ -32,6 +32,8 @@ const searchSchema = z.object({
     .or(z.literal(""))
     .optional()
     .default(""),
+  maxPrice: z.string().regex(/^\d{0,10}$/).optional().default(""),
+  minSeats: z.string().regex(/^\d{0,2}$/).optional().default(""),
   sort: z.enum(["departure", "price-asc", "price-desc", "seats"]).optional().default("departure"),
 });
 
@@ -80,7 +82,7 @@ function TransportPage() {
           const toMatch =
             !filters.to || destination.toLocaleLowerCase().includes(filters.to.toLocaleLowerCase());
           const dateMatch = !filters.date || item.departure_at.slice(0, 10) === filters.date;
-          return fromMatch && toMatch && dateMatch && item.seats_available > 0;
+          const priceMatch = !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice);\n          const seatsMatch = !filters.minSeats || item.seats_available >= Number(filters.minSeats);\n          return fromMatch && toMatch && dateMatch && priceMatch && seatsMatch && item.seats_available > 0;
         })
         .sort((a, b) => {
           if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
@@ -157,6 +159,8 @@ function TransportPage() {
         from: String(form.get("from") ?? "").trim(),
         to: String(form.get("to") ?? "").trim(),
         date: String(form.get("date") ?? ""),
+        maxPrice: String(form.get("maxPrice") ?? ""),
+        minSeats: String(form.get("minSeats") ?? ""),
         sort: filters.sort,
       },
     });
@@ -173,7 +177,7 @@ function TransportPage() {
       <div className="section-shell py-8">
         <form
           onSubmit={updateFilters}
-          className="surface-card mb-7 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_180px_auto_auto] lg:items-end"
+          id="trip-search-form" className="surface-card mb-7 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_180px_auto_auto] lg:items-end"
         >
           <div>
             <Label htmlFor="trip-from">من مدينة</Label>
@@ -197,6 +201,15 @@ function TransportPage() {
               className="mt-2"
             />
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 self-end"
+            aria-label="تبديل مدينة الانطلاق والوجهة"
+            onClick={() => navigate({ search: { ...filters, from: filters.to, to: filters.from } })}
+          >
+            تبديل الاتجاه
+          </Button>
           <div>
             <Label htmlFor="trip-date">تاريخ السفر</Label>
             <Input
@@ -235,13 +248,40 @@ function TransportPage() {
             type="button"
             variant="outline"
             className="h-10"
-            onClick={() => navigate({ search: { from: "", to: "", date: "", sort: "departure" } })}
+            onClick={() => navigate({ search: { from: "", to: "", date: "", maxPrice: "", minSeats: "", sort: "departure" } })}
           >
             <RotateCcw className="size-4" />
             مسح
           </Button>
         </form>
 
+        <div className="mb-5 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="trip-max-price">أقصى سعر للتذكرة (MRU)</Label>
+            <Input id="trip-max-price" name="maxPrice" form="trip-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.maxPrice} placeholder="أي سعر" />
+          </div>
+          <div>
+            <Label htmlFor="trip-min-seats">الحد الأدنى للمقاعد المتاحة</Label>
+            <Input id="trip-min-seats" name="minSeats" form="trip-search-form" type="number" min="1" max="99" inputMode="numeric" defaultValue={filters.minSeats} placeholder="1" />
+          </div>
+        </div>
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">بحث سريع بالتاريخ:</span>
+          {[
+            { label: "اليوم", offset: 0 },
+            { label: "غداً", offset: 1 },
+            { label: "بعد غد", offset: 2 },
+          ].map((option) => {
+            const date = new Date();
+            date.setDate(date.getDate() + option.offset);
+            const value = date.toISOString().slice(0, 10);
+            return (
+              <Button key={option.offset} type="button" size="sm" variant={filters.date === value ? "default" : "outline"} onClick={() => navigate({ search: { ...filters, date: value } })}>
+                {option.label}
+              </Button>
+            );
+          })}
+        </div>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold">الرحلات القادمة</h2>
           <span className="rounded-full bg-secondary px-3 py-1.5 text-xs font-extrabold text-secondary-foreground">
