@@ -32,8 +32,16 @@ const searchSchema = z.object({
     .or(z.literal(""))
     .optional()
     .default(""),
-  maxPrice: z.string().regex(/^\d{0,10}$/).optional().default(""),
-  minSeats: z.string().regex(/^\d{0,2}$/).optional().default(""),
+  maxPrice: z
+    .string()
+    .regex(/^\d{0,10}$/)
+    .optional()
+    .default(""),
+  minSeats: z
+    .string()
+    .regex(/^\d{0,2}$/)
+    .optional()
+    .default(""),
   sort: z.enum(["departure", "price-asc", "price-desc", "seats"]).optional().default("departure"),
 });
 
@@ -82,9 +90,17 @@ function TransportPage() {
           const toMatch =
             !filters.to || destination.toLocaleLowerCase().includes(filters.to.toLocaleLowerCase());
           const dateMatch = !filters.date || item.departure_at.slice(0, 10) === filters.date;
-          const priceMatch = !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice);
+          const priceMatch =
+            !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice);
           const seatsMatch = !filters.minSeats || item.seats_available >= Number(filters.minSeats);
-          return fromMatch && toMatch && dateMatch && priceMatch && seatsMatch && item.seats_available > 0;
+          return (
+            fromMatch &&
+            toMatch &&
+            dateMatch &&
+            priceMatch &&
+            seatsMatch &&
+            item.seats_available > 0
+          );
         })
         .sort((a, b) => {
           if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
@@ -179,7 +195,8 @@ function TransportPage() {
       <div className="section-shell py-8">
         <form
           onSubmit={updateFilters}
-          id="trip-search-form" className="surface-card mb-7 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_180px_auto_auto] lg:items-end"
+          id="trip-search-form"
+          className="surface-card mb-7 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_180px_auto_auto] lg:items-end"
         >
           <div>
             <Label htmlFor="trip-from">من مدينة</Label>
@@ -250,7 +267,18 @@ function TransportPage() {
             type="button"
             variant="outline"
             className="h-10"
-            onClick={() => navigate({ search: { from: "", to: "", date: "", maxPrice: "", minSeats: "", sort: "departure" } })}
+            onClick={() =>
+              navigate({
+                search: {
+                  from: "",
+                  to: "",
+                  date: "",
+                  maxPrice: "",
+                  minSeats: "",
+                  sort: "departure",
+                },
+              })
+            }
           >
             <RotateCcw className="size-4" />
             مسح
@@ -260,11 +288,30 @@ function TransportPage() {
         <div className="mb-5 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="trip-max-price">أقصى سعر للتذكرة (MRU)</Label>
-            <Input id="trip-max-price" name="maxPrice" form="trip-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.maxPrice} placeholder="أي سعر" />
+            <Input
+              id="trip-max-price"
+              name="maxPrice"
+              form="trip-search-form"
+              type="number"
+              min="0"
+              inputMode="numeric"
+              defaultValue={filters.maxPrice}
+              placeholder="أي سعر"
+            />
           </div>
           <div>
             <Label htmlFor="trip-min-seats">الحد الأدنى للمقاعد المتاحة</Label>
-            <Input id="trip-min-seats" name="minSeats" form="trip-search-form" type="number" min="1" max="99" inputMode="numeric" defaultValue={filters.minSeats} placeholder="1" />
+            <Input
+              id="trip-min-seats"
+              name="minSeats"
+              form="trip-search-form"
+              type="number"
+              min="1"
+              max="99"
+              inputMode="numeric"
+              defaultValue={filters.minSeats}
+              placeholder="1"
+            />
           </div>
         </div>
         <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -278,7 +325,13 @@ function TransportPage() {
             date.setDate(date.getDate() + option.offset);
             const value = date.toISOString().slice(0, 10);
             return (
-              <Button key={option.offset} type="button" size="sm" variant={filters.date === value ? "default" : "outline"} onClick={() => navigate({ search: { ...filters, date: value } })}>
+              <Button
+                key={option.offset}
+                type="button"
+                size="sm"
+                variant={filters.date === value ? "default" : "outline"}
+                onClick={() => navigate({ search: { ...filters, date: value } })}
+              >
                 {option.label}
               </Button>
             );
@@ -292,7 +345,7 @@ function TransportPage() {
         </div>
         {(filters.from || filters.to || filters.date || filters.maxPrice || filters.minSeats) && (
           <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
-            المرشحات النشطة: {[
+            المرشحات النشطة:{" "}{[
               filters.from && "مدينة الانطلاق",
               filters.to && "الوجهة",
               filters.date && "التاريخ",
