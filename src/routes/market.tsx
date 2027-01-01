@@ -37,6 +37,18 @@ export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
+    minPrice: z
+      .string()
+      .regex(/^\d{0,10}$/)
+      .optional()
+      .default(""),
+    maxPrice: z
+      .string()
+      .regex(/^\d{0,10}$/)
+      .optional()
+      .default(""),
+    inStockOnly: z.boolean().optional().default(false),
+    favoritesOnly: z.boolean().optional().default(false),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
   }),
   loaderDeps: ({ search }) => ({ q: search.q }),
@@ -90,6 +102,7 @@ function MarketPage() {
       subscription.unsubscribe();
     };
   }, []);
+
   useEffect(() => {
     setCartHydratedKey(null);
     setCart([]);
@@ -141,12 +154,25 @@ function MarketPage() {
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
   const products = [...data.products]
     .filter((item) => !filters.city || item.stores?.city === filters.city)
+    .filter((item) => !filters.minPrice || Number(item.price_mru) >= Number(filters.minPrice))
+    .filter((item) => !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice))
+    .filter((item) => !filters.inStockOnly || item.stock > 0)
+    .filter((item) => !filters.favoritesOnly || favoriteSet.has(item.id))
     .sort((a, b) => {
       if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
       if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
       if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
       return 0;
     });
+  const hasActiveFilters = Boolean(
+    filters.q ||
+    filters.city ||
+    filters.minPrice ||
+    filters.maxPrice ||
+    filters.inStockOnly ||
+    filters.favoritesOnly ||
+    filters.sort !== "newest",
+  );
 
   function add(product: {
     id: string;
@@ -264,6 +290,7 @@ function MarketPage() {
       <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
         <div>
           <form
+            id="market-search-form"
             className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
@@ -272,6 +299,10 @@ function MarketPage() {
                 search: {
                   q: String(form.get("q") ?? "").trim(),
                   city: filters.city,
+                  minPrice: String(form.get("minPrice") ?? ""),
+                  maxPrice: String(form.get("maxPrice") ?? ""),
+                  inStockOnly: form.get("inStockOnly") === "on",
+                  favoritesOnly: form.get("favoritesOnly") === "on",
                   sort: filters.sort,
                 },
               });
@@ -329,28 +360,126 @@ function MarketPage() {
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(filters.q || filters.city || filters.sort !== "newest") && (
+              {hasActiveFilters && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigateRoute({ search: { q: "", city: "", sort: "newest" } })}
+                  onClick={() =>
+                    navigateRoute({
+                      search: {
+                        q: "",
+                        city: "",
+                        minPrice: "",
+                        maxPrice: "",
+                        inStockOnly: false,
+                        favoritesOnly: false,
+                        sort: "newest",
+                      },
+                    })
+                  }
                 >
                   <X className="size-4" /> مسح
                 </Button>
               )}
             </div>
           </form>
+          <div className="mb-4 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Label htmlFor="market-min-price">أقل سعر (MRU)</Label>
+              <Input
+                key={filters.minPrice}
+                id="market-min-price"
+                name="minPrice"
+                form="market-search-form"
+                type="number"
+                min="0"
+                inputMode="numeric"
+                defaultValue={filters.minPrice}
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <Label htmlFor="market-max-price">أعلى سعر (MRU)</Label>
+              <Input
+                key={filters.maxPrice}
+                id="market-max-price"
+                name="maxPrice"
+                form="market-search-form"
+                type="number"
+                min="0"
+                inputMode="numeric"
+                defaultValue={filters.maxPrice}
+                placeholder="بدون حد"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                key={String(filters.inStockOnly)}
+                name="inStockOnly"
+                form="market-search-form"
+                type="checkbox"
+                defaultChecked={filters.inStockOnly}
+                className="size-4 accent-primary"
+              />
+              المنتجات المتوفرة فقط
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                key={String(filters.favoritesOnly)}
+                name="favoritesOnly"
+                form="market-search-form"
+                type="checkbox"
+                defaultChecked={filters.favoritesOnly}
+                className="size-4 accent-primary"
+              />
+              المفضلة فقط
+            </label>
+          </div>
+          {filters.favoritesOnly && !userId && (
+            <p className="mb-3 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+              لعرض مفضلاتك، سجّل الدخول أولاً. المنتجات لا تُضاف إلى المفضلة تلقائياً.
+            </p>
+          )}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">حدود سعر سريعة:</span>
+            {[5000, 10000, 25000].map((limit) => (
+              <Button
+                key={limit}
+                type="button"
+                size="sm"
+                variant={filters.maxPrice === String(limit) ? "default" : "outline"}
+                onClick={() => navigateRoute({ search: { ...filters, maxPrice: String(limit) } })}
+              >
+                حتى {limit.toLocaleString("en-US")} MRU
+              </Button>
+            ))}
+          </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
+            {products.length} منتج مطابق · تُطبّق المدينة والسعر والتوفر والمفضلة على نتائج الكتالوج
+            (حتى 30 منتجاً).
           </p>
           {products.length === 0 ? (
             <EmptyState
               icon={Store}
-              title={filters.q || filters.city ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
+              title={
+                filters.q ||
+                filters.city ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.inStockOnly ||
+                filters.favoritesOnly
+                  ? "لا توجد منتجات مطابقة"
+                  : "السوق بانتظار أول منتج"
+              }
               description={
-                filters.q || filters.city
-                  ? "غيّر عبارة البحث أو المدينة لإظهار منتجات أخرى."
+                filters.q ||
+                filters.city ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.inStockOnly ||
+                filters.favoritesOnly
+                  ? "خفف حدود السعر أو أوقف بعض المرشحات أو امسحها لإظهار منتجات أخرى."
                   : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."
               }
             />
@@ -442,11 +571,6 @@ function MarketPage() {
               {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
           </div>
-          {cart.length > 0 && (
-            <p className="mt-3 text-xs leading-5 text-muted-foreground">
-              نحفظ سلتك على هذا الجهاز لمدة 7 أيام لتكمل الشراء لاحقاً. لا نحفظ عنوان التسليم.
-            </p>
-          )}
           {cart.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               اختر منتجات لإضافتها إلى السلة
