@@ -32,12 +32,12 @@ export const Route = createFileRoute("/market")({
     city: z.string().trim().max(80).optional().default(""),
     minPrice: z
       .string()
-      .regex(/^\\d{0,10}$/)
+      .regex(/^\d{0,10}$/)
       .optional()
       .default(""),
     maxPrice: z
       .string()
-      .regex(/^\\d{0,10}$/)
+      .regex(/^\d{0,10}$/)
       .optional()
       .default(""),
     inStockOnly: z.boolean().optional().default(false),
