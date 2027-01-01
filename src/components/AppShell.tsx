@@ -211,13 +211,27 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="flex items-center gap-2">
             {installAvailability === "prompt" && (
-              <Button type="button" size="sm" variant="outline" onClick={() => void handleInstall()} className="rounded-xl">
-                <Download className="size-4" /> <span className="hidden sm:inline">تثبيت</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleInstall()}
+                className="rounded-xl"
+              >
+                <Download className="size-4" />{" "}
+                <span className="hidden sm:inline">تثبيت</span>
               </Button>
             )}
             {installAvailability === "manual" && (
-              <Button type="button" size="sm" variant="outline" onClick={() => setInstallHelpOpen((open) => !open)} className="rounded-xl">
-                <Smartphone className="size-4" /> <span className="hidden sm:inline">إضافة للهاتف</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setInstallHelpOpen((open) => !open)}
+                className="rounded-xl"
+              >
+                <Smartphone className="size-4" />{" "}
+                <span className="hidden sm:inline">إضافة للهاتف</span>
               </Button>
             )}
             <Button asChild variant="ghost" className="hidden rounded-xl sm:inline-flex">
@@ -268,15 +282,17 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
-            {([
-              ["/operations", "طلباتي وحجوزاتي"],
-              ["/queues", "الطوابير الرقمية"],
-              ["/support", "الدعم والمساعدة"],
-              ["/rewards", "المكافآت والنقاط"],
-              ["/notifications", "الإشعارات"],
-              ["/legal", "السياسات والشروط"],
-              ["/download", "تحميل التطبيق مجانًا"],
-            ] as const).map(([to, label]) => (
+            {(
+              [
+                ["/operations", "طلباتي وحجوزاتي"],
+                ["/queues", "الطوابير الرقمية"],
+                ["/support", "الدعم والمساعدة"],
+                ["/rewards", "المكافآت والنقاط"],
+                ["/notifications", "الإشعارات"],
+                ["/legal", "السياسات والشروط"],
+                ["/download", "تحميل التطبيق مجانًا"],
+              ] as const
+            ).map(([to, label]) => (
               <Link
                 key={to}
                 to={to}
@@ -291,11 +307,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {!isOnline && (
-        <div role="status" aria-live="polite" className="border-b border-amber-300 bg-amber-50 text-amber-950">
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-b border-amber-300 bg-amber-50 text-amber-950"
+        >
           <div className="section-shell flex items-center gap-3 py-3 text-sm">
             <WifiOff className="size-5 shrink-0" />
-            <p className="m-0 flex-1 font-semibold">أنت غير متصل بالإنترنت. قد لا تتحدث البيانات حتى يعود الاتصال.</p>
-            <button type="button" onClick={() => window.location.reload()} className="shrink-0 rounded-lg border border-amber-700/30 px-3 py-1.5 font-bold">
+            <p className="m-0 flex-1 font-semibold">
+              أنت غير متصل بالإنترنت. قد لا تتحدث البيانات حتى يعود الاتصال.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="shrink-0 rounded-lg border border-amber-700/30 px-3 py-1.5 font-bold"
+            >
               إعادة المحاولة
             </button>
           </div>
@@ -303,11 +329,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {updateAvailable && (
-        <div role="status" aria-live="polite" className="border-b border-primary/20 bg-secondary text-secondary-foreground">
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-b border-primary/20 bg-secondary text-secondary-foreground"
+        >
           <div className="section-shell flex items-center gap-3 py-3 text-sm">
             <RefreshCw className="size-5 shrink-0" />
             <p className="m-0 flex-1 font-semibold">يتوفر تحديث جديد لتيمينيت.</p>
-            <button type="button" onClick={() => void handleUpdate()} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 font-bold text-primary-foreground">
+            <button
+              type="button"
+              onClick={() => void handleUpdate()}
+              className="shrink-0 rounded-lg bg-primary px-3 py-1.5 font-bold text-primary-foreground"
+            >
               تحديث الآن
             </button>
           </div>
@@ -315,13 +349,26 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {installHelpOpen && installAvailability === "manual" && (
-        <div role="dialog" aria-label="طريقة إضافة تيمينيت إلى الشاشة الرئيسية" className="border-b bg-card">
+        <div
+          role="dialog"
+          aria-label="طريقة إضافة تيمينيت إلى الشاشة الرئيسية"
+          className="border-b bg-card"
+        >
           <div className="section-shell flex flex-wrap items-start justify-between gap-3 py-4 text-sm">
             <div>
               <p className="font-extrabold">إضافة تيمينيت إلى الشاشة الرئيسية</p>
-              <p className="mt-1 text-muted-foreground">في Safari على iPhone أو iPad: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».</p>
+              <p className="mt-1 text-muted-foreground">
+                في Safari على iPhone أو iPad: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».
+              </p>
             </div>
-            <button type="button" onClick={() => setInstallHelpOpen(false)} aria-label="إغلاق التعليمات" className="rounded-lg border px-3 py-1.5 font-bold">إغلاق</button>
+            <button
+              type="button"
+              onClick={() => setInstallHelpOpen(false)}
+              aria-label="إغلاق التعليمات"
+              className="rounded-lg border px-3 py-1.5 font-bold"
+            >
+              إغلاق
+            </button>
           </div>
         </div>
       )}
@@ -342,26 +389,56 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div>
             <h2 className="font-extrabold">استكشف المنصة</h2>
             <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm text-background/70">
-              <Link to="/market" className="hover:text-background">السوق</Link>
-              <Link to="/services" className="hover:text-background">الخدمات</Link>
-              <Link to="/rental" className="hover:text-background">التأجير</Link>
-              <Link to="/transport" className="hover:text-background">النقل والرحلات</Link>
-              <Link to="/discover" className="hover:text-background">اكتشف</Link>
-              <Link to="/studio" className="hover:text-background">إدارة النشاط</Link>
+              <Link to="/market" className="hover:text-background">
+                السوق
+              </Link>
+              <Link to="/services" className="hover:text-background">
+                الخدمات
+              </Link>
+              <Link to="/rental" className="hover:text-background">
+                التأجير
+              </Link>
+              <Link to="/transport" className="hover:text-background">
+                النقل والرحلات
+              </Link>
+              <Link to="/discover" className="hover:text-background">
+                اكتشف
+              </Link>
+              <Link to="/studio" className="hover:text-background">
+                إدارة النشاط
+              </Link>
             </div>
           </div>
           <div>
             <h2 className="font-extrabold">حسابك والثقة</h2>
             <div className="mt-4 flex flex-col gap-3 text-sm text-background/70">
-              <Link to="/account" className="hover:text-background">حسابي</Link>
-              <Link to="/referrals" className="hover:text-background">الإحالات والدعوات</Link>
-              <Link to="/operations" className="hover:text-background">طلباتي وحجوزاتي</Link>
-              <Link to="/queues" className="hover:text-background">الطوابير الرقمية</Link>
-              <Link to="/support" className="hover:text-background">الدعم والمساعدة</Link>
-              <Link to="/rewards" className="hover:text-background">المكافآت والنقاط</Link>
-              <Link to="/notifications" className="hover:text-background">الإشعارات</Link>
-              <Link to="/legal" className="hover:text-background">الشروط والخصوصية</Link>
-              <Link to="/download" className="hover:text-background">تحميل التطبيق مجانًا</Link>
+              <Link to="/account" className="hover:text-background">
+                حسابي
+              </Link>
+              <Link to="/referrals" className="hover:text-background">
+                الإحالات والدعوات
+              </Link>
+              <Link to="/operations" className="hover:text-background">
+                طلباتي وحجوزاتي
+              </Link>
+              <Link to="/queues" className="hover:text-background">
+                الطوابير الرقمية
+              </Link>
+              <Link to="/support" className="hover:text-background">
+                الدعم والمساعدة
+              </Link>
+              <Link to="/rewards" className="hover:text-background">
+                المكافآت والنقاط
+              </Link>
+              <Link to="/notifications" className="hover:text-background">
+                الإشعارات
+              </Link>
+              <Link to="/legal" className="hover:text-background">
+                الشروط والخصوصية
+              </Link>
+              <Link to="/download" className="hover:text-background">
+                تحميل التطبيق مجانًا
+              </Link>
               <span className="text-background/50">موريتانيا · MRU</span>
             </div>
           </div>
