@@ -26,7 +26,7 @@ self.addEventListener("activate", (event) => {
 });
 
 async function cacheSuccessfulResponse(request, response) {
-  if (!response.ok || response.type !== "basic") return;
+  if (response.status !== 200 || response.type !== "basic") return;
   if (response.headers.get("cache-control")?.toLowerCase().includes("no-store")) return;
   const cache = await caches.open(CACHE);
   await cache.put(request, response.clone());
