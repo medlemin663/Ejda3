@@ -82,7 +82,8 @@ create table public.businesses (
   id uuid primary key,
   owner_id uuid not null,
   name text not null,
-  verification_level integer not null default 1
+  verification_level integer not null default 1,
+  referred_by_business_id uuid references public.businesses(id) on delete restrict
 );
 
 alter table public.businesses enable row level security;
@@ -172,7 +173,10 @@ create table public.business_referrals (
 do $business_referral_index$
 begin
   if to_regclass('public.business_referrals_referrer_business_id_idx') is null then
-    raise exception 'FAIL: business referral foreign-key lookup index is missing';
+    raise exception 'FAIL: business referral referrer foreign-key index is missing';
+  end if;
+  if to_regclass('public.businesses_referred_by_business_id_idx') is null then
+    raise exception 'FAIL: business self-referral foreign-key index is missing';
   end if;
 end;
 $business_referral_index$;
