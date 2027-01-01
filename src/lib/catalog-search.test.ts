@@ -7,12 +7,13 @@ describe("shared catalogue search", () => {
   });
 
   it("removes PostgREST pattern and filter syntax from user input", () => {
-    expect(normalizeCatalogSearch("100%_milk,(x).\\admin")).toBe("100 milk x admin");
+    expect(normalizeCatalogSearch("100%_milk,(x).\\\\admin")).toBe("100 milk x admin");
   });
 
   it("builds a bounded OR filter over only supported fields", () => {
-    expect(buildCatalogSearchFilter(["name", "description", "city"], "Nouadhibou"))
-      .toBe("name.ilike.%Nouadhibou%,description.ilike.%Nouadhibou%,city.ilike.%Nouadhibou%");
+    expect(buildCatalogSearchFilter(["name", "description", "city"], "Nouadhibou")).toBe(
+      "name.ilike.%Nouadhibou%,description.ilike.%Nouadhibou%,city.ilike.%Nouadhibou%",
+    );
   });
 
   it("falls back to the name field when no valid field is supplied", () => {
