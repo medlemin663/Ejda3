@@ -22,11 +22,6 @@ services:
       MEILI_NO_ANALYTICS: "true"
     ports: ["127.0.0.1:7700:7700"]
     volumes: ["meili_data:/meili_data"]
-    healthcheck:
-      test: ["CMD", "sh", "-c", "wget -q -O - http://127.0.0.1:7700/health >/dev/null"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
     restart: unless-stopped
   minio:
     image: minio/minio:RELEASE.2025-02-07T23-21-09Z
@@ -39,11 +34,6 @@ services:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     volumes: ["minio_data:/data"]
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
     restart: unless-stopped
 volumes:
   redis_data:
