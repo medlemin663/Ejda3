@@ -347,6 +347,7 @@ function MarketPage() {
             <div>
               <Label htmlFor="market-min-price">أقل سعر (MRU)</Label>
               <Input
+                key={filters.minPrice}
                 id="market-min-price"
                 name="minPrice"
                 form="market-search-form"
@@ -360,6 +361,7 @@ function MarketPage() {
             <div>
               <Label htmlFor="market-max-price">أعلى سعر (MRU)</Label>
               <Input
+                key={filters.maxPrice}
                 id="market-max-price"
                 name="maxPrice"
                 form="market-search-form"
@@ -372,6 +374,7 @@ function MarketPage() {
             </div>
             <label className="flex items-center gap-2 text-sm">
               <input
+                key={String(filters.inStockOnly)}
                 name="inStockOnly"
                 form="market-search-form"
                 type="checkbox"
@@ -382,6 +385,7 @@ function MarketPage() {
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input
+                key={String(filters.favoritesOnly)}
                 name="favoritesOnly"
                 form="market-search-form"
                 type="checkbox"
