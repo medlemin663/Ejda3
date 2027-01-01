@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [standalone, setStandalone] = useState(isStandaloneMode);
-  const [appleMobile, setAppleMobile] = useState(
+  const [appleMobile] = useState(
     () => typeof navigator !== "undefined" && isAppleMobileDevice(navigator.userAgent),
   );
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
@@ -207,13 +207,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="flex items-center gap-2">
             {installAvailability === "prompt" && (
-              <Button type="button" size="sm" variant="outline" onClick={() => void handleInstall()} className="hidden rounded-xl sm:inline-flex">
-                <Download className="size-4" /> تثبيت
+              <Button type="button" size="sm" variant="outline" onClick={() => void handleInstall()} className="rounded-xl">
+                <Download className="size-4" /> <span className="hidden sm:inline">تثبيت</span>
               </Button>
             )}
             {installAvailability === "manual" && (
-              <Button type="button" size="sm" variant="outline" onClick={() => setInstallHelpOpen((open) => !open)} className="hidden rounded-xl sm:inline-flex">
-                <Smartphone className="size-4" /> إضافة للهاتف
+              <Button type="button" size="sm" variant="outline" onClick={() => setInstallHelpOpen((open) => !open)} className="rounded-xl">
+                <Smartphone className="size-4" /> <span className="hidden sm:inline">إضافة للهاتف</span>
               </Button>
             )}
             <Button asChild variant="ghost" className="hidden rounded-xl sm:inline-flex">
