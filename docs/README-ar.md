@@ -24,6 +24,14 @@
 - [سياسة الخطة المجانية](free-tier-policy-ar.md)
 - [سجل التغييرات](../CHANGELOG.md)
 
+## تسليم المحركات والطبقات
+
+- [تسليم حزمة المحركات والطبقات](architecture/engine-stack-delivery-ar.md) — قرارات التوافق مع المعمارية القائمة وخطوات التشغيل المحلي.
+- [تدفق بيانات المحركات والطبقات](architecture/engine-data-flow-ar.md) — مصفوفة المحركات ومصادر الحقيقة وحدود الثقة.
+- [دليل تشغيل المحركات](runbooks/engines-runbooks-ar.md) — المراقبة والتعامل مع الأعطال والتفعيل الآمن.
+- [عقد OpenAPI v1](../openapi/timinit-v1.yaml) — مواصفة مستقبلية، وليست قائمة بمسارات منشورة حالياً.
+- [خدمات التطوير المحلية](../docker-compose.yml) — Redis وMeilisearch وMinIO اختيارية؛ PostgreSQL/Auth/Storage عبر Supabase CLI.
+
 ## التحديث والتدقيق الذاتي
 
 - [نظام التوثيق الذاتي والتدقيق البرمجي](self-updating-audit-ar.md)
