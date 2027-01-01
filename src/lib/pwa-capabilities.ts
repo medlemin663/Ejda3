@@ -1,8 +1,10 @@
 export type InstallAvailability = "installed" | "prompt" | "manual" | "unsupported";
 
 export function isAppleMobileDevice(userAgent: string): boolean {
-  return /iPad|iPhone|iPod/i.test(userAgent) ||
-    (/Macintosh/i.test(userAgent) && /Mobile/i.test(userAgent));
+  return (
+    /iPad|iPhone|iPod/i.test(userAgent) ||
+    (/Macintosh/i.test(userAgent) && /Mobile/i.test(userAgent))
+  );
 }
 
 export function getInstallAvailability(input: {
