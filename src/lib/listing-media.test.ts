@@ -13,9 +13,9 @@ describe("shared listing media validation", () => {
   });
 
   it("rejects unsupported, empty, oversized and excessive uploads", () => {
-    expect(validateListingMediaFiles([{ type: "image/svg+xml", size: 10 } as File]).toContain(
-      "JPG",
-    );
+    expect(
+      validateListingMediaFiles([{ type: "image/svg+xml", size: 10 } as File]),
+    ).toContain("JPG");
     expect(validateListingMediaFiles([{ type: "image/jpeg", size: 0 } as File])).toContain("فارغ");
     expect(
       validateListingMediaFiles([
