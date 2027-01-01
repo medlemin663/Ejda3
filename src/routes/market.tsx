@@ -124,6 +124,15 @@ function MarketPage() {
       if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
       return 0;
     });
+  const hasActiveFilters = Boolean(
+    filters.q ||
+      filters.city ||
+      filters.minPrice ||
+      filters.maxPrice ||
+      filters.inStockOnly ||
+      filters.favoritesOnly ||
+      filters.sort !== "newest",
+  );
 
   function add(product: {
     id: string;
@@ -311,15 +320,7 @@ function MarketPage() {
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(
-                filters.q ||
-                filters.city ||
-                filters.minPrice ||
-                filters.maxPrice ||
-                filters.inStockOnly ||
-                filters.favoritesOnly ||
-                filters.sort !== "newest"
-              ) && (
+              {hasActiveFilters && (
                 <Button
                   type="button"
                   variant="outline"
@@ -411,7 +412,7 @@ function MarketPage() {
           </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            {products.length} منتج مطابق · تُطبّق المدينة والسعر والتوفر والمفضلة على نتائج الكتالوج (حتى 30 منتجاً).
+            {products.length} منتج مطابق · تُطبّق المدينة والسعر والتوفر والمفضلة على نتائج\n            الكتالوج (حتى 30 منتجاً).
           </p>
           {products.length === 0 ? (
             <EmptyState
