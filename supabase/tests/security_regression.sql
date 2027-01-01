@@ -160,7 +160,23 @@ values (
   '22222222-2222-4222-8222-222222222222'
 );
 
+create table public.business_referrals (
+  id uuid primary key,
+  referrer_business_id uuid
+);
+
 \ir ../migrations/20261225113000_live_database_security_regressions.sql
+
+\ir ../migrations/20270101000000_business_referral_lookup_index.sql
+
+do $business_referral_index$
+begin
+  if to_regclass('public.business_referrals_referrer_business_id_idx') is null then
+    raise exception 'FAIL: business referral foreign-key lookup index is missing';
+  end if;
+end;
+$business_referral_index$;
+
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
 set local role authenticated;
