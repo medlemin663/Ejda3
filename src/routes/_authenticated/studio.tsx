@@ -343,7 +343,7 @@ function StudioPage() {
                       p_description: field(form, "description"),
                       p_city: field(form, "city"),
                       p_phone: field(form, "phone"),
-                      p_referral_code: field(form, "referral_code") || null,
+                      p_referral_code: field(form, "referral_code") || undefined,
                     }),
                   "تم إنشاء نشاطك",
                   () => form.reset(),
