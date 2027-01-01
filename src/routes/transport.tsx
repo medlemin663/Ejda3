@@ -82,7 +82,9 @@ function TransportPage() {
           const toMatch =
             !filters.to || destination.toLocaleLowerCase().includes(filters.to.toLocaleLowerCase());
           const dateMatch = !filters.date || item.departure_at.slice(0, 10) === filters.date;
-          const priceMatch = !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice);\n          const seatsMatch = !filters.minSeats || item.seats_available >= Number(filters.minSeats);\n          return fromMatch && toMatch && dateMatch && priceMatch && seatsMatch && item.seats_available > 0;
+          const priceMatch = !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice);
+          const seatsMatch = !filters.minSeats || item.seats_available >= Number(filters.minSeats);
+          return fromMatch && toMatch && dateMatch && priceMatch && seatsMatch && item.seats_available > 0;
         })
         .sort((a, b) => {
           if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
