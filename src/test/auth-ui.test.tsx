@@ -96,11 +96,21 @@ describe("auth page surface", () => {
     expect(headersFile).toContain("Cache-Control");
   });
 
-  it("rejects protocol-relative and backslash redirect targets", async () => {
+  it("uses the shared same-origin redirect guard", async () => {
     const fs = await import("node:fs");
     const source = fs.readFileSync("src/routes/auth.tsx", "utf8");
-    expect(source).toContain(".regex(/");
-    expect(source).toContain('startsWith("/\\\\")');
+    const utilities = fs.readFileSync("src/lib/shared-utilities.ts", "utf8");
+    expect(source).toContain('safeInternalPath(search.redirect, "/account")');
+    expect(utilities).toContain('value.startsWith("//")');
+    expect(utilities).toContain('value.includes("\\\\")');
+  });
+
+  it("keeps the shared mobile menu keyboard accessible", async () => {
+    const fs = await import("node:fs");
+    const shell = fs.readFileSync("src/components/AppShell.tsx", "utf8");
+    expect(shell).toContain('event.key === "Escape"');
+    expect(shell).toContain('aria-controls="timinit-mobile-service-menu"');
+    expect(shell).toContain('id="timinit-mobile-service-menu"');
   });
 
   it("surfaces an already-registered email during signup", async () => {
