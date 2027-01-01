@@ -18,9 +18,7 @@ describe("PWA installation capabilities", () => {
   it("prioritizes installed state over install prompts", () => {
     expect(
       getInstallAvailability({ standalone: true, canPrompt: true, isAppleMobile: true }),
-    ).toBe(
-      "installed",
-    );
+    ).toBe("installed");
   });
 
   it("uses the native install prompt when available", () => {
