@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { getPublicSupabaseConfig } from "@/integrations/supabase/public-config";
+import { buildCatalogSearchFilter, normalizeCatalogSearch } from "@/lib/catalog-search";
 
 function publicClient() {
   const { url, key } = getPublicSupabaseConfig();
@@ -34,7 +35,7 @@ const catalogInput = z.object({
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
   const db = publicClient();
-  const search = input.search;
+  const search = normalizeCatalogSearch(input.search);
   const include = (sector: string) => input.sector === "all" || input.sector === sector;
   const [categories, cities, products, services, rentals, trips] = await Promise.all([
     db
@@ -56,7 +57,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
           )
           .eq("is_active", true)
-          .ilike("name", `%${search}%`)
+          .or(buildCatalogSearchFilter(["name", "description"], search))
           .order("created_at", { ascending: false })
           .limit(30)
       : Promise.resolve({ data: [], error: null }),
@@ -67,7 +68,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             "id,name,description,price_mru,duration_minutes,city,image_url,business_id,businesses(name,phone)",
           )
           .eq("is_active", true)
-          .ilike("name", `%${search}%`)
+          .or(buildCatalogSearchFilter(["name", "description", "city"], search))
           .order("created_at", { ascending: false })
           .limit(30)
       : Promise.resolve({ data: [], error: null }),
@@ -78,7 +79,7 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
             "id,name,description,price_per_day_mru,deposit_mru,city,image_url,media_urls,business_id,businesses(name)",
           )
           .eq("is_active", true)
-          .ilike("name", `%${search}%`)
+          .or(buildCatalogSearchFilter(["name", "description", "city"], search))
           .order("created_at", { ascending: false })
           .limit(30)
       : Promise.resolve({ data: [], error: null }),
