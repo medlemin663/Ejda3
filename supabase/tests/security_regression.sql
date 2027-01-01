@@ -242,7 +242,7 @@ $business_referral_index$;
 do $catalog_index_regression$
 declare
   expected text[] := array[
-    'business_referrals_qualified_operation_id_idx',
+    'point_redemptions_status_created_idx',
     'products_name_trgm_idx',
     'services_name_trgm_idx',
     'rental_items_name_trgm_idx',
