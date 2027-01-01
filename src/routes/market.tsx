@@ -331,6 +331,11 @@ function MarketPage() {
               المفضلة فقط
             </label>
           </div>
+          {filters.favoritesOnly && !userId && (
+            <p className="mb-3 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+              لعرض مفضلاتك، سجّل الدخول أولاً. المنتجات لا تُضاف إلى المفضلة تلقائياً.
+            </p>
+          )}
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">حدود سعر سريعة:</span>
             {[5000, 10000, 25000].map((limit) => (
