@@ -126,12 +126,12 @@ function MarketPage() {
     });
   const hasActiveFilters = Boolean(
     filters.q ||
-      filters.city ||
-      filters.minPrice ||
-      filters.maxPrice ||
-      filters.inStockOnly ||
-      filters.favoritesOnly ||
-      filters.sort !== "newest",
+    filters.city ||
+    filters.minPrice ||
+    filters.maxPrice ||
+    filters.inStockOnly ||
+    filters.favoritesOnly ||
+    filters.sort !== "newest",
   );
 
   function add(product: {
@@ -416,8 +416,8 @@ function MarketPage() {
           </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            {products.length} منتج مطابق · تُطبّق المدينة والسعر والتوفر والمفضلة على نتائج
-            الكتالوج (حتى 30 منتجاً).
+            {products.length} منتج مطابق · تُطبّق المدينة والسعر والتوفر والمفضلة على نتائج الكتالوج
+            (حتى 30 منتجاً).
           </p>
           {products.length === 0 ? (
             <EmptyState
