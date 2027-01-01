@@ -5,13 +5,20 @@ import { getPointsData } from "@/lib/points.functions";
 import { getNotificationCenter } from "@/lib/notifications.functions";
 import { getSupportTickets } from "@/lib/support.functions";
 
+export type CatalogQueryOptions = {
+  categoryId?: string;
+  page?: number;
+  pageSize?: number;
+};
+
 export const catalogQuery = (
   search = "",
   sector: "all" | "market" | "services" | "rental" | "transport" = "all",
+  options: CatalogQueryOptions = {},
 ) =>
   queryOptions({
-    queryKey: ["catalog", sector, search],
-    queryFn: () => getCatalog({ data: { search, sector } }),
+    queryKey: ["catalog", sector, search, options.categoryId ?? null, options.page ?? 1, options.pageSize ?? 30],
+    queryFn: () => getCatalog({ data: { search, sector, ...options } }),
     staleTime: 30_000,
   });
 
