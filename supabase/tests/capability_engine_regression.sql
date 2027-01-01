@@ -95,6 +95,7 @@ insert into public.user_roles(user_id, role) values
 \ir ../migrations/20261231140000_capability_application_submission_guards.sql
 \ir ../migrations/20261231150000_capability_document_storage_and_audit.sql
 \ir ../migrations/20261231160000_seed_narim_sub_capabilities.sql
+\ir ../migrations/20270101090000_engine_registry_alignment.sql
 
 -- Catalog: 28 primary families plus the 100 sub-capabilities supplied by the platform owner.
 do $$
@@ -127,6 +128,18 @@ begin
   if exists (select 1 from public.engine_definitions where engine_key in
     ('routing','batching','opportunities','trips','fleet','pricing','tracking','settlement') and is_enabled) then
     raise exception 'FAIL: core engines must remain disabled until workers are verified';
+  end if;
+  if (select count(*) from public.engine_definitions where engine_key in
+    ('search_discovery','recommendation','matching','pricing','payment','settlement',
+     'delivery_routing','notification','sync','media','geo','trust_rating',
+     'fraud_detection','dispute','analytics','workflow','audit_logging','compliance')) <> 18 then
+    raise exception 'FAIL: expected all 18 logical engines in the registry';
+  end if;
+  if exists (select 1 from public.engine_definitions where engine_key in
+    ('search_discovery','recommendation','matching','payment','delivery_routing',
+     'notification','sync','media','geo','trust_rating','fraud_detection',
+     'dispute','analytics','workflow','audit_logging','compliance') and is_enabled) then
+    raise exception 'FAIL: newly registered engines must remain disabled';
   end if;
 end;
 $$;
@@ -401,5 +414,5 @@ end;
 $$;
 
 reset role;
-select 'PASS: capability migrations, private storage RLS, append-only audit events, 28-family seed, eight disabled engines, applicant isolation, fee/document gates, approval grants, and engine queue dedupe/lease guards' as result;
+select 'PASS: capability and engine registry migrations, private storage RLS, append-only audit events, 28-family seed, 18 logical engines disabled by default, applicant isolation, fee/document gates, approval grants, and engine queue dedupe/lease guards' as result;
 rollback;
