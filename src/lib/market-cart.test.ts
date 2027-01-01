@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  restoreMarketCart,
-  serializeMarketCart,
-  type PersistedMarketCart,
-} from "./market-cart";
+import { restoreMarketCart, serializeMarketCart, type PersistedMarketCart } from "./market-cart";
 
 const cart: PersistedMarketCart = {
   version: 1,
@@ -25,9 +21,7 @@ describe("market cart persistence", () => {
   it("rejects carts with no store or duplicate product identifiers", () => {
     expect(restoreMarketCart(JSON.stringify({ ...cart, storeId: null }))).toBeNull();
     expect(
-      restoreMarketCart(
-        JSON.stringify({ ...cart, items: [...cart.items, ...cart.items] }),
-      ),
+      restoreMarketCart(JSON.stringify({ ...cart, items: [...cart.items, ...cart.items] })),
     ).toBeNull();
   });
 
@@ -49,8 +43,11 @@ describe("market cart persistence", () => {
   });
 
   it("clears store metadata when serializing an empty cart", () => {
-    expect(
-      JSON.parse(serializeMarketCart({ ...cart, items: [] })),
-    ).toEqual({ version: 1, storeId: null, storeName: null, items: [] });
+    expect(JSON.parse(serializeMarketCart({ ...cart, items: [] }))).toEqual({
+      version: 1,
+      storeId: null,
+      storeName: null,
+      items: [],
+    });
   });
 });
