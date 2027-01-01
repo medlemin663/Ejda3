@@ -221,6 +221,11 @@ create table public.support_tickets (
   status text not null,
   created_at timestamptz not null default now()
 );
+create table public.point_redemptions (
+  id uuid primary key,
+  status text not null,
+  created_at timestamptz not null default now()
+);
 
 
 \ir ../migrations/20261225113000_live_database_security_regressions.sql
