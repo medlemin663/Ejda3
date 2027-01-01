@@ -20,6 +20,7 @@ import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import {
   clearMarketCart,
+  getMarketCartStorage,
   marketCartStorageKey,
   readMarketCart,
   writeMarketCart,
@@ -94,7 +95,8 @@ function MarketPage() {
     setCart([]);
     setStoreId(null);
     setSelectedStoreName(null);
-    const saved = readMarketCart(window.localStorage, cartStorageKey);
+    const storage = getMarketCartStorage();
+    const saved = storage ? readMarketCart(storage, cartStorageKey) : null;
     if (saved) {
       setCart(saved.items);
       setStoreId(saved.storeId);
@@ -105,12 +107,14 @@ function MarketPage() {
 
   useEffect(() => {
     if (cartHydratedKey !== cartStorageKey) return;
+    const storage = getMarketCartStorage();
+    if (!storage) return;
     if (!storeId || cart.length === 0) {
-      clearMarketCart(window.localStorage, cartStorageKey);
+      clearMarketCart(storage, cartStorageKey);
       return;
     }
     writeMarketCart(
-      window.localStorage,
+      storage,
       cartStorageKey,
       {
         storeId,
