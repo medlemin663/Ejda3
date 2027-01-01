@@ -136,7 +136,8 @@ function ServicesPage() {
       />
       <div className="section-shell py-8">
         <form
-          id="services-search-form" className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+          id="services-search-form"
+          className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
@@ -206,15 +207,43 @@ function ServicesPage() {
         <div className="mb-4 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-3">
           <div>
             <Label htmlFor="services-min-price">أقل سعر (MRU)</Label>
-            <Input id="services-min-price" name="minPrice" form="services-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.minPrice} placeholder="0" />
+            <Input
+              id="services-min-price"
+              name="minPrice"
+              form="services-search-form"
+              type="number"
+              min="0"
+              inputMode="numeric"
+              defaultValue={filters.minPrice}
+              placeholder="0"
+            />
           </div>
           <div>
             <Label htmlFor="services-max-price">أعلى سعر (MRU)</Label>
-            <Input id="services-max-price" name="maxPrice" form="services-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.maxPrice} placeholder="بدون حد" />
+            <Input
+              id="services-max-price"
+              name="maxPrice"
+              form="services-search-form"
+              type="number"
+              min="0"
+              inputMode="numeric"
+              defaultValue={filters.maxPrice}
+              placeholder="بدون حد"
+            />
           </div>
           <div>
             <Label htmlFor="services-max-duration">أقصى مدة (دقيقة)</Label>
-            <Input id="services-max-duration" name="maxDuration" form="services-search-form" type="number" min="1" max="9999" inputMode="numeric" defaultValue={filters.maxDuration} placeholder="أي مدة" />
+            <Input
+              id="services-max-duration"
+              name="maxDuration"
+              form="services-search-form"
+              type="number"
+              min="1"
+              max="9999"
+              inputMode="numeric"
+              defaultValue={filters.maxDuration}
+              placeholder="أي مدة"
+            />
           </div>
         </div>
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -225,7 +254,9 @@ function ServicesPage() {
               type="button"
               size="sm"
               variant={filters.maxDuration === String(minutes) ? "default" : "outline"}
-              onClick={() => navigateRoute({ search: { ...filters, maxDuration: String(minutes) } })}
+              onClick={() =>
+                navigateRoute({ search: { ...filters, maxDuration: String(minutes) } })
+              }
             >
               حتى {minutes} دقيقة
             </Button>
@@ -238,7 +269,14 @@ function ServicesPage() {
             size="sm"
             onClick={() =>
               navigateRoute({
-                search: { q: "", city: "", minPrice: "", maxPrice: "", maxDuration: "", sort: "newest" },
+                search: {
+                  q: "",
+                  city: "",
+                  minPrice: "",
+                  maxPrice: "",
+                  maxDuration: "",
+                  sort: "newest",
+                },
               })
             }
           >
@@ -251,9 +289,21 @@ function ServicesPage() {
         {services.length === 0 ? (
           <EmptyState
             icon={CalendarCheck2}
-            title={filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration ? "لا توجد خدمات مطابقة" : "لا توجد خدمات منشورة بعد"}
+            title={
+              filters.q ||
+              filters.city ||
+              filters.minPrice ||
+              filters.maxPrice ||
+              filters.maxDuration
+                ? "لا توجد خدمات مطابقة"
+                : "لا توجد خدمات منشورة بعد"
+            }
             description={
-              filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration
+              filters.q ||
+              filters.city ||
+              filters.minPrice ||
+              filters.maxPrice ||
+              filters.maxDuration
                 ? "وسّع نطاق السعر أو المدة أو امسح المرشحات لإظهار خدمات أخرى."
                 : "أضف خدمتك الحقيقية وحدد سعرها ومدتها ومدينتك لتظهر هنا ويمكن حجزها."
             }
