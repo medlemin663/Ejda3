@@ -56,8 +56,14 @@ export function restoreMarketCart(raw: string | null): PersistedMarketCart | nul
       return null;
     }
 
-    const items = parsed["items"].map(parseItem).filter((item): item is MarketCartItem => item !== null);
-    if (items.length === 0 || typeof parsed["storeId"] !== "string" || parsed["storeId"].length === 0) {
+    const items = parsed["items"]
+      .map(parseItem)
+      .filter((item): item is MarketCartItem => item !== null);
+    if (
+      items.length === 0 ||
+      typeof parsed["storeId"] !== "string" ||
+      parsed["storeId"].length === 0
+    ) {
       return null;
     }
 
