@@ -39,16 +39,26 @@ describe("market cart persistence", () => {
 
   it("rejects tampered quantities, duplicate products, and malformed IDs", () => {
     expect(
-      writeMarketCart(localStorage, KEY, {
-        ...cart,
-        items: [{ ...item, quantity: 6 }],
-      }, NOW),
+      writeMarketCart(
+        localStorage,
+        KEY,
+        {
+          ...cart,
+          items: [{ ...item, quantity: 6 }],
+        },
+        NOW,
+      ),
     ).toBe(false);
     expect(
-      writeMarketCart(localStorage, KEY, {
-        ...cart,
-        items: [item, item],
-      }, NOW),
+      writeMarketCart(
+        localStorage,
+        KEY,
+        {
+          ...cart,
+          items: [item, item],
+        },
+        NOW,
+      ),
     ).toBe(false);
     localStorage.setItem(KEY, JSON.stringify({ version: 1, ...cart, savedAt: NOW, items: [{}] }));
     expect(readMarketCart(localStorage, KEY, NOW)).toBeNull();
