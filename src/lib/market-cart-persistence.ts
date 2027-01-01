@@ -113,10 +113,7 @@ export function writeMarketCart(
     return false;
   }
   try {
-    storage.setItem(
-      key,
-      JSON.stringify({ version: CART_VERSION, ...cart, savedAt: now }),
-    );
+    storage.setItem(key, JSON.stringify({ version: CART_VERSION, ...cart, savedAt: now }));
     return true;
   } catch {
     return false;
