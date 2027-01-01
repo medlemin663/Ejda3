@@ -20,9 +20,21 @@ export const Route = createFileRoute("/services")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
-    minPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
-    maxPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
-    maxDuration: z.string().regex(/^\\d{0,4}$/).optional().default(""),
+    minPrice: z
+      .string()
+      .regex(/^\d{0,10}$/)
+      .optional()
+      .default(""),
+    maxPrice: z
+      .string()
+      .regex(/^\d{0,10}$/)
+      .optional()
+      .default(""),
+    maxDuration: z
+      .string()
+      .regex(/^\d{0,4}$/)
+      .optional()
+      .default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "duration"]).optional().default("newest"),
   }),
   loaderDeps: ({ search }) => ({ q: search.q }),
