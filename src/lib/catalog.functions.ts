@@ -45,7 +45,9 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
 
   let productQuery = db
     .from("products")
-    .select("id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)")
+    .select(
+      "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
+    )
     .eq("is_active", true)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -55,7 +57,9 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
 
   let serviceQuery = db
     .from("services")
-    .select("id,name,description,price_mru,duration_minutes,city,image_url,business_id,businesses(name,phone)")
+    .select(
+      "id,name,description,price_mru,duration_minutes,city,image_url,business_id,businesses(name,phone)",
+    )
     .eq("is_active", true)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
@@ -65,7 +69,9 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
 
   let rentalQuery = db
     .from("rental_items")
-    .select("id,name,description,price_per_day_mru,deposit_mru,city,image_url,media_urls,business_id,businesses(name)")
+    .select(
+      "id,name,description,price_per_day_mru,deposit_mru,city,image_url,media_urls,business_id,businesses(name)",
+    )
     .eq("is_active", true)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
