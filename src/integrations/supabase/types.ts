@@ -102,6 +102,353 @@ export type Database = {
           },
         ]
       }
+      brokerage_agreements: {
+        Row: {
+          base_price_mru: number
+          broker_approved_at: string | null
+          broker_earning_mru: number
+          broker_id: string
+          created_at: string
+          customer_price_mru: number
+          id: string
+          listing_id: string
+          owner_approved_at: string | null
+          owner_id: string
+          owner_net_mru: number
+          pricing_model: Database["public"]["Enums"]["brokerage_pricing_model"]
+          pricing_value: number
+          proposed_by: string
+          status: Database["public"]["Enums"]["brokerage_agreement_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_price_mru: number
+          broker_approved_at?: string | null
+          broker_earning_mru: number
+          broker_id: string
+          created_at?: string
+          customer_price_mru: number
+          id?: string
+          listing_id: string
+          owner_approved_at?: string | null
+          owner_id: string
+          owner_net_mru: number
+          pricing_model: Database["public"]["Enums"]["brokerage_pricing_model"]
+          pricing_value: number
+          proposed_by: string
+          status?: Database["public"]["Enums"]["brokerage_agreement_status"]
+          updated_at?: string
+        }
+        Update: {
+          base_price_mru?: number
+          broker_approved_at?: string | null
+          broker_earning_mru?: number
+          broker_id?: string
+          created_at?: string
+          customer_price_mru?: number
+          id?: string
+          listing_id?: string
+          owner_approved_at?: string | null
+          owner_id?: string
+          owner_net_mru?: number
+          pricing_model?: Database["public"]["Enums"]["brokerage_pricing_model"]
+          pricing_value?: number
+          proposed_by?: string
+          status?: Database["public"]["Enums"]["brokerage_agreement_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brokerage_agreements_broker_id_fkey"
+            columns: ["broker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_agreements_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "brokerage_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_agreements_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_agreements_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brokerage_events: {
+        Row: {
+          actor_id: string
+          agreement_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          listing_id: string
+          note: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          agreement_id?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          listing_id: string
+          note?: string
+        }
+        Update: {
+          actor_id?: string
+          agreement_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          listing_id?: string
+          note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brokerage_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_events_agreement_id_fkey"
+            columns: ["agreement_id"]
+            isOneToOne: false
+            referencedRelation: "brokerage_agreements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_events_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "brokerage_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brokerage_listings: {
+        Row: {
+          base_price_mru: number
+          business_id: string | null
+          category: string
+          city: string
+          created_at: string
+          description: string
+          id: string
+          owner_id: string
+          status: Database["public"]["Enums"]["brokerage_listing_status"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_price_mru: number
+          business_id?: string | null
+          category: string
+          city: string
+          created_at?: string
+          description?: string
+          id?: string
+          owner_id: string
+          status?: Database["public"]["Enums"]["brokerage_listing_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          base_price_mru?: number
+          business_id?: string | null
+          category?: string
+          city?: string
+          created_at?: string
+          description?: string
+          id?: string
+          owner_id?: string
+          status?: Database["public"]["Enums"]["brokerage_listing_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brokerage_listings_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_listings_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brokerage_promotions: {
+        Row: {
+          budget_mru: number
+          created_at: string
+          duration_days: number
+          ends_at: string | null
+          id: string
+          placement: Database["public"]["Enums"]["brokerage_promotion_placement"]
+          public_offer_id: string
+          requested_by: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          starts_at: string | null
+          status: Database["public"]["Enums"]["brokerage_promotion_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          budget_mru?: number
+          created_at?: string
+          duration_days: number
+          ends_at?: string | null
+          id?: string
+          placement?: Database["public"]["Enums"]["brokerage_promotion_placement"]
+          public_offer_id: string
+          requested_by: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["brokerage_promotion_status"]
+        }
+        Update: {
+          budget_mru?: number
+          created_at?: string
+          duration_days?: number
+          ends_at?: string | null
+          id?: string
+          placement?: Database["public"]["Enums"]["brokerage_promotion_placement"]
+          public_offer_id?: string
+          requested_by?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          starts_at?: string | null
+          status?: Database["public"]["Enums"]["brokerage_promotion_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brokerage_promotions_public_offer_id_fkey"
+            columns: ["public_offer_id"]
+            isOneToOne: false
+            referencedRelation: "brokerage_public_offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_promotions_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_promotions_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brokerage_public_offers: {
+        Row: {
+          agreement_id: string
+          broker_display_name: string
+          broker_id: string
+          category: string
+          city: string
+          created_at: string
+          description: string
+          display_price_mru: number
+          id: string
+          is_active: boolean
+          listing_id: string
+          owner_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agreement_id: string
+          broker_display_name: string
+          broker_id: string
+          category: string
+          city: string
+          created_at?: string
+          description?: string
+          display_price_mru: number
+          id?: string
+          is_active?: boolean
+          listing_id: string
+          owner_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          agreement_id?: string
+          broker_display_name?: string
+          broker_id?: string
+          category?: string
+          city?: string
+          created_at?: string
+          description?: string
+          display_price_mru?: number
+          id?: string
+          is_active?: boolean
+          listing_id?: string
+          owner_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brokerage_public_offers_agreement_id_fkey"
+            columns: ["agreement_id"]
+            isOneToOne: true
+            referencedRelation: "brokerage_agreements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_public_offers_broker_id_fkey"
+            columns: ["broker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_public_offers_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "brokerage_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brokerage_public_offers_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       business_members: {
         Row: {
           business_id: string
@@ -154,6 +501,7 @@ export type Database = {
           referrer_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           business_id: string
           created_at?: string
@@ -269,17 +617,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "businesses_referred_by_business_id_fkey"
+            columns: ["referred_by_business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "businesses_referred_by_fkey"
             columns: ["referred_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      cash_refunds: {
+        Row: {
+          amount_mru: number
+          created_at: string
+          id: string
+          operation_id: string
+          reference: string
+          refunded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_mru: number
+          created_at?: string
+          id?: string
+          operation_id: string
+          reference: string
+          refunded_by: string
+        }
+        Update: {
+          amount_mru?: number
+          created_at?: string
+          id?: string
+          operation_id?: string
+          reference?: string
+          refunded_by?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "businesses_referred_by_business_id_fkey"
-            columns: ["referred_by_business_id"]
+            foreignKeyName: "cash_refunds_operation_id_fkey"
+            columns: ["operation_id"]
+            isOneToOne: true
+            referencedRelation: "operations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_refunds_refunded_by_fkey"
+            columns: ["refunded_by"]
             isOneToOne: false
-            referencedRelation: "businesses"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1128,6 +1519,25 @@ export type Database = {
           redemption_mru_per_point?: number
           transfer_enabled?: boolean
           updated_at?: string
+        }
+        Relationships: []
+      }
+      point_recipient_lookup_limits: {
+        Row: {
+          attempts: number
+          user_id: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          user_id: string
+          window_started_at?: string
+        }
+        Update: {
+          attempts?: number
+          user_id?: string
+          window_started_at?: string
         }
         Relationships: []
       }
@@ -2272,26 +2682,34 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_manage_brokerage_public_offer: {
+        Args: { p_public_offer_id: string }
+        Returns: boolean
+      }
       cancel_queue_ticket: { Args: { p_ticket_id: string }; Returns: string }
+      close_deal_commission: {
+        Args: { p_operation_id: string; p_reference: string }
+        Returns: string
+      }
       create_business_with_referral: {
         Args: {
           p_business_type: string
-          p_name: string
-          p_slug: string
           p_city?: string
           p_description?: string
+          p_name: string
           p_phone?: string
-          p_referral_code?: string | null
+          p_referral_code?: string
+          p_slug: string
         }
-        Returns: string
-      }
-      close_deal_commission: {
-        Args: { p_operation_id: string; p_reference: string }
         Returns: string
       }
       execute_point_transfer: {
         Args: { p_approval_id: string; p_idempotency_key: string }
         Returns: string
+      }
+      get_brokerage_listing_base_price: {
+        Args: { p_listing_id: string }
+        Returns: number
       }
       grant_staff_role: {
         Args: {
@@ -2338,6 +2756,19 @@ export type Database = {
         }
         Returns: string
       }
+      record_cash_refund: {
+        Args: { p_operation_id: string; p_reference: string }
+        Returns: string
+      }
+      request_brokerage_promotion: {
+        Args: {
+          p_budget_mru?: number
+          p_duration_days: number
+          p_placement: Database["public"]["Enums"]["brokerage_promotion_placement"]
+          p_public_offer_id: string
+        }
+        Returns: string
+      }
       request_point_redemption: {
         Args: {
           p_approval_id: string
@@ -2354,6 +2785,10 @@ export type Database = {
           referral_code: string
         }[]
       }
+      respond_brokerage_proposal: {
+        Args: { p_accept: boolean; p_agreement_id: string }
+        Returns: string
+      }
       respond_listing_offer: {
         Args: { p_offer_id: string; p_status: string }
         Returns: string
@@ -2368,6 +2803,19 @@ export type Database = {
           p_redemption_id: string
           p_reference: string
           p_status: string
+        }
+        Returns: string
+      }
+      set_brokerage_offer_active: {
+        Args: { p_is_active: boolean; p_public_offer_id: string }
+        Returns: string
+      }
+      submit_brokerage_proposal: {
+        Args: {
+          p_broker_id?: string
+          p_listing_id: string
+          p_pricing_model: Database["public"]["Enums"]["brokerage_pricing_model"]
+          p_pricing_value: number
         }
         Returns: string
       }
@@ -2397,6 +2845,25 @@ export type Database = {
         | "moderator_disputes"
         | "moderator_support"
         | "moderator_finance"
+      brokerage_agreement_status:
+        | "pending"
+        | "active"
+        | "rejected"
+        | "withdrawn"
+        | "completed"
+      brokerage_listing_status: "open" | "paused" | "closed"
+      brokerage_pricing_model:
+        | "fixed_commission"
+        | "percentage_commission"
+        | "fixed_markup"
+        | "percentage_markup"
+      brokerage_promotion_placement: "featured" | "homepage" | "category"
+      brokerage_promotion_status:
+        | "pending_review"
+        | "approved"
+        | "active"
+        | "rejected"
+        | "expired"
       business_member_role:
         | "owner"
         | "manager"
@@ -2565,6 +3032,28 @@ export const Constants = {
         "moderator_disputes",
         "moderator_support",
         "moderator_finance",
+      ],
+      brokerage_agreement_status: [
+        "pending",
+        "active",
+        "rejected",
+        "withdrawn",
+        "completed",
+      ],
+      brokerage_listing_status: ["open", "paused", "closed"],
+      brokerage_pricing_model: [
+        "fixed_commission",
+        "percentage_commission",
+        "fixed_markup",
+        "percentage_markup",
+      ],
+      brokerage_promotion_placement: ["featured", "homepage", "category"],
+      brokerage_promotion_status: [
+        "pending_review",
+        "approved",
+        "active",
+        "rejected",
+        "expired",
       ],
       business_member_role: [
         "owner",
