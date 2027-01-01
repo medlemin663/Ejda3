@@ -50,11 +50,7 @@ export function validateQuietHours(start: string | null, end: string | null): st
 }
 
 export function normalizeReminderOffsets(offsets: readonly number[]): number[] {
-  return [
-    ...new Set(
-      offsets.filter((value) => Number.isInteger(value) && value > 0 && value <= 43200),
-    ),
-  ]
+  return [...new Set(offsets.filter((value) => Number.isInteger(value) && value > 0 && value <= 43200))]
     .sort((a, b) => a - b)
     .slice(0, 5);
 }
