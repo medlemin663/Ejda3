@@ -242,65 +242,65 @@ function NotificationsPage() {
             notifications.map((item) => {
               const actionPath = safeInternalPath(item.action_url, "");
               return (
-              <article
-                key={item.id}
-                className={`surface-card rounded-2xl p-4 ${!item.read_at ? "border-primary" : ""}`}
-              >
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`mt-1 size-2 shrink-0 rounded-full ${item.priority === "critical" ? "bg-destructive" : "bg-primary"}`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {actionPath ? (
-                        <a
-                          href={actionPath}
-                          onClick={() => {
-                            if (!item.read_at) void runAction("read", item.id);
-                          }}
-                          className="font-bold text-primary underline-offset-4 hover:underline"
-                        >
-                          {item.title}
-                        </a>
-                      ) : (
-                        <h2 className="font-bold">{item.title}</h2>
-                      )}
-                      {item.priority === "critical" || item.priority === "important" ? (
-                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
-                          {item.priority === "critical" ? "عاجل" : "مهم"}
-                        </span>
-                      ) : null}
-                      {!item.read_at && (
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">
-                          جديد
-                        </span>
-                      )}
+                <article
+                  key={item.id}
+                  className={`surface-card rounded-2xl p-4 ${!item.read_at ? "border-primary" : ""}`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-1 size-2 shrink-0 rounded-full ${item.priority === "critical" ? "bg-destructive" : "bg-primary"}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {actionPath ? (
+                          <a
+                            href={actionPath}
+                            onClick={() => {
+                              if (!item.read_at) void runAction("read", item.id);
+                            }}
+                            className="font-bold text-primary underline-offset-4 hover:underline"
+                          >
+                            {item.title}
+                          </a>
+                        ) : (
+                          <h2 className="font-bold">{item.title}</h2>
+                        )}
+                        {item.priority === "critical" || item.priority === "important" ? (
+                          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
+                            {item.priority === "critical" ? "عاجل" : "مهم"}
+                          </span>
+                        ) : null}
+                        {!item.read_at && (
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">
+                            جديد
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.body}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {formatDate(item.created_at)}
+                      </p>
                     </div>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.body}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {formatDate(item.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    {!item.read_at && (
+                    <div className="flex shrink-0 gap-1">
+                      {!item.read_at && (
+                        <button
+                          onClick={() => runAction("read", item.id)}
+                          className="grid size-8 place-items-center rounded-lg hover:bg-muted"
+                          aria-label="تحديد كمقروء"
+                        >
+                          <CheckCheck className="size-4" />
+                        </button>
+                      )}
                       <button
-                        onClick={() => runAction("read", item.id)}
+                        onClick={() => runAction("hide", item.id)}
                         className="grid size-8 place-items-center rounded-lg hover:bg-muted"
-                        aria-label="تحديد كمقروء"
+                        aria-label="إخفاء الإشعار"
                       >
-                        <CheckCheck className="size-4" />
+                        <Trash2 className="size-4" />
                       </button>
-                    )}
-                    <button
-                      onClick={() => runAction("hide", item.id)}
-                      className="grid size-8 place-items-center rounded-lg hover:bg-muted"
-                      aria-label="إخفاء الإشعار"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
               );
             })
           )}
