@@ -6,7 +6,8 @@ describe("server error fallback page", () => {
     const html = renderErrorPage();
     expect(html).toContain('<html lang="ar" dir="rtl">');
     expect(html).toContain("تعذر تحميل الصفحة");
-    expect(html).toContain("location.reload()");
+    expect(html).toContain('href=""');
+    expect(html).not.toContain("onclick=");
     expect(html).toContain('href="/"');
     expect(html).toContain('role="alert"');
   });
