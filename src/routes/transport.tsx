@@ -288,6 +288,17 @@ function TransportPage() {
             {trips.length} رحلة متاحة
           </span>
         </div>
+        {(filters.from || filters.to || filters.date || filters.maxPrice || filters.minSeats) && (
+          <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
+            المرشحات النشطة: {[
+              filters.from && "مدينة الانطلاق",
+              filters.to && "الوجهة",
+              filters.date && "التاريخ",
+              filters.maxPrice && "حد السعر",
+              filters.minSeats && "عدد المقاعد",
+            ].filter(Boolean).length}
+          </p>
+        )}
         {trips.length === 0 ? (
           <EmptyState
             icon={BusFront}
