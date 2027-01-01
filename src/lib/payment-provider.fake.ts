@@ -1,3 +1,4 @@
+import { isWebhookTimestampFresh } from "./payment-provider";
 import type {
   CheckoutInput,
   CheckoutSession,
@@ -28,9 +29,9 @@ export class FakePaymentProvider implements PaymentProvider {
     signature: string | null,
     timestamp: string | null,
   ): Promise<PaymentWebhookPayload | null> {
-    // Fake webhook verification deliberately requires an explicit test secret
-    // and HMAC-SHA256 signature. No production secret or Moosyl API is used.
-    if (!signature?.startsWith("sha256=") || !timestamp) return null;
+    // Enforce the same five-minute replay window expected of real providers.
+    if (!isWebhookTimestampFresh(timestamp)) return null;
+    if (!signature?.startsWith("sha256=")) return null;
     const secret = process.env["TIMINIT_FAKE_WEBHOOK_SECRET"];
     if (!secret) return null;
     const key = await crypto.subtle.importKey(
@@ -63,6 +64,8 @@ export class FakePaymentProvider implements PaymentProvider {
       typeof event["merchantReference"] !== "string" ||
       !["pending", "completed", "failed", "cancelled"].includes(String(event["status"])) ||
       typeof event["amount"] !== "number" ||
+      !Number.isFinite(event["amount"]) ||
+      event["amount"] <= 0 ||
       event["currency"] !== "MRU" ||
       typeof event["deliveryId"] !== "string"
     ) return null;
