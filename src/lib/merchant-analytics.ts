@@ -88,8 +88,8 @@ export function buildMerchantAnalyticsDetail(
   const middle = Math.floor(values.length / 2);
   const medianOperationMru = values.length
     ? values.length % 2
-      ? values[middle]
-      : (values[middle - 1] + values[middle]) / 2
+      ? (values[middle] ?? 0)
+      : ((values[middle - 1] ?? 0) + (values[middle] ?? 0)) / 2
     : 0;
   const dailyMap = new Map<string, { day: string; count: number; completed: number; cancelled: number; valueMru: number }>();
   const weekdayStats = WEEKDAYS.map((day) => ({ day, count: 0, valueMru: 0 }));
@@ -110,9 +110,13 @@ export function buildMerchantAnalyticsDetail(
     if (operation.status === "completed") day.completed += 1;
     if (operation.status === "cancelled") day.cancelled += 1;
     dailyMap.set(dayKey, day);
-    weekdayStats[date.getUTCDay()].count += 1;
-    weekdayStats[date.getUTCDay()].valueMru += amount;
-    hourlyStats[date.getUTCHours()] += 1;
+    const weekday = weekdayStats[date.getUTCDay()];
+    if (weekday) {
+      weekday.count += 1;
+      weekday.valueMru += amount;
+    }
+    const hour = date.getUTCHours();
+    hourlyStats[hour] = (hourlyStats[hour] ?? 0) + 1;
 
     if (PENDING_STATUSES.has(operation.status)) {
       const ageDays = Math.max(0, (now.getTime() - date.getTime()) / 86_400_000);
