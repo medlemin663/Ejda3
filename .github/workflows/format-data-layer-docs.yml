@@ -1,0 +1,45 @@
+name: Format data-layer documentation
+
+on:
+  push:
+    branches:
+      - fix/data-layer-live-schema-alignment
+    paths:
+      - "docs/data-layer-backup-restore-runbook-ar.md"
+      - "docs/data-layer-enhancements-20-ar.md"
+      - "docs/live-data-layer-audit-2027-01-01-ar.md"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: format-data-layer-docs
+  cancel-in-progress: false
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Format the three data-layer reports
+        run: >-
+          bunx prettier --write
+          docs/data-layer-backup-restore-runbook-ar.md
+          docs/data-layer-enhancements-20-ar.md
+          docs/live-data-layer-audit-2027-01-01-ar.md
+      - name: Commit formatting when needed
+        run: |
+          if git diff --quiet; then
+            echo "Documentation is already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data-layer-backup-restore-runbook-ar.md docs/data-layer-enhancements-20-ar.md docs/live-data-layer-audit-2027-01-01-ar.md
+          git commit -m "style(docs): format data-layer reports"
+          git push
