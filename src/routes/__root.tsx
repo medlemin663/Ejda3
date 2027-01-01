@@ -54,7 +54,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "TIMINIT | منصة الخدمات الذكية" },
       {
         name: "description",
@@ -103,10 +103,36 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
   useEffect(() => {
-    if ("serviceWorker" in navigator)
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    if (!("serviceWorker" in navigator)) return;
+    let disposed = false;
+
+    void navigator.serviceWorker
+      .register("/sw.js")
+      .then((registration) => {
+        const announceUpdate = () => {
+          if (!disposed && registration.waiting && navigator.serviceWorker.controller) {
+            window.dispatchEvent(new Event("timinit:pwa-update"));
+          }
+        };
+
+        announceUpdate();
+        registration.addEventListener("updatefound", () => {
+          const installing = registration.installing;
+          installing?.addEventListener("statechange", () => {
+            if (installing.state === "installed") announceUpdate();
+          });
+        });
+        void registration.update().catch(() => undefined);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      disposed = true;
+    };
   }, []);
+
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
@@ -116,6 +142,7 @@ function RootComponent() {
     });
     return () => data.subscription.unsubscribe();
   }, [queryClient, router]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AppShell>
