@@ -69,9 +69,7 @@ export function redactSensitiveText(value: string): string {
     (text, pattern) =>
       text.replace(pattern, (...args: unknown[]) => {
         const prefix = args[1];
-        return typeof prefix === "string"
-          ? `${prefix}[REDACTED]`
-          : "[REDACTED]";
+        return typeof prefix === "string" ? `${prefix}[REDACTED]` : "[REDACTED]";
       }),
     value,
   );
