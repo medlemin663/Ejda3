@@ -296,7 +296,8 @@ function ServicesPage() {
           </Button>
         </div>
         <p className="mb-4 text-xs text-muted-foreground">
-          {services.length} خدمة مطابقة · تُطبّق حدود السعر والمدة والمدينة على نتائج\n          الكتالوج (حتى 30 خدمة).
+          {services.length} خدمة مطابقة · تُطبّق حدود السعر والمدة والمدينة على نتائج
+          الكتالوج (حتى 30 خدمة).
         </p>
         {services.length === 0 ? (
           <EmptyState
