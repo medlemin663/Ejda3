@@ -276,7 +276,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ["/notifications", "الإشعارات"],
               ["/legal", "السياسات والشروط"],
               ["/download", "تحميل التطبيق مجانًا"],
-            ].map(([to, label]) => (
+            ] as const).map(([to, label]) => (
               <Link
                 key={to}
                 to={to}
