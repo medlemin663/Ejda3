@@ -1,9 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { summarizeMerchantOperations } from "@/lib/merchant-analytics";
+import {
+  buildMerchantAnalyticsDetail,
+  summarizeMerchantOperations,
+} from "@/lib/merchant-analytics";
 
-const input = z.object({ businessId: z.string().uuid().nullable().optional() });
+const input = z.object({
+  businessId: z.string().uuid().nullable().optional(),
+  periodDays: z.union([z.literal(7), z.literal(30), z.literal(90)]).default(30),
+});
 
 export const getMerchantAnalytics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -23,37 +29,47 @@ export const getMerchantAnalytics = createServerFn({ method: "GET" })
         : []
       : ownedIds;
 
+    const empty = buildMerchantAnalyticsDetail([], data.periodDays);
     if (businessIds.length === 0) {
       return {
-        periodDays: 30,
-        operationCount: 0,
-        completedCount: 0,
-        pendingCount: 0,
-        cancelledCount: 0,
-        totalValueMru: 0,
-        completedValueMru: 0,
-        pendingValueMru: 0,
-        averageOperationMru: 0,
-        completionRate: 0,
-        cancellationRate: 0,
+        periodDays: data.periodDays,
+        ...empty,
+        previousPeriod: summarizeMerchantOperations([]),
+        changePercent: null,
         capped: false,
       };
     }
 
-    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const now = Date.now();
+    const periodMs = data.periodDays * 24 * 60 * 60 * 1000;
+    const currentStart = now - periodMs;
+    const previousStart = now - periodMs * 2;
     const { data: operations, error: operationsError } = await context.supabase
       .from("operations")
       .select("id,status,amount_mru,created_at")
       .in("business_id", businessIds)
-      .gte("created_at", since)
+      .gte("created_at", new Date(previousStart).toISOString())
       .order("created_at", { ascending: false })
-      .limit(1000);
+      .limit(3000);
     if (operationsError) throw new Error("تعذر تحميل مؤشرات النشاط");
 
     const rows = operations ?? [];
+    const currentRows = rows.filter((row) => new Date(row.created_at).getTime() >= currentStart);
+    const previousRows = rows.filter((row) => {
+      const timestamp = new Date(row.created_at).getTime();
+      return timestamp >= previousStart && timestamp < currentStart;
+    });
+    const current = buildMerchantAnalyticsDetail(currentRows, data.periodDays);
+    const previousPeriod = summarizeMerchantOperations(previousRows);
+    const changePercent = previousPeriod.operationCount
+      ? ((current.operationCount - previousPeriod.operationCount) / previousPeriod.operationCount) * 100
+      : null;
+
     return {
-      periodDays: 30,
-      ...summarizeMerchantOperations(rows),
-      capped: rows.length === 1000,
+      periodDays: data.periodDays,
+      ...current,
+      previousPeriod,
+      changePercent,
+      capped: rows.length === 3000,
     };
   });
