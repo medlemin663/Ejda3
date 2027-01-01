@@ -1,0 +1,40 @@
+name: Format engine delivery artifacts
+
+on:
+  push:
+    branches:
+      - feat/capability-activation-foundation
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feat/capability-activation-foundation
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - name: Format delivered artifacts
+        run: >-
+          bunx prettier --write
+          docker-compose.yml
+          docs/architecture/engine-data-flow-ar.md
+          docs/architecture/engine-stack-delivery-ar.md
+          docs/runbooks/engines-runbooks-ar.md
+          openapi/timinit-v1.yaml
+      - name: Commit formatting if needed
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docker-compose.yml docs/architecture/engine-data-flow-ar.md docs/architecture/engine-stack-delivery-ar.md docs/runbooks/engines-runbooks-ar.md openapi/timinit-v1.yaml
+          git commit -m "style: format engine delivery artifacts"
+          git push origin HEAD:feat/capability-activation-foundation
