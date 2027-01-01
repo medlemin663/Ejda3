@@ -25,6 +25,12 @@ import { FavoriteButton } from "@/components/FavoriteButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  MARKET_CART_STORAGE_KEY,
+  restoreMarketCart,
+  serializeMarketCart,
+  type MarketCartItem,
+} from "@/lib/market-cart";
 
 export const Route = createFileRoute("/market")({
   validateSearch: z.object({
@@ -55,13 +61,12 @@ export const Route = createFileRoute("/market")({
   component: MarketPage,
 });
 
-type CartItem = { id: string; name: string; price: number; quantity: number; stock: number };
-
 function MarketPage() {
   const filters = Route.useSearch();
   const navigateRoute = Route.useNavigate();
   const { data } = useSuspenseQuery(catalogQuery(filters.q, "market"));
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = useState<MarketCartItem[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
   const [address, setAddress] = useState("");
@@ -81,6 +86,38 @@ function MarketPage() {
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = restoreMarketCart(window.localStorage.getItem(MARKET_CART_STORAGE_KEY));
+      if (saved) {
+        setCart(saved.items);
+        setStoreId(saved.storeId);
+        setSelectedStoreName(saved.storeName);
+      }
+    } catch {
+      // Private browsing or storage restrictions must not block shopping.
+    } finally {
+      setCartHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      window.localStorage.setItem(
+        MARKET_CART_STORAGE_KEY,
+        serializeMarketCart({
+          version: 1,
+          storeId,
+          storeName: selectedStoreName,
+          items: cart,
+        }),
+      );
+    } catch {
+      // Cart remains usable for the current session if storage is unavailable.
+    }
+  }, [cart, cartHydrated, selectedStoreName, storeId]);
   const { data: favoriteIds = [] } = useQuery({
     queryKey: ["favorites", userId],
     enabled: Boolean(userId),
