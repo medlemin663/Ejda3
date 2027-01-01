@@ -113,15 +113,11 @@ function MarketPage() {
       clearMarketCart(storage, cartStorageKey);
       return;
     }
-    writeMarketCart(
-      storage,
-      cartStorageKey,
-      {
-        storeId,
-        storeName: selectedStoreName ?? "متجر",
-        items: cart,
-      },
-    );
+    writeMarketCart(storage, cartStorageKey, {
+      storeId,
+      storeName: selectedStoreName ?? "متجر",
+      items: cart,
+    });
   }, [cart, cartHydratedKey, cartStorageKey, selectedStoreName, storeId]);
 
   const { data: favoriteIds = [] } = useQuery({
