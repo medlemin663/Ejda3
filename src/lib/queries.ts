@@ -17,7 +17,14 @@ export const catalogQuery = (
   options: CatalogQueryOptions = {},
 ) =>
   queryOptions({
-    queryKey: ["catalog", sector, search, options.categoryId ?? null, options.page ?? 1, options.pageSize ?? 30],
+    queryKey: [
+      "catalog",
+      sector,
+      search,
+      options.categoryId ?? null,
+      options.page ?? 1,
+      options.pageSize ?? 30,
+    ],
     queryFn: () => getCatalog({ data: { search, sector, ...options } }),
     staleTime: 30_000,
   });
