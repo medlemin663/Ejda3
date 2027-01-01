@@ -352,15 +352,15 @@ function MarketPage() {
           </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
+            {products.length} منتج مطابق · تُطبّق المدينة والسعر والتوفر والمفضلة على نتائج الكتالوج (حتى 30 منتجاً).
           </p>
           {products.length === 0 ? (
             <EmptyState
               icon={Store}
               title={filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.inStockOnly || filters.favoritesOnly ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
               description={
-                filters.q || filters.city
-                  ? "غيّر عبارة البحث أو المدينة لإظهار منتجات أخرى."
+                filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.inStockOnly || filters.favoritesOnly
+                  ? "خفف حدود السعر أو أوقف بعض المرشحات أو امسحها لإظهار منتجات أخرى."
                   : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."
               }
             />
