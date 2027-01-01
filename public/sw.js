@@ -49,22 +49,17 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (["style", "script", "font", "image"].includes(request.destination)) {
-    event.respondWith(
-      (async () => {
-        const cached = await caches.match(request);
-        const network = fetch(request)
-          .then(async (response) => {
-            await cacheSuccessfulResponse(request, response);
-            return response;
-          })
-          .catch(() => undefined);
+    const cachedResponse = caches.match(request);
+    const networkResponse = fetch(request)
+      .then(async (response) => {
+        await cacheSuccessfulResponse(request, response);
+        return response;
+      })
+      .catch(() => undefined);
 
-        if (cached) {
-          event.waitUntil(network.then(() => undefined));
-          return cached;
-        }
-        return (await network) || Response.error();
-      })(),
+    event.waitUntil(networkResponse.then(() => undefined));
+    event.respondWith(
+      cachedResponse.then(async (cached) => cached || (await networkResponse) || Response.error()),
     );
   }
 });
