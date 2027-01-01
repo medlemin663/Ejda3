@@ -163,12 +163,70 @@ values (
 
 create table public.business_referrals (
   id uuid primary key,
-  referrer_business_id uuid
+  referrer_business_id uuid,
+  qualified_operation_id uuid
 );
+
+create schema extensions;
+
+-- Minimal target tables for the additive query-index migration.
+create table public.products (
+  id uuid primary key,
+  store_id uuid,
+  category_id uuid,
+  name text not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table public.services (
+  id uuid primary key,
+  business_id uuid,
+  category_id uuid,
+  city text not null default '',
+  name text not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table public.rental_items (
+  id uuid primary key,
+  business_id uuid,
+  category_id uuid,
+  city text not null default '',
+  name text not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table public.trips (
+  id uuid primary key,
+  route_id uuid,
+  departure_at timestamptz not null,
+  status text not null
+);
+create table public.orders (
+  id uuid primary key,
+  customer_id uuid not null,
+  store_id uuid not null,
+  status text not null,
+  created_at timestamptz not null default now()
+);
+create table public.operations (
+  id uuid primary key,
+  customer_id uuid not null,
+  business_id uuid,
+  status text not null,
+  created_at timestamptz not null default now()
+);
+create table public.support_tickets (
+  id uuid primary key,
+  status text not null,
+  created_at timestamptz not null default now()
+);
+
 
 \ir ../migrations/20261225113000_live_database_security_regressions.sql
 
 \ir ../migrations/20270101000000_business_referral_lookup_index.sql
+\ir ../migrations/20270101010000_catalog_query_performance_indexes.sql
 
 do $business_referral_index$
 begin
@@ -180,6 +238,57 @@ begin
   end if;
 end;
 $business_referral_index$;
+
+do $catalog_index_regression$
+declare
+  expected text[] := array[
+    'business_referrals_qualified_operation_id_idx',
+    'products_name_trgm_idx',
+    'services_name_trgm_idx',
+    'rental_items_name_trgm_idx',
+    'products_active_created_idx',
+    'products_active_category_created_idx',
+    'products_active_store_created_idx',
+    'services_active_created_idx',
+    'services_active_category_created_idx',
+    'services_active_city_created_idx',
+    'rental_items_active_created_idx',
+    'rental_items_active_category_created_idx',
+    'rental_items_active_city_created_idx',
+    'trips_scheduled_departure_idx',
+    'trips_scheduled_route_departure_idx',
+    'orders_customer_status_created_idx',
+    'orders_store_status_created_idx',
+    'operations_customer_status_created_idx',
+    'operations_business_status_created_idx',
+    'support_tickets_status_created_idx'
+  ];
+  actual_count integer;
+  trigram_count integer;
+begin
+  select count(*) into actual_count
+  from pg_indexes
+  where schemaname = 'public' and indexname = any(expected);
+
+  if actual_count <> cardinality(expected) then
+    raise exception 'FAIL: expected % new data-layer indexes, found %', cardinality(expected), actual_count;
+  end if;
+
+  select count(*) into trigram_count
+  from pg_indexes
+  where schemaname = 'public'
+    and indexname = any(array['products_name_trgm_idx','services_name_trgm_idx','rental_items_name_trgm_idx'])
+    and indexdef ilike '%using gin%';
+
+  if trigram_count <> 3 then
+    raise exception 'FAIL: all three catalogue search indexes must use GIN';
+  end if;
+
+  if not exists (select 1 from pg_extension where extname = 'pg_trgm') then
+    raise exception 'FAIL: pg_trgm extension was not installed';
+  end if;
+end;
+$catalog_index_regression$;
 
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
