@@ -1,0 +1,309 @@
+openapi: 3.1.0
+info:
+  title: TIMINIT Platform API
+  version: 1.0.0
+  description: |
+    Versioned target contract for future partner/mobile API exposure.
+    The current architecture is TanStack Start + Supabase; this specification
+    does not assert that these REST routes are deployed. Implement and test
+    routes behind server-side authorization and RLS before advertising them.
+servers:
+  - url: https://api.timinit.ink
+    description: Reserved hostname; deployment is not confirmed.
+  - url: http://localhost:3000
+    description: Local application origin.
+tags:
+  - name: Discovery
+  - name: Commerce
+  - name: Payments
+  - name: Logistics
+  - name: Trust
+  - name: Operations
+security:
+  - bearerAuth: []
+paths:
+  /v1/search:
+    get:
+      tags: [Discovery]
+      operationId: searchListings
+      security: []
+      x-implementation-status: planned
+      parameters:
+        - in: query
+          name: q
+          schema: { type: string, maxLength: 160 }
+        - in: query
+          name: communeId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: capabilityId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: minPrice
+          schema: { type: integer, minimum: 0 }
+        - in: query
+          name: maxPrice
+          schema: { type: integer, minimum: 0 }
+        - in: query
+          name: cursor
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      responses:
+        "200":
+          description: Ranked, paginated discovery results.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/ListingSummary" } }
+                  nextCursor: { type: [string, "null"] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /v1/listings:
+    post:
+      tags: [Commerce]
+      operationId: createListing
+      x-implementation-status: planned
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ListingInput" }
+      responses:
+        "201":
+          description: Listing created after server-side capability and ownership checks.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ListingSummary" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /v1/orders/{orderId}/pricing-quote:
+    post:
+      tags: [Commerce]
+      operationId: quoteOrder
+      x-implementation-status: planned
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Quote from server-owned, versioned pricing rules.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PricingQuote" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/orders/{orderId}/payments:
+    post:
+      tags: [Payments]
+      operationId: initiateSandboxPayment
+      x-implementation-status: sandbox-only
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider]
+              properties:
+                provider: { type: string, enum: [moosyl] }
+                returnUrl: { type: string, format: uri }
+      responses:
+        "202":
+          description: Sandbox checkout attempt created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentAttempt" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /v1/webhooks/moosyl:
+    post:
+      tags: [Payments]
+      operationId: receiveMoosylWebhook
+      security: []
+      x-implementation-status: not-implemented
+      description: |
+        Reserved contract only. Verify HMAC over raw request bytes, enforce
+        replay/idempotency protection, persist the provider event, and never
+        trust a browser redirect as payment proof.
+      parameters:
+        - in: header
+          name: X-Moosyl-Signature
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "202": { description: Event accepted after signature verification. }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /v1/deliveries:
+    post:
+      tags: [Logistics]
+      operationId: createDeliveryRequest
+      x-implementation-status: planned
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeliveryInput" }
+      responses:
+        "202":
+          description: Delivery queued for an enabled partner or manual dispatch.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeliveryJob" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /v1/deliveries/{deliveryId}:
+    get:
+      tags: [Logistics]
+      operationId: getDelivery
+      x-implementation-status: planned
+      parameters:
+        - in: path
+          name: deliveryId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Delivery visible to authorized operation participants.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeliveryJob" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/disputes:
+    post:
+      tags: [Trust]
+      operationId: openDispute
+      x-implementation-status: planned
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [operationId, reason]
+              properties:
+                operationId: { type: string, format: uuid }
+                reason: { type: string, minLength: 10, maxLength: 2000 }
+                evidenceIds: { type: array, maxItems: 10, items: { type: string, format: uuid } }
+      responses:
+        "202": { description: Dispute opened for human review. }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/health/ready:
+    get:
+      tags: [Operations]
+      operationId: readiness
+      security: []
+      x-implementation-status: planned
+      responses:
+        "200":
+          description: Readiness of configured, non-optional dependencies.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version]
+                properties:
+                  status: { type: string, enum: [ready, degraded] }
+                  version: { type: string }
+                  dependencies:
+                    type: object
+                    additionalProperties: { type: string, enum: [ok, disabled, degraded] }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Supabase access token
+  parameters:
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 160 }
+  schemas:
+    ListingSummary:
+      type: object
+      required: [id, title, currency, price]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: string }
+        communeId: { type: [string, "null"], format: uuid }
+        currency: { type: string, enum: [MRU] }
+        price: { type: integer, minimum: 0 }
+        distanceMeters: { type: [integer, "null"], minimum: 0 }
+    ListingInput:
+      type: object
+      required: [title, description, price, currency]
+      properties:
+        title: { type: string, minLength: 3, maxLength: 160 }
+        description: { type: string, minLength: 5, maxLength: 5000 }
+        price: { type: integer, minimum: 0 }
+        currency: { type: string, const: MRU }
+        communeId: { type: [string, "null"], format: uuid }
+        capabilityId: { type: [string, "null"], format: uuid }
+    PricingQuote:
+      type: object
+      required: [currency, grossAmount, commissionAmount, sellerNet, ruleVersion]
+      properties:
+        currency: { type: string, const: MRU }
+        grossAmount: { type: integer, minimum: 0 }
+        commissionAmount: { type: integer, minimum: 0 }
+        taxAmount: { type: integer, minimum: 0 }
+        sellerNet: { type: integer, minimum: 0 }
+        ruleVersion: { type: string }
+        expiresAt: { type: string, format: date-time }
+    PaymentAttempt:
+      type: object
+      required: [id, provider, environment, status]
+      properties:
+        id: { type: string, format: uuid }
+        provider: { type: string, const: moosyl }
+        environment: { type: string, const: sandbox }
+        status: { type: string, enum: [pending, completed, failed, cancelled, expired] }
+        checkoutUrl: { type: [string, "null"], format: uri }
+    DeliveryInput:
+      type: object
+      required: [operationId, pickupAddress, deliveryAddress]
+      properties:
+        operationId: { type: string, format: uuid }
+        pickupAddress: { type: string, minLength: 3, maxLength: 500 }
+        deliveryAddress: { type: string, minLength: 3, maxLength: 500 }
+        communeId: { type: [string, "null"], format: uuid }
+    DeliveryJob:
+      type: object
+      required: [id, reference, status]
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string }
+        status: { type: string, enum: [requested, accepted, picked_up, in_transit, delivered, failed, cancelled, returned] }
+        estimatedDeliveryAt: { type: [string, "null"], format: date-time }
+  responses:
+    BadRequest: { description: Malformed request. }
+    Unauthorized: { description: Authentication or webhook verification failed. }
+    Forbidden: { description: Authenticated actor is not authorized for this resource. }
+    NotFound: { description: Resource not found or not visible to this actor. }
+    Conflict: { description: Idempotency conflict or incompatible state transition. }
+    ValidationError: { description: Input failed domain validation. }
