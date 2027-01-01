@@ -331,6 +331,20 @@ function MarketPage() {
               المفضلة فقط
             </label>
           </div>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">حدود سعر سريعة:</span>
+            {[5000, 10000, 25000].map((limit) => (
+              <Button
+                key={limit}
+                type="button"
+                size="sm"
+                variant={filters.maxPrice === String(limit) ? "default" : "outline"}
+                onClick={() => navigateRoute({ search: { ...filters, maxPrice: String(limit) } })}
+              >
+                حتى {limit.toLocaleString("en-US")} MRU
+              </Button>
+            ))}
+          </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
             البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
