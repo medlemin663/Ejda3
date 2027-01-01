@@ -77,6 +77,7 @@ select public.request_delivery(
  'Tevragh Zeina',
  5
 ) as delivery_id \gset
+select set_config('m3.delivery_id', :'delivery_id', true);
 
 do $delivery_match$
 begin
@@ -91,12 +92,12 @@ set local role service_role;
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
 select public.record_delivery_status(current_setting('m3.delivery_id')::uuid,'picked_up','Picked up');
 select public.record_delivery_status(current_setting('m3.delivery_id')::uuid,'in_transit','In transit');
-select public.record_delivery_status(:'delivery_id'::uuid,'out_for_delivery','Out for delivery');
+select public.record_delivery_status(current_setting('m3.delivery_id')::uuid,'out_for_delivery','Out for delivery');
 
 do $proof_required$
 begin
   begin
-    perform public.record_delivery_status(:'delivery_id'::uuid,'delivered','No proof');
+    perform public.record_delivery_status(current_setting('m3.delivery_id')::uuid,'delivered','No proof');
     raise exception 'FAIL: delivery completed without proof';
   exception when others then
     if sqlerrm not like '%Verified photo or OTP proof is required%' then raise; end if;
@@ -105,17 +106,17 @@ end;
 $proof_required$;
 
 insert into public.delivery_proofs(delivery_id,proof_type,storage_path,verified)
-values(:'delivery_id'::uuid,'photo','m3-test/proof.jpg',true);
-select public.record_delivery_status(:'delivery_id'::uuid,'delivered','Proof checked');
+values(current_setting('m3.delivery_id')::uuid,'photo','m3-test/proof.jpg',true);
+select public.record_delivery_status(current_setting('m3.delivery_id')::uuid,'delivered','Proof checked');
 reset role;
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated"}',true);
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-select public.confirm_delivery_receipt(:'delivery_id'::uuid);
+select public.confirm_delivery_receipt(current_setting('m3.delivery_id')::uuid);
 
 insert into public.reviews(operation_id,delivery_id,reviewer_id,target_user_id,target_role,rating,comment)
-values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',:'delivery_id'::uuid,
+values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',current_setting('m3.delivery_id')::uuid,
 '11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222','seller',5,'Good service');
 
 reset role;
@@ -123,7 +124,7 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"role":"authenticated"}',true);
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 insert into public.reviews(operation_id,delivery_id,reviewer_id,target_user_id,target_role,rating,comment)
-values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',:'delivery_id'::uuid,
+values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',current_setting('m3.delivery_id')::uuid,
 '22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','buyer',5,'Prompt payment');
 
 reset role;
@@ -132,6 +133,7 @@ select set_config('request.jwt.claims','{"role":"service_role"}',true);
 insert into public.deal_commissions(operation_id,eligible_amount_mru,platform_amount_mru)
 values('cccccccc-cccc-4ccc-8ccc-cccccccccccc',10000,500);
 select public.preview_weekly_settlement('2026-12-27') as run_id \gset
+select set_config('m3.run_id', :'run_id', true);
 
 do $settlement_preview$
 declare v_amount numeric; v_status text; v_count integer;
@@ -141,7 +143,7 @@ begin
   if v_count <> 1 or v_amount <> 9500 or v_status <> 'preview' then
     raise exception 'FAIL: settlement preview amount/status mismatch';
   end if;
-  if exists(select 1 from public.settlement_items where run_id=:'run_id'::uuid and status='completed') then
+  if exists(select 1 from public.settlement_items where run_id=current_setting('m3.run_id')::uuid and status='completed') then
     raise exception 'FAIL: preview created a completed payout';
   end if;
 end;
