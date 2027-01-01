@@ -30,6 +30,10 @@ export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
+    minPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
+    maxPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
+    inStockOnly: z.boolean().optional().default(false),
+    favoritesOnly: z.boolean().optional().default(false),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
   }),
   loaderDeps: ({ search }) => ({ q: search.q }),
@@ -102,6 +106,10 @@ function MarketPage() {
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
   const products = [...data.products]
     .filter((item) => !filters.city || item.stores?.city === filters.city)
+    .filter((item) => !filters.minPrice || Number(item.price_mru) >= Number(filters.minPrice))
+    .filter((item) => !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice))
+    .filter((item) => !filters.inStockOnly || item.stock > 0)
+    .filter((item) => !filters.favoritesOnly || favoriteSet.has(item.id))
     .sort((a, b) => {
       if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
       if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
@@ -225,7 +233,7 @@ function MarketPage() {
       <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
         <div>
           <form
-            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+            id="market-search-form" className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
@@ -233,6 +241,10 @@ function MarketPage() {
                 search: {
                   q: String(form.get("q") ?? "").trim(),
                   city: filters.city,
+                  minPrice: String(form.get("minPrice") ?? ""),
+                  maxPrice: String(form.get("maxPrice") ?? ""),
+                  inStockOnly: form.get("inStockOnly") === "on",
+                  favoritesOnly: form.get("favoritesOnly") === "on",
                   sort: filters.sort,
                 },
               });
@@ -290,17 +302,35 @@ function MarketPage() {
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(filters.q || filters.city || filters.sort !== "newest") && (
+              {(filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.inStockOnly || filters.favoritesOnly || filters.sort !== "newest") && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigateRoute({ search: { q: "", city: "", sort: "newest" } })}
+                  onClick={() => navigateRoute({ search: { q: "", city: "", minPrice: "", maxPrice: "", inStockOnly: false, favoritesOnly: false, sort: "newest" } })}
                 >
                   <X className="size-4" /> مسح
                 </Button>
               )}
             </div>
           </form>
+          <div className="mb-4 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Label htmlFor="market-min-price">أقل سعر (MRU)</Label>
+              <Input id="market-min-price" name="minPrice" form="market-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.minPrice} placeholder="0" />
+            </div>
+            <div>
+              <Label htmlFor="market-max-price">أعلى سعر (MRU)</Label>
+              <Input id="market-max-price" name="maxPrice" form="market-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.maxPrice} placeholder="بدون حد" />
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input name="inStockOnly" form="market-search-form" type="checkbox" defaultChecked={filters.inStockOnly} className="size-4 accent-primary" />
+              المنتجات المتوفرة فقط
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input name="favoritesOnly" form="market-search-form" type="checkbox" defaultChecked={filters.favoritesOnly} className="size-4 accent-primary" />
+              المفضلة فقط
+            </label>
+          </div>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
             البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
@@ -308,7 +338,7 @@ function MarketPage() {
           {products.length === 0 ? (
             <EmptyState
               icon={Store}
-              title={filters.q || filters.city ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
+              title={filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.inStockOnly || filters.favoritesOnly ? "لا توجد منتجات مطابقة" : "السوق بانتظار أول منتج"}
               description={
                 filters.q || filters.city
                   ? "غيّر عبارة البحث أو المدينة لإظهار منتجات أخرى."
