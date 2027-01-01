@@ -30,8 +30,16 @@ export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
-    minPrice: z\n      .string()\n      .regex(/^\\d{0,10}$/)\n      .optional()\n      .default(""),
-    maxPrice: z\n      .string()\n      .regex(/^\\d{0,10}$/)\n      .optional()\n      .default(""),
+    minPrice: z
+      .string()
+      .regex(/^\\d{0,10}$/)
+      .optional()
+      .default(""),
+    maxPrice: z
+      .string()
+      .regex(/^\\d{0,10}$/)
+      .optional()
+      .default(""),
     inStockOnly: z.boolean().optional().default(false),
     favoritesOnly: z.boolean().optional().default(false),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
@@ -233,7 +241,8 @@ function MarketPage() {
       <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
         <div>
           <form
-            id="market-search-form"\n            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+            id="market-search-form"
+            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
@@ -302,11 +311,31 @@ function MarketPage() {
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(\n                filters.q ||\n                filters.city ||\n                filters.minPrice ||\n                filters.maxPrice ||\n                filters.inStockOnly ||\n                filters.favoritesOnly ||\n                filters.sort !== "newest"\n              ) && (
+              {(
+                filters.q ||
+                filters.city ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.inStockOnly ||
+                filters.favoritesOnly ||
+                filters.sort !== "newest"
+              ) && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() =>\n                    navigateRoute({\n                      search: {\n                        q: "",\n                        city: "",\n                        minPrice: "",\n                        maxPrice: "",\n                        inStockOnly: false,\n                        favoritesOnly: false,\n                        sort: "newest",\n                      },\n                    })\n                  }
+                  onClick={() =>
+                    navigateRoute({
+                      search: {
+                        q: "",
+                        city: "",
+                        minPrice: "",
+                        maxPrice: "",
+                        inStockOnly: false,
+                        favoritesOnly: false,
+                        sort: "newest",
+                      },
+                    })
+                  }
                 >
                   <X className="size-4" /> مسح
                 </Button>
@@ -316,18 +345,48 @@ function MarketPage() {
           <div className="mb-4 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <Label htmlFor="market-min-price">أقل سعر (MRU)</Label>
-              <Input\n                id="market-min-price"\n                name="minPrice"\n                form="market-search-form"\n                type="number"\n                min="0"\n                inputMode="numeric"\n                defaultValue={filters.minPrice}\n                placeholder="0"\n              />
+              <Input
+                id="market-min-price"
+                name="minPrice"
+                form="market-search-form"
+                type="number"
+                min="0"
+                inputMode="numeric"
+                defaultValue={filters.minPrice}
+                placeholder="0"
+              />
             </div>
             <div>
               <Label htmlFor="market-max-price">أعلى سعر (MRU)</Label>
-              <Input\n                id="market-max-price"\n                name="maxPrice"\n                form="market-search-form"\n                type="number"\n                min="0"\n                inputMode="numeric"\n                defaultValue={filters.maxPrice}\n                placeholder="بدون حد"\n              />
+              <Input
+                id="market-max-price"
+                name="maxPrice"
+                form="market-search-form"
+                type="number"
+                min="0"
+                inputMode="numeric"
+                defaultValue={filters.maxPrice}
+                placeholder="بدون حد"
+              />
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <input\n                name="inStockOnly"\n                form="market-search-form"\n                type="checkbox"\n                defaultChecked={filters.inStockOnly}\n                className="size-4 accent-primary"\n              />
+              <input
+                name="inStockOnly"
+                form="market-search-form"
+                type="checkbox"
+                defaultChecked={filters.inStockOnly}
+                className="size-4 accent-primary"
+              />
               المنتجات المتوفرة فقط
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input\n                name="favoritesOnly"\n                form="market-search-form"\n                type="checkbox"\n                defaultChecked={filters.favoritesOnly}\n                className="size-4 accent-primary"\n              />
+              <input
+                name="favoritesOnly"
+                form="market-search-form"
+                type="checkbox"
+                defaultChecked={filters.favoritesOnly}
+                className="size-4 accent-primary"
+              />
               المفضلة فقط
             </label>
           </div>
@@ -357,9 +416,23 @@ function MarketPage() {
           {products.length === 0 ? (
             <EmptyState
               icon={Store}
-              title={\n                filters.q ||\n                filters.city ||\n                filters.minPrice ||\n                filters.maxPrice ||\n                filters.inStockOnly ||\n                filters.favoritesOnly\n                  ? "لا توجد منتجات مطابقة"\n                  : "السوق بانتظار أول منتج"\n              }
+              title={
+                filters.q ||
+                filters.city ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.inStockOnly ||
+                filters.favoritesOnly
+                  ? "لا توجد منتجات مطابقة"
+                  : "السوق بانتظار أول منتج"
+              }
               description={
-                filters.q ||\n                filters.city ||\n                filters.minPrice ||\n                filters.maxPrice ||\n                filters.inStockOnly ||\n                filters.favoritesOnly
+                filters.q ||
+                filters.city ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.inStockOnly ||
+                filters.favoritesOnly
                   ? "خفف حدود السعر أو أوقف بعض المرشحات أو امسحها لإظهار منتجات أخرى."
                   : "لا نعرض منتجات تجريبية. أضف متجرك ومنتجاتك الحقيقية لتصبح متاحة للشراء."
               }
