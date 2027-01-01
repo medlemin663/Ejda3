@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  isValidTimeZone,
+  normalizeReminderOffsets,
+  validateQuietHours,
+} from "@/lib/shared-utilities";
 
 export const getNotificationCenter = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -63,8 +68,13 @@ const preferencesSchema = z.object({
   whatsapp_enabled: z.boolean(),
   quiet_start: z.string().nullable(),
   quiet_end: z.string().nullable(),
-  timezone: z.string().max(60),
+  timezone: z.string().max(60).refine(isValidTimeZone, "منطقة زمنية غير صحيحة."),
   reminder_offsets_minutes: z.array(z.number().int().positive().max(43200)).max(5),
+}).superRefine((value, context) => {
+  const quietHoursError = validateQuietHours(value.quiet_start, value.quiet_end);
+  if (quietHoursError) {
+    context.addIssue({ code: "custom", path: ["quiet_start"], message: quietHoursError });
+  }
 });
 export const saveNotificationPreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -72,7 +82,12 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase
       .from("notification_preferences")
-      .upsert({ ...data, user_id: context.userId, updated_at: new Date().toISOString() });
+      .upsert({
+        ...data,
+        reminder_offsets_minutes: normalizeReminderOffsets(data.reminder_offsets_minutes),
+        user_id: context.userId,
+        updated_at: new Date().toISOString(),
+      });
     if (error) throw new Error("تعذر حفظ الإعدادات");
     return { success: true };
   });
@@ -80,7 +95,10 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
 const reminderSchema = z.object({
   title: z.string().trim().min(2).max(160),
   description: z.string().trim().max(2000),
-  remind_at: z.string().datetime(),
+  remind_at: z.string().datetime().refine(
+    (value) => new Date(value).getTime() > Date.now() - 60_000,
+    "يجب أن يكون موعد التذكير في المستقبل.",
+  ),
   recurrence: z.enum(["none", "daily", "weekly", "monthly"]),
   location_enabled: z.boolean(),
   latitude: z.number().min(-90).max(90).nullable(),
