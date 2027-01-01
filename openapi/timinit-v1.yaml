@@ -298,7 +298,12 @@ components:
       properties:
         id: { type: string, format: uuid }
         reference: { type: string }
-        status: { type: string, enum: [requested, accepted, picked_up, in_transit, delivered, failed, cancelled, returned] }
+        status:
+          {
+            type: string,
+            enum:
+              [requested, accepted, picked_up, in_transit, delivered, failed, cancelled, returned],
+          }
         estimatedDeliveryAt: { type: [string, "null"], format: date-time }
   responses:
     BadRequest: { description: Malformed request. }

@@ -4,7 +4,8 @@ services:
   redis:
     image: redis:7.4-alpine
     profiles: ["cache"]
-    command: ["redis-server", "--appendonly", "yes", "--requirepass", "timinit-local-only-change-me"]
+    command:
+      ["redis-server", "--appendonly", "yes", "--requirepass", "timinit-local-only-change-me"]
     ports: ["127.0.0.1:6379:6379"]
     volumes: ["redis_data:/data"]
     healthcheck:

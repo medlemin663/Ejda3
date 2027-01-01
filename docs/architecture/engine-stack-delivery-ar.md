@@ -2,13 +2,13 @@
 
 ## ما تم تسليمه في هذه الدفعة
 
-| المطلوب | الملف | حقيقة التنفيذ |
-|---|---|---|
-| Docker Compose | `docker-compose.yml` | خدمات تطوير اختيارية: Redis وMeilisearch وMinIO. Postgres/Auth/Storage عبر Supabase CLI، والتطبيق الحالي هو API/Admin؛ لا حاويات موازية. |
-| Init SQL / migration | `supabase/migrations/20270101090000_engine_registry_alignment.sql` | Migration إضافية آمنة تضيف 16 محركاً منطقياً إلى السجل الموجود، وتبقيها معطلة. ليست قاعدة init مستقلة ولا تعيد إنشاء الجداول. |
-| OpenAPI | `openapi/timinit-v1.yaml` | عقد API إصدار أول مقترح؛ كل المسارات موسومة planned أو sandbox-only أو not-implemented. |
-| Data Flow | `docs/architecture/engine-data-flow-ar.md` | مخطط تدفق ومصفوفة 18 محركاً × الطبقات ومصادر الحقيقة. |
-| Runbooks | `docs/runbooks/engines-runbooks-ar.md` | تشغيل ومراقبة واستعادة وإيقاف لكل محرك. |
+| المطلوب              | الملف                                                              | حقيقة التنفيذ                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Docker Compose       | `docker-compose.yml`                                               | خدمات تطوير اختيارية: Redis وMeilisearch وMinIO. Postgres/Auth/Storage عبر Supabase CLI، والتطبيق الحالي هو API/Admin؛ لا حاويات موازية. |
+| Init SQL / migration | `supabase/migrations/20270101090000_engine_registry_alignment.sql` | Migration إضافية آمنة تضيف 16 محركاً منطقياً إلى السجل الموجود، وتبقيها معطلة. ليست قاعدة init مستقلة ولا تعيد إنشاء الجداول.              |
+| OpenAPI              | `openapi/timinit-v1.yaml`                                          | عقد API إصدار أول مقترح؛ كل المسارات موسومة planned أو sandbox-only أو not-implemented.                                                  |
+| Data Flow            | `docs/architecture/engine-data-flow-ar.md`                         | مخطط تدفق ومصفوفة 18 محركاً × الطبقات ومصادر الحقيقة.                                                                                     |
+| Runbooks             | `docs/runbooks/engines-runbooks-ar.md`                             | تشغيل ومراقبة واستعادة وإيقاف لكل محرك.                                                                                                  |
 
 ## لماذا لم أنشئ NestJS وPostgres/Redis/MinIO كمنصة ثانية؟
 
@@ -34,12 +34,12 @@ docker compose --profile media up -d
 
 ## متغيرات محلية اختيارية
 
-| المتغير | الغرض |
-|---|---|
-| `MEILI_MASTER_KEY` | مفتاح تطوير محلي فقط |
-| `REDIS_PASSWORD` | كلمة مرور Redis المحلية |
-| `MINIO_ROOT_USER` | حساب MinIO محلي |
-| `MINIO_ROOT_PASSWORD` | كلمة مرور MinIO محلية |
+| المتغير               | الغرض                   |
+| --------------------- | ----------------------- |
+| `MEILI_MASTER_KEY`    | مفتاح تطوير محلي فقط    |
+| `REDIS_PASSWORD`      | كلمة مرور Redis المحلية |
+| `MINIO_ROOT_USER`     | حساب MinIO محلي         |
+| `MINIO_ROOT_PASSWORD` | كلمة مرور MinIO محلية   |
 
 لا تضع أي قيمة حقيقية في Git. استخدم `.env` محلياً خارج التحكم بالإصدارات.
 
