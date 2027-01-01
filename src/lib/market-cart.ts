@@ -33,8 +33,10 @@ function parseItem(value: unknown): MarketCartItem | null {
     typeof price !== "number" ||
     !Number.isFinite(price) ||
     price < 0 ||
+    typeof quantity !== "number" ||
     !Number.isSafeInteger(quantity) ||
     quantity < 1 ||
+    typeof stock !== "number" ||
     !Number.isSafeInteger(stock) ||
     stock < 1 ||
     quantity > stock
@@ -50,12 +52,12 @@ export function restoreMarketCart(raw: string | null): PersistedMarketCart | nul
 
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.items)) {
+    if (!isRecord(parsed) || parsed["version"] !== 1 || !Array.isArray(parsed["items"])) {
       return null;
     }
 
-    const items = parsed.items.map(parseItem).filter((item): item is MarketCartItem => item !== null);
-    if (items.length === 0 || typeof parsed.storeId !== "string" || parsed.storeId.length === 0) {
+    const items = parsed["items"].map(parseItem).filter((item): item is MarketCartItem => item !== null);
+    if (items.length === 0 || typeof parsed["storeId"] !== "string" || parsed["storeId"].length === 0) {
       return null;
     }
 
@@ -64,10 +66,10 @@ export function restoreMarketCart(raw: string | null): PersistedMarketCart | nul
 
     return {
       version: 1,
-      storeId: parsed.storeId,
+      storeId: parsed["storeId"],
       storeName:
-        typeof parsed.storeName === "string" && parsed.storeName.length <= 160
-          ? parsed.storeName
+        typeof parsed["storeName"] === "string" && parsed["storeName"].length <= 160
+          ? parsed["storeName"]
           : null,
       items,
     };
