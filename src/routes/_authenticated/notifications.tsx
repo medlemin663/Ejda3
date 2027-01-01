@@ -24,6 +24,7 @@ import {
 } from "@/lib/notifications.functions";
 import { formatDate } from "@/lib/format";
 import { safeInternalPath } from "@/lib/shared-utilities";
+import { queryKeys } from "@/lib/query-keys";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -76,7 +77,7 @@ function NotificationsPage() {
       whatsapp_enabled: false,
       quiet_start: null,
       quiet_end: null,
-      timezone: "GMT",
+      timezone: "Africa/Nouakchott",
       reminder_offsets_minutes: [1440, 60],
     },
   );
@@ -111,7 +112,7 @@ function NotificationsPage() {
   async function runAction(type: "read" | "readAll" | "hide", id?: string) {
     try {
       await action({ data: { action: type, id } });
-      await queryClient.invalidateQueries({ queryKey: ["notification-center"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.notificationCenter });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذر التحديث");
     }
@@ -131,7 +132,7 @@ function NotificationsPage() {
       });
       toast.success("تم إنشاء التذكير");
       setReminder({ title: "", description: "", remind_at: "", recurrence: "none" });
-      queryClient.invalidateQueries({ queryKey: ["notification-center"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.notificationCenter });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذر إنشاء التذكير");
     }
@@ -386,7 +387,7 @@ function NotificationsPage() {
                           status: e.target.value as "active" | "completed" | "cancelled",
                         },
                       });
-                      queryClient.invalidateQueries({ queryKey: ["notification-center"] });
+                      queryClient.invalidateQueries({ queryKey: queryKeys.notificationCenter });
                     }}
                     className="rounded-lg border bg-background px-2 py-1 text-xs"
                   >
