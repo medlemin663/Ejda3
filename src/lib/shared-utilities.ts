@@ -50,7 +50,9 @@ export function validateQuietHours(start: string | null, end: string | null): st
 }
 
 export function normalizeReminderOffsets(offsets: readonly number[]): number[] {
-  return [...new Set(offsets.filter((value) => Number.isInteger(value) && value > 0 && value <= 43200))]
+  return [
+    ...new Set(offsets.filter((value) => Number.isInteger(value) && value > 0 && value <= 43200)),
+  ]
     .sort((a, b) => a - b)
     .slice(0, 5);
 }
@@ -67,13 +69,16 @@ export function redactSensitiveText(value: string): string {
     (text, pattern) =>
       text.replace(pattern, (...args: unknown[]) => {
         const prefix = args[1];
-        return typeof prefix === "string" ? `${prefix}[REDACTED]` : "[REDACTED]";
+        return typeof prefix === "string"
+          ? `${prefix}[REDACTED]`
+          : "[REDACTED]";
       }),
     value,
   );
 }
 
-export type SharedErrorCategory = "network" | "authentication" | "permission" | "validation" | "not-found" | "unknown";
+export type SharedErrorCategory =
+  "network" | "authentication" | "permission" | "validation" | "not-found" | "unknown";
 
 export function classifySharedError(error: unknown): SharedErrorCategory {
   const value =
