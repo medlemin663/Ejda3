@@ -191,7 +191,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
             <ArrowLeft className="size-4 opacity-50" />
           </Link>
-      </nav>
+        </nav>
       </header>
       <main className="min-h-[55vh] pb-24 md:pb-0">{children}</main>
       <footer className="mt-16 bg-foreground text-background">
