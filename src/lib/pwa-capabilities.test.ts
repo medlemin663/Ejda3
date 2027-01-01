@@ -4,9 +4,9 @@ import { getInstallAvailability, isAppleMobileDevice } from "./pwa-capabilities"
 
 describe("PWA installation capabilities", () => {
   it("recognizes iPhone and iPad user agents", () => {
-    expect(
-      isAppleMobileDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)"),
-    ).toBe(true);
+    expect(isAppleMobileDevice("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)")).toBe(
+      true,
+    );
     expect(isAppleMobileDevice("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)")).toBe(true);
   });
 
@@ -18,7 +18,9 @@ describe("PWA installation capabilities", () => {
   it("prioritizes installed state over install prompts", () => {
     expect(
       getInstallAvailability({ standalone: true, canPrompt: true, isAppleMobile: true }),
-    ).toBe("installed");
+    ).toBe(
+      "installed",
+    );
   });
 
   it("uses the native install prompt when available", () => {
