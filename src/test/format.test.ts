@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatMRU, formatNumber, getOperationLabel, getStatusLabel, toIso } from "@/lib/format";
+import {
+  formatDate,
+  formatMRU,
+  formatNumber,
+  getOperationLabel,
+  getStatusLabel,
+  toIso,
+} from "@/lib/format";
 
 describe("shared formatting helpers", () => {
   it("formats valid MRU amounts and safely handles invalid values", () => {
