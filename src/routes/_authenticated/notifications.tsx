@@ -23,6 +23,7 @@ import {
   setReminderStatus,
 } from "@/lib/notifications.functions";
 import { formatDate } from "@/lib/format";
+import { safeInternalPath } from "@/lib/shared-utilities";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -237,7 +238,9 @@ function NotificationsPage() {
               <p className="mt-3 text-sm text-muted-foreground">لا توجد إشعارات في هذا القسم.</p>
             </div>
           ) : (
-            notifications.map((item) => (
+            notifications.map((item) => {
+              const actionPath = safeInternalPath(item.action_url, "");
+              return (
               <article
                 key={item.id}
                 className={`surface-card rounded-2xl p-4 ${!item.read_at ? "border-primary" : ""}`}
@@ -248,11 +251,9 @@ function NotificationsPage() {
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      {item.action_url?.startsWith("/") &&
-                      !item.action_url.startsWith("//") &&
-                      !item.action_url.startsWith("/\\") ? (
+                      {actionPath ? (
                         <a
-                          href={item.action_url}
+                          href={actionPath}
                           onClick={() => {
                             if (!item.read_at) void runAction("read", item.id);
                           }}
@@ -299,7 +300,8 @@ function NotificationsPage() {
                   </div>
                 </div>
               </article>
-            ))
+              );
+            })
           )}
         </div>
       )}
