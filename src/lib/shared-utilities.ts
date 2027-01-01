@@ -69,9 +69,9 @@ const SECRET_PATTERNS: readonly RegExp[] = [
 export function redactSensitiveText(value: string): string {
   return SECRET_PATTERNS.reduce(
     (text, pattern) =>
-      text.replace(pattern, (...args: string[]) => {
+      text.replace(pattern, (...args: unknown[]) => {
         const prefix = args[1];
-        return prefix ? `${prefix}[REDACTED]` : "[REDACTED]";
+        return typeof prefix === "string" ? `${prefix}[REDACTED]` : "[REDACTED]";
       }),
     value,
   );
