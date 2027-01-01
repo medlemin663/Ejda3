@@ -217,6 +217,20 @@ function ServicesPage() {
             <Input id="services-max-duration" name="maxDuration" form="services-search-form" type="number" min="1" max="9999" inputMode="numeric" defaultValue={filters.maxDuration} placeholder="أي مدة" />
           </div>
         </div>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">مدة سريعة:</span>
+          {[30, 60, 120].map((minutes) => (
+            <Button
+              key={minutes}
+              type="button"
+              size="sm"
+              variant={filters.maxDuration === String(minutes) ? "default" : "outline"}
+              onClick={() => navigateRoute({ search: { ...filters, maxDuration: String(minutes) } })}
+            >
+              حتى {minutes} دقيقة
+            </Button>
+          ))}
+        </div>
         <p className="mb-4 text-xs text-muted-foreground">
           {services.length} خدمة مطابقة · تُطبّق حدود السعر والمدة والمدينة على نتائج الكتالوج (حتى 30 خدمة).
         </p>
