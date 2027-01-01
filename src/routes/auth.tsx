@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { normalizeEmail, safeInternalPath } from "@/lib/shared-utilities";
 import { supabase } from "@/integrations/supabase/client";
 import {
   friendlyAuthError,
@@ -86,13 +87,7 @@ function AuthPage() {
   });
   // Only same-origin absolute paths are honored; anything else falls back to
   // the account page so a crafted link can never bounce users off-site.
-  const rawDestination = search.redirect || "/account";
-  const destination =
-    rawDestination.startsWith("/") &&
-    !rawDestination.startsWith("//") &&
-    !rawDestination.startsWith("/\\")
-      ? rawDestination
-      : "/account";
+  const destination = safeInternalPath(search.redirect, "/account");
   const update = (key: string, value: string | boolean) =>
     setForm((old) => ({ ...old, [key]: value }));
 
@@ -121,7 +116,7 @@ function AuthPage() {
     event.preventDefault();
     setLoading(true);
     const phone = normalizeMauritanianPhone(form.phone);
-    const email = form.email.trim().toLowerCase();
+    const email = normalizeEmail(form.email);
     try {
       if (mode === "signup") {
         if (!form.terms) throw new Error("يجب الموافقة على الشروط وسياسة الخصوصية");
