@@ -76,7 +76,7 @@ export function matchDeliveryPartner(
     candidates
       .filter((candidate) => candidate.active)
       .filter((candidate) => candidate.maxWeightKg == null || input.weightKg == null || input.weightKg <= candidate.maxWeightKg)
-      .filter((candidate) => candidate.coverageWilayas.some((value) => normalized(value) === wilaya))
+      .filter((candidate) => candidate.coverageWilayas.length === 0 || candidate.coverageWilayas.some((value) => normalized(value) === wilaya))
       .filter((candidate) => candidate.coverageCommunes.length === 0 || candidate.coverageCommunes.some((value) => normalized(value) === commune))
       .sort((a, b) => scoreDeliveryPartner(b) - scoreDeliveryPartner(a) || b.ratingCount - a.ratingCount || a.id.localeCompare(b.id))[0] ?? null
   );

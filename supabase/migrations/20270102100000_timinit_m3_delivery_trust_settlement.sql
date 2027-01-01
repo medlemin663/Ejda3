@@ -243,7 +243,7 @@ declare
   v_delivery public.deliveries%rowtype;
   v_allowed boolean := false;
 begin
-  if auth.uid() is null and coalesce(current_setting('request.jwt.claim.role',true), nullif(current_setting('request.jwt.claims',true),'')::jsonb ->> 'role','') <> 'service_role' then raise exception 'Authentication required'; end if;
+  if auth.uid() is null and coalesce(current_setting('request.jwt.claim.role',true),'') <> 'service_role' then raise exception 'Authentication required'; end if;
   if p_next_status not in ('pending','assigned','picked_up','in_transit','out_for_delivery','delivered','failed','returned') then raise exception 'Invalid delivery status'; end if;
 
   select * into v_delivery from public.deliveries where id = p_delivery_id for update;
@@ -508,7 +508,7 @@ grant all on public.settlement_runs,public.settlement_items to service_role;
 create policy "Sellers read own settlement items" on public.settlement_items
   for select to authenticated using (seller_id = (select auth.uid()));
 create policy "Sellers read own settlement runs" on public.settlement_runs
-  for select to authenticated using (exists(select 1 from public.settlement_items i where i.run_id=settlement_runs.id and i.seller_id=(select auth.uid())));
+  for select to authenticated using (exists(select 1 from public.settlement_items i where i.run_id=id and i.seller_id=(select auth.uid())));
 
 -- A preview is deliberately not a payout and does not reserve/debit the ledger.
 -- Actual transfers remain blocked until Bankily's official payout API and legal
