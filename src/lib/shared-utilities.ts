@@ -11,7 +11,7 @@ export function safeInternalPath(value: string | null | undefined, fallback = "/
   if (!value || value !== value.trim() || !value.startsWith("/") || value.startsWith("//")) {
     return fallback;
   }
-  if (value.startsWith("/\\") || /[\\u0000-\\u001f\\u007f\\\\]/.test(value)) return fallback;
+  if (value.startsWith("/\\") || /[\u0000-\u001f\u007f\\]/.test(value)) return fallback;
   try {
     const parsed = new URL(value, "https://timinit.invalid");
     if (parsed.origin !== "https://timinit.invalid") return fallback;
@@ -33,9 +33,9 @@ export function isValidTimeZone(value: string): boolean {
 
 export function validateQuietHours(start: string | null, end: string | null): string | null {
   if (start === null && end === null) return null;
-  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   if (!start || !end || !timePattern.test(start) || !timePattern.test(end)) {
-    return "أدخل بداية ونهاية صحيحتين لساعات الهدوء، أو اتركهما فارغتين معاً.";
+    return "أدخل بداية ونهاية صحيحتين لساعات الهدوء، أو اتركهما فارغين معاً.";
   }
   if (start === end) return "يجب أن تختلف بداية ساعات الهدوء عن نهايتها.";
   return null;
@@ -48,16 +48,16 @@ export function normalizeReminderOffsets(offsets: readonly number[]): number[] {
 }
 
 const SECRET_PATTERNS: readonly RegExp[] = [
-  /Bearer\\s+[A-Za-z0-9._~+\\/-]+=*/gi,
-  /\\b(?:sb_secret_|service_role)[A-Za-z0-9_-]*/gi,
-  /\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b/g,
-  /([?&](?:access_token|refresh_token|token|password|code)=)[^&#\\s]*/gi,
+  /Bearer\s+[A-Za-z0-9._~+\/-]+=*/gi,
+  /\b(?:sb_secret_|service_role)[A-Za-z0-9_-]*/gi,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,
+  /([?&](?:access_token|refresh_token|token|password|code)=)[^&#\s]*/gi,
 ];
 
 export function redactSensitiveText(value: string): string {
   return SECRET_PATTERNS.reduce(
     (text, pattern) => text.replace(pattern, (match, prefix: string | undefined) =>
-      prefix ? `${prefix}[REDACTED]` : "[REDACTED]",
+      prefix ? \`\${prefix}[REDACTED]\` : "[REDACTED]",
     ),
     value,
   );
