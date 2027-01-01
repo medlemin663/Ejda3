@@ -18,6 +18,7 @@
 - [فحص الحالة السابق](current-state-audit.md)
 - [دليل فريق التطوير](development-team-guide-ar.md)
 - [الخدمات والصلاحيات](services-permissions-ar.md)
+- [تحسينات المكونات المشتركة](shared-components-improvements-ar.md) — سجل دفعة الأساس المشتركة والتحقق والقيود.
 - [السجلات والمراقبة](logging-observability-ar.md)
 - [إدارة الإصدارات](release-management-ar.md)
 - [التشغيل والخصوصية والنشر](operations-privacy-build-deploy-policy-ar.md)
