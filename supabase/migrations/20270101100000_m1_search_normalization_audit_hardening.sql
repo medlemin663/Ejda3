@@ -9,7 +9,7 @@ parallel safe
 as $$
   select trim(regexp_replace(
     translate(
-      regexp_replace(lower(coalesce(p_text, '')), '[\u064B-\u065F\u0670\u0640]', '', 'g'),
+      translate(lower(coalesce(p_text, '')), 'ًٌٍَُِّْٰـ', ''),
       'أإآٱىة',
       'اااايه'
     ),
