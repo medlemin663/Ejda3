@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -10,23 +11,36 @@ export function MediaImage({
   alt: string;
   className?: string;
 }) {
-  if (!urls.length)
+  const source = urls[0] ?? "";
+  const [failedSource, setFailedSource] = useState<string | null>(null);
+
+  useEffect(() => {
+    setFailedSource(null);
+  }, [source]);
+
+  if (!source || failedSource === source) {
     return (
       <div
+        role="img"
+        aria-label={alt || "لا توجد صورة"}
         className={cn(
           "grid place-items-center rounded-xl bg-secondary text-secondary-foreground",
           className,
         )}
       >
-        <ImageOff className="size-6" />
-        <span className="sr-only">لا توجد صورة</span>
+        <ImageOff className="size-6" aria-hidden="true" />
+        <span className="sr-only">تعذر عرض الصورة</span>
       </div>
     );
+  }
+
   return (
     <img
-      src={urls[0]}
+      src={source}
       alt={alt}
       loading="lazy"
+      decoding="async"
+      onError={() => setFailedSource(source)}
       className={cn("rounded-xl bg-muted object-cover", className)}
     />
   );
