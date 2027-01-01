@@ -73,13 +73,7 @@ export function redactSensitiveText(value: string): string {
   );
 }
 
-export type SharedErrorCategory =
-  | "network"
-  | "authentication"
-  | "permission"
-  | "validation"
-  | "not-found"
-  | "unknown";
+export type SharedErrorCategory = "network" | "authentication" | "permission" | "validation" | "not-found" | "unknown";
 
 export function classifySharedError(error: unknown): SharedErrorCategory {
   const value =
