@@ -49,6 +49,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
   const accountTo = user ? "/account" : "/auth";
   const mobileNavigation = [
     { to: "/", label: "الرئيسية", icon: House },
@@ -104,6 +113,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="grid size-10 place-items-center rounded-xl border bg-card transition-colors hover:bg-muted xl:hidden"
               aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
               aria-expanded={menuOpen}
+              aria-controls="timinit-mobile-service-menu"
             >
               {menuOpen ? <X /> : <Menu />}
             </button>
@@ -111,6 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {menuOpen && (
           <nav
+            id="timinit-mobile-service-menu"
             className="section-shell grid grid-cols-2 gap-2 border-t py-4 sm:grid-cols-3 xl:hidden"
             aria-label="قائمة الخدمات"
           >
