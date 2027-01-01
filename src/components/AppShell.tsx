@@ -268,7 +268,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
-            {[
+            {([
               ["/operations", "طلباتي وحجوزاتي"],
               ["/queues", "الطوابير الرقمية"],
               ["/support", "الدعم والمساعدة"],
