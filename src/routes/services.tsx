@@ -20,6 +20,9 @@ export const Route = createFileRoute("/services")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
+    minPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
+    maxPrice: z.string().regex(/^\\d{0,10}$/).optional().default(""),
+    maxDuration: z.string().regex(/^\\d{0,4}$/).optional().default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "duration"]).optional().default("newest"),
   }),
   loaderDeps: ({ search }) => ({ q: search.q }),
@@ -58,6 +61,9 @@ function ServicesPage() {
   const service = data.services.find((item) => item.id === selected);
   const services = [...data.services]
     .filter((item) => !filters.city || item.city === filters.city)
+    .filter((item) => !filters.minPrice || Number(item.price_mru) >= Number(filters.minPrice))
+    .filter((item) => !filters.maxPrice || Number(item.price_mru) <= Number(filters.maxPrice))
+    .filter((item) => !filters.maxDuration || item.duration_minutes <= Number(filters.maxDuration))
     .sort((a, b) => {
       if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
       if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
@@ -130,11 +136,19 @@ function ServicesPage() {
       />
       <div className="section-shell py-8">
         <form
-          className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+          id="services-search-form" className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
           onSubmit={(event) => {
             event.preventDefault();
             const form = new FormData(event.currentTarget);
-            navigateRoute({ search: { ...filters, q: String(form.get("q") ?? "").trim() } });
+            navigateRoute({
+              search: {
+                ...filters,
+                q: String(form.get("q") ?? "").trim(),
+                minPrice: String(form.get("minPrice") ?? ""),
+                maxPrice: String(form.get("maxPrice") ?? ""),
+                maxDuration: String(form.get("maxDuration") ?? ""),
+              },
+            });
           }}
         >
           <div>
@@ -189,16 +203,30 @@ function ServicesPage() {
             <Search className="size-4" /> بحث
           </Button>
         </form>
+        <div className="mb-4 grid gap-3 rounded-xl border bg-card p-3 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="services-min-price">أقل سعر (MRU)</Label>
+            <Input id="services-min-price" name="minPrice" form="services-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.minPrice} placeholder="0" />
+          </div>
+          <div>
+            <Label htmlFor="services-max-price">أعلى سعر (MRU)</Label>
+            <Input id="services-max-price" name="maxPrice" form="services-search-form" type="number" min="0" inputMode="numeric" defaultValue={filters.maxPrice} placeholder="بدون حد" />
+          </div>
+          <div>
+            <Label htmlFor="services-max-duration">أقصى مدة (دقيقة)</Label>
+            <Input id="services-max-duration" name="maxDuration" form="services-search-form" type="number" min="1" max="9999" inputMode="numeric" defaultValue={filters.maxDuration} placeholder="أي مدة" />
+          </div>
+        </div>
         <p className="mb-4 text-xs text-muted-foreground">
-          المدينة والفرز يطبقان على النتائج المعروضة من الكتالوج (حتى 30 خدمة).
+          {services.length} خدمة مطابقة · تُطبّق حدود السعر والمدة والمدينة على نتائج الكتالوج (حتى 30 خدمة).
         </p>
         {services.length === 0 ? (
           <EmptyState
             icon={CalendarCheck2}
-            title={filters.q || filters.city ? "لا توجد خدمات مطابقة" : "لا توجد خدمات منشورة بعد"}
+            title={filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration ? "لا توجد خدمات مطابقة" : "لا توجد خدمات منشورة بعد"}
             description={
-              filters.q || filters.city
-                ? "غيّر عبارة البحث أو المدينة لإظهار خدمات أخرى."
+              filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration
+                ? "وسّع نطاق السعر أو المدة أو امسح المرشحات لإظهار خدمات أخرى."
                 : "أضف خدمتك الحقيقية وحدد سعرها ومدتها ومدينتك لتظهر هنا ويمكن حجزها."
             }
           />
