@@ -2,10 +2,10 @@
 -- No rows are changed. Partial indexes keep write/storage overhead bounded.
 create extension if not exists pg_trgm with schema extensions;
 
--- Business referral qualification lookups and FK maintenance.
-create index if not exists business_referrals_qualified_operation_id_idx
-  on public.business_referrals (qualified_operation_id)
-  where qualified_operation_id is not null;
+-- The qualified-operation FK is already covered by its existing unique partial index.
+-- Index the financial review queue instead.
+create index if not exists point_redemptions_status_created_idx
+  on public.point_redemptions (status, created_at desc, id desc);
 
 -- Contains-search used by the public catalogue (ILIKE '%term%').
 create index if not exists products_name_trgm_idx
