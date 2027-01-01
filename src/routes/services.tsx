@@ -220,6 +220,7 @@ function ServicesPage() {
           <div>
             <Label htmlFor="services-min-price">أقل سعر (MRU)</Label>
             <Input
+              key={filters.minPrice}
               id="services-min-price"
               name="minPrice"
               form="services-search-form"
@@ -233,6 +234,7 @@ function ServicesPage() {
           <div>
             <Label htmlFor="services-max-price">أعلى سعر (MRU)</Label>
             <Input
+              key={filters.maxPrice}
               id="services-max-price"
               name="maxPrice"
               form="services-search-form"
@@ -246,6 +248,7 @@ function ServicesPage() {
           <div>
             <Label htmlFor="services-max-duration">أقصى مدة (دقيقة)</Label>
             <Input
+              key={filters.maxDuration}
               id="services-max-duration"
               name="maxDuration"
               form="services-search-form"
