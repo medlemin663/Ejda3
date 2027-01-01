@@ -1,5 +1,7 @@
 # M3 — التوصيل وإثبات التسليم والثقة والتسوية
 
+<!-- prettier-ignore-start -->
+
 ## ما يضيفه الترحيل
 
 - شركاء توصيل بحالات pending/active/suspended، مع تغطية حسب الولاية
@@ -46,3 +48,5 @@
 - الدالة preview_weekly_settlement(date) متاحة لـ service_role فقط،
   وتقبل تاريخ أحد فقط.
 - لا تستخدم preview كدليل على تحويل أو رصيد نقدي قابل للسحب.
+
+<!-- prettier-ignore-end -->
