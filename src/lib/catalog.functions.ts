@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { getPublicSupabaseConfig } from "@/integrations/supabase/public-config";
+import { escapeLikePattern, getCatalogPageWindow } from "./catalog-query-utils";
 
 function publicClient() {
   const { url, key } = getPublicSupabaseConfig();
@@ -30,12 +31,54 @@ function publicClient() {
 const catalogInput = z.object({
   search: z.string().trim().max(100).optional().default(""),
   sector: z.enum(["all", "market", "services", "rental", "transport"]).optional().default("all"),
+  categoryId: z.string().uuid().optional(),
+  page: z.number().int().min(1).max(500).optional().default(1),
+  pageSize: z.number().int().min(1).max(50).optional().default(30),
 });
 
 async function catalogData(input: z.infer<typeof catalogInput>) {
   const db = publicClient();
-  const search = input.search;
+  const search = escapeLikePattern(input.search);
   const include = (sector: string) => input.sector === "all" || input.sector === sector;
+  const { from, to } = getCatalogPageWindow(input.page, input.pageSize);
+  const categoryId = input.categoryId;
+
+  let productQuery = db
+    .from("products")
+    .select(
+      "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
+    )
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to);
+  if (search) productQuery = productQuery.ilike("name", `%${search}%`);
+  if (categoryId) productQuery = productQuery.eq("category_id", categoryId);
+
+  let serviceQuery = db
+    .from("services")
+    .select(
+      "id,name,description,price_mru,duration_minutes,city,image_url,business_id,businesses(name,phone)",
+    )
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to);
+  if (search) serviceQuery = serviceQuery.ilike("name", `%${search}%`);
+  if (categoryId) serviceQuery = serviceQuery.eq("category_id", categoryId);
+
+  let rentalQuery = db
+    .from("rental_items")
+    .select(
+      "id,name,description,price_per_day_mru,deposit_mru,city,image_url,media_urls,business_id,businesses(name)",
+    )
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to);
+  if (search) rentalQuery = rentalQuery.ilike("name", `%${search}%`);
+  if (categoryId) rentalQuery = rentalQuery.eq("category_id", categoryId);
+
   const [categories, cities, products, services, rentals, trips] = await Promise.all([
     db
       .from("categories")
@@ -49,39 +92,9 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       .eq("is_active", true)
       .order("name_ar")
       .limit(50),
-    include("market")
-      ? db
-          .from("products")
-          .select(
-            "id,name,description,price_mru,stock,image_url,media_urls,store_id,stores(name,city,phone)",
-          )
-          .eq("is_active", true)
-          .ilike("name", `%${search}%`)
-          .order("created_at", { ascending: false })
-          .limit(30)
-      : Promise.resolve({ data: [], error: null }),
-    include("services")
-      ? db
-          .from("services")
-          .select(
-            "id,name,description,price_mru,duration_minutes,city,image_url,business_id,businesses(name,phone)",
-          )
-          .eq("is_active", true)
-          .ilike("name", `%${search}%`)
-          .order("created_at", { ascending: false })
-          .limit(30)
-      : Promise.resolve({ data: [], error: null }),
-    include("rental")
-      ? db
-          .from("rental_items")
-          .select(
-            "id,name,description,price_per_day_mru,deposit_mru,city,image_url,media_urls,business_id,businesses(name)",
-          )
-          .eq("is_active", true)
-          .ilike("name", `%${search}%`)
-          .order("created_at", { ascending: false })
-          .limit(30)
-      : Promise.resolve({ data: [], error: null }),
+    include("market") ? productQuery : Promise.resolve({ data: [], error: null }),
+    include("services") ? serviceQuery : Promise.resolve({ data: [], error: null }),
+    include("rental") ? rentalQuery : Promise.resolve({ data: [], error: null }),
     include("transport")
       ? db
           .from("trips")
@@ -91,7 +104,8 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
           .eq("status", "scheduled")
           .gte("departure_at", new Date().toISOString())
           .order("departure_at")
-          .limit(30)
+          .order("id")
+          .range(from, to)
       : Promise.resolve({ data: [], error: null }),
   ]);
   const failure = [
@@ -112,8 +126,12 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
     throw new Error("تعذر تحميل البيانات، حاول مرة أخرى");
   }
 
-  const productRows = products.data ?? [];
-  const rentalRows = rentals.data ?? [];
+  const productPage = products.data ?? [];
+  const servicePage = services.data ?? [];
+  const rentalPage = rentals.data ?? [];
+  const tripPage = trips.data ?? [];
+  const productRows = productPage.slice(0, input.pageSize);
+  const rentalRows = rentalPage.slice(0, input.pageSize);
   const mediaPaths = [
     ...new Set([...productRows, ...rentalRows].flatMap((item) => item.media_urls ?? [])),
   ];
@@ -140,13 +158,25 @@ async function catalogData(input: z.infer<typeof catalogInput>) {
       .map((path) => signedUrls.get(path))
       .filter((url): url is string => Boolean(url)),
   });
+  const pagination = (rows: unknown[]) => ({
+    hasMore: rows.length > input.pageSize,
+    nextPage: rows.length > input.pageSize ? input.page + 1 : null,
+  });
   return {
     categories: categories.data ?? [],
     cities: cities.data ?? [],
     products: productRows.map(withSignedMedia),
-    services: services.data ?? [],
+    services: servicePage.slice(0, input.pageSize),
     rentals: rentalRows.map(withSignedMedia),
-    trips: trips.data ?? [],
+    trips: tripPage.slice(0, input.pageSize),
+    pagination: {
+      page: input.page,
+      pageSize: input.pageSize,
+      products: pagination(productPage),
+      services: pagination(servicePage),
+      rentals: pagination(rentalPage),
+      trips: pagination(tripPage),
+    },
   };
 }
 
