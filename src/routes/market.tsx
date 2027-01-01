@@ -18,6 +18,12 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import {
+  clearMarketCart,
+  marketCartStorageKey,
+  readMarketCart,
+  writeMarketCart,
+} from "@/lib/market-cart-persistence";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -69,6 +75,8 @@ function MarketPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [userId, setUserId] = useState<string | null>(null);
+  const cartStorageKey = marketCartStorageKey(userId);
+  const [cartHydratedKey, setCartHydratedKey] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     const {
@@ -81,6 +89,37 @@ function MarketPage() {
       subscription.unsubscribe();
     };
   }, []);
+  useEffect(() => {
+    setCartHydratedKey(null);
+    setCart([]);
+    setStoreId(null);
+    setSelectedStoreName(null);
+    const saved = readMarketCart(window.localStorage, cartStorageKey);
+    if (saved) {
+      setCart(saved.items);
+      setStoreId(saved.storeId);
+      setSelectedStoreName(saved.storeName);
+    }
+    setCartHydratedKey(cartStorageKey);
+  }, [cartStorageKey]);
+
+  useEffect(() => {
+    if (cartHydratedKey !== cartStorageKey) return;
+    if (!storeId || cart.length === 0) {
+      clearMarketCart(window.localStorage, cartStorageKey);
+      return;
+    }
+    writeMarketCart(
+      window.localStorage,
+      cartStorageKey,
+      {
+        storeId,
+        storeName: selectedStoreName ?? "متجر",
+        items: cart,
+      },
+    );
+  }, [cart, cartHydratedKey, cartStorageKey, selectedStoreName, storeId]);
+
   const { data: favoriteIds = [] } = useQuery({
     queryKey: ["favorites", userId],
     enabled: Boolean(userId),
@@ -403,6 +442,11 @@ function MarketPage() {
               {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
           </div>
+          {cart.length > 0 && (
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">
+              نحفظ سلتك على هذا الجهاز لمدة 7 أيام لتكمل الشراء لاحقاً. لا نحفظ عنوان التسليم.
+            </p>
+          )}
           {cart.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               اختر منتجات لإضافتها إلى السلة
