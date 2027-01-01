@@ -1,45 +1,65 @@
-const CACHE = "timinit-shell-v1";
+const CACHE = "timinit-shell-v2";
+const CACHE_PREFIX = "timinit-shell-";
 const SHELL = ["/", "/manifest.webmanifest", "/timinit.svg", "/timinit-maskable.svg"];
-self.addEventListener("install", (event) =>
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL))),
-);
-self.addEventListener("activate", (event) =>
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))),
-      ),
-  ),
-);
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+async function cacheSuccessfulResponse(request, response) {
+  if (response.status !== 200 || response.type !== "basic") return;
+  if (response.headers.get("cache-control")?.toLowerCase().includes("no-store")) return;
+  const cache = await caches.open(CACHE);
+  await cache.put(request, response.clone());
+}
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+
   if (request.destination === "document") {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
+        .then(async (response) => {
+          await cacheSuccessfulResponse(request, response);
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match("/"))),
+        .catch(async () => (await caches.match(request)) || (await caches.match("/"))),
     );
     return;
   }
+
   if (["style", "script", "font", "image"].includes(request.destination)) {
+    const cachedResponse = caches.match(request);
+    const networkResponse = fetch(request)
+      .then(async (response) => {
+        await cacheSuccessfulResponse(request, response);
+        return response;
+      })
+      .catch(() => undefined);
+
+    event.waitUntil(networkResponse.then(() => undefined));
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          }),
-      ),
+      cachedResponse.then(async (cached) => cached || (await networkResponse) || Response.error()),
     );
   }
 });

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   CalendarCheck2,
@@ -14,12 +14,21 @@ import {
   Wrench,
   LayoutDashboard,
   Handshake,
+  WifiOff,
+  RefreshCw,
+  Smartphone,
 } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getInstallAvailability, isAppleMobileDevice } from "@/lib/pwa-capabilities";
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform?: string }>;
+};
 
 const primaryNavigation = [
   { to: "/", label: "الرئيسية", icon: House },
@@ -31,10 +40,35 @@ const primaryNavigation = [
   { to: "/brokerage", label: "الوساطة", icon: Handshake },
 ] as const;
 
+function isStandaloneMode(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(
+    () => typeof navigator === "undefined" || navigator.onLine,
+  );
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [standalone, setStandalone] = useState(isStandaloneMode);
+  const [appleMobile] = useState(
+    () => typeof navigator !== "undefined" && isAppleMobileDevice(navigator.userAgent),
+  );
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const refreshing = useRef(false);
+  const updateRequested = useRef(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const installAvailability = getInstallAvailability({
+    standalone,
+    canPrompt: Boolean(installPrompt),
+    isAppleMobile: appleMobile,
+  });
 
   useEffect(() => {
     let active = true;
@@ -47,7 +81,90 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    const handleBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setStandalone(true);
+      setInstallPrompt(null);
+      setInstallHelpOpen(false);
+    };
+    const handleDisplayModeChange = () => setStandalone(isStandaloneMode());
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    window.addEventListener("appinstalled", handleInstalled);
+    const displayMode = window.matchMedia("(display-mode: standalone)");
+    displayMode.addEventListener?.("change", handleDisplayModeChange);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+      window.removeEventListener("appinstalled", handleInstalled);
+      displayMode.removeEventListener?.("change", handleDisplayModeChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    const announceUpdate = () => setUpdateAvailable(true);
+    const handleControllerChange = () => {
+      if (!updateRequested.current || refreshing.current) return;
+      refreshing.current = true;
+      window.location.reload();
+    };
+    window.addEventListener("timinit:pwa-update", announceUpdate);
+    navigator.serviceWorker?.addEventListener("controllerchange", handleControllerChange);
+    return () => {
+      window.removeEventListener("timinit:pwa-update", announceUpdate);
+      navigator.serviceWorker?.removeEventListener("controllerchange", handleControllerChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    setMenuOpen(false);
+    setInstallHelpOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  const handleInstall = async () => {
+    if (!installPrompt) {
+      setInstallHelpOpen(true);
+      return;
+    }
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") setInstallHelpOpen(false);
+    } catch {
+      setInstallHelpOpen(true);
+    } finally {
+      setInstallPrompt(null);
+    }
+  };
+
+  const handleUpdate = async () => {
+    const registration = await navigator.serviceWorker?.getRegistration("/");
+    if (registration?.waiting) {
+      updateRequested.current = true;
+      registration.waiting.postMessage({ type: "SKIP_WAITING" });
+      return;
+    }
+    setUpdateAvailable(false);
+  };
 
   const accountTo = user ? "/account" : "/auth";
   const mobileNavigation = [
@@ -61,11 +178,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen">
+      <a href="#main-content" className="sr-only-focusable">
+        تجاوز إلى المحتوى الرئيسي
+      </a>
       <div className="hidden border-b bg-primary text-primary-foreground sm:block">
         <div className="section-shell flex h-9 items-center justify-between text-[11px] font-semibold">
           <span>منصة موريتانية تجمع الخدمات والأعمال في مكان واحد</span>
           <span className="flex items-center gap-2 text-primary-foreground/80">
-            <span className="size-1.5 rounded-full bg-sun" /> نواكشوط · موريتانيا
+            <span className="size-1.5 rounded-full bg-sun" /> موريتانيا · MRU
           </span>
         </div>
       </div>
@@ -73,19 +193,47 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="section-shell flex min-h-[72px] items-center justify-between gap-3">
           <Logo />
           <nav className="hidden items-center gap-1 xl:flex" aria-label="التنقل الرئيسي">
-            {primaryNavigation.map(({ to, label }) => (
-              <Link
-                key={to}
-                to={to}
-                activeOptions={{ exact: to === "/" }}
-                activeProps={{ className: "bg-secondary text-secondary-foreground" }}
-                className="rounded-xl px-3.5 py-2.5 text-[13px] font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              >
-                {label}
-              </Link>
-            ))}
+            {primaryNavigation.map(({ to, label }) => {
+              const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  activeOptions={{ exact: to === "/" }}
+                  aria-current={active ? "page" : undefined}
+                  activeProps={{ className: "bg-secondary text-secondary-foreground" }}
+                  className="rounded-xl px-3.5 py-2.5 text-[13px] font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  {label}
+                </Link>
+              );
+            })}
           </nav>
           <div className="flex items-center gap-2">
+            {installAvailability === "prompt" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleInstall()}
+                className="rounded-xl"
+              >
+                <Download className="size-4" />
+                <span className="hidden sm:inline">تثبيت</span>
+              </Button>
+            )}
+            {installAvailability === "manual" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setInstallHelpOpen((open) => !open)}
+                className="rounded-xl"
+              >
+                <Smartphone className="size-4" />{" "}
+                <span className="hidden sm:inline">إضافة للهاتف</span>
+              </Button>
+            )}
             <Button asChild variant="ghost" className="hidden rounded-xl sm:inline-flex">
               <Link to={user ? "/studio" : "/auth"}>
                 {user ? <LayoutDashboard /> : null}
@@ -104,6 +252,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="grid size-10 place-items-center rounded-xl border bg-card transition-colors hover:bg-muted xl:hidden"
               aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
               aria-expanded={menuOpen}
+              aria-controls="mobile-primary-navigation"
             >
               {menuOpen ? <X /> : <Menu />}
             </button>
@@ -111,79 +260,123 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         {menuOpen && (
           <nav
+            id="mobile-primary-navigation"
             className="section-shell grid grid-cols-2 gap-2 border-t py-4 sm:grid-cols-3 xl:hidden"
             aria-label="قائمة الخدمات"
           >
-            {primaryNavigation.map(({ to, label, icon: Icon }) => (
+            {primaryNavigation.map(({ to, label, icon: Icon }) => {
+              const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+              return (
+                <Link
+                  key={to}
+                  to={to}
+                  aria-current={active ? "page" : undefined}
+                  activeProps={{ className: "bg-secondary text-secondary-foreground" }}
+                  className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold transition-colors hover:bg-muted"
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon className="size-4 text-primary" />
+                    {label}
+                  </span>
+                  <ArrowLeft className="size-4 opacity-50" />
+                </Link>
+              );
+            })}
+            {(
+              [
+                ["/operations", "طلباتي وحجوزاتي"],
+                ["/queues", "الطوابير الرقمية"],
+                ["/support", "الدعم والمساعدة"],
+                ["/rewards", "المكافآت والنقاط"],
+                ["/notifications", "الإشعارات"],
+                ["/legal", "السياسات والشروط"],
+                ["/download", "تحميل التطبيق مجانًا"],
+              ] as const
+            ).map(([to, label]) => (
               <Link
                 key={to}
                 to={to}
-                activeProps={{ className: "bg-secondary text-secondary-foreground" }}
-                className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold transition-colors hover:bg-muted"
+                className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
               >
-                <span className="flex items-center gap-2">
-                  <Icon className="size-4 text-primary" />
-                  {label}
-                </span>
+                <span>{label}</span>
                 <ArrowLeft className="size-4 opacity-50" />
               </Link>
             ))}
-            <Link
-              to="/operations"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>طلباتي وحجوزاتي</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/queues"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>الطوابير الرقمية</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/support"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>الدعم والمساعدة</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/rewards"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>المكافآت والنقاط</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/notifications"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>الإشعارات</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/legal"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>السياسات والشروط</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/download"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span className="flex items-center gap-2">
-                <Download className="size-4 text-primary" />
-                تحميل التطبيق مجانًا
-              </span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
           </nav>
         )}
       </header>
-      <main className="min-h-[55vh] pb-24 md:pb-0">{children}</main>
+
+      {!isOnline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-b border-amber-300 bg-amber-50 text-amber-950"
+        >
+          <div className="section-shell flex items-center gap-3 py-3 text-sm">
+            <WifiOff className="size-5 shrink-0" />
+            <p className="m-0 flex-1 font-semibold">
+              أنت غير متصل بالإنترنت. قد لا تتحدث البيانات حتى يعود الاتصال.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="shrink-0 rounded-lg border border-amber-700/30 px-3 py-1.5 font-bold"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        </div>
+      )}
+
+      {updateAvailable && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-b border-primary/20 bg-secondary text-secondary-foreground"
+        >
+          <div className="section-shell flex items-center gap-3 py-3 text-sm">
+            <RefreshCw className="size-5 shrink-0" />
+            <p className="m-0 flex-1 font-semibold">يتوفر تحديث جديد لتيمينيت.</p>
+            <button
+              type="button"
+              onClick={() => void handleUpdate()}
+              className="shrink-0 rounded-lg bg-primary px-3 py-1.5 font-bold text-primary-foreground"
+            >
+              تحديث الآن
+            </button>
+          </div>
+        </div>
+      )}
+
+      {installHelpOpen && installAvailability === "manual" && (
+        <div
+          role="dialog"
+          aria-label="طريقة إضافة تيمينيت إلى الشاشة الرئيسية"
+          className="border-b bg-card"
+        >
+          <div className="section-shell flex flex-wrap items-start justify-between gap-3 py-4 text-sm">
+            <div>
+              <p className="font-extrabold">إضافة تيمينيت إلى الشاشة الرئيسية</p>
+              <p className="mt-1 text-muted-foreground">
+                في Safari على iPhone أو iPad: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInstallHelpOpen(false)}
+              aria-label="إغلاق التعليمات"
+              className="rounded-lg border px-3 py-1.5 font-bold"
+            >
+              إغلاق
+            </button>
+          </div>
+        </div>
+      )}
+
+      <main id="main-content" tabIndex={-1} className="min-h-[55vh] pb-24 md:pb-0">
+        {children}
+      </main>
+
       <footer className="mt-16 bg-foreground text-background">
         <div className="section-shell grid gap-9 py-11 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr] lg:py-14">
           <div>
@@ -257,8 +450,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
+
       <nav
-        className="fixed inset-x-3 bottom-3 z-40 grid grid-cols-6 rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,.28)] backdrop-blur-xl md:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 grid grid-cols-6 rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-[0_12px_40px_-12px_rgba(0,0,0,.28)] backdrop-blur-xl md:hidden"
         aria-label="التنقل السريع"
       >
         {mobileNavigation.map(({ to, label, icon: Icon }) => {
@@ -267,6 +461,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               key={to}
               to={to}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold transition-colors",
                 active
