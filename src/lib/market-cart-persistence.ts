@@ -26,21 +26,21 @@ function isCartItem(value: unknown): value is PersistedCartItem {
   if (!value || typeof value !== "object") return false;
   const item = value as Record<string, unknown>;
   return (
-    typeof item.id === "string" &&
-    UUID_PATTERN.test(item.id) &&
-    typeof item.name === "string" &&
-    item.name.length > 0 &&
-    item.name.length <= 200 &&
-    typeof item.price === "number" &&
-    Number.isFinite(item.price) &&
-    item.price >= 0 &&
-    typeof item.stock === "number" &&
-    Number.isSafeInteger(item.stock) &&
-    item.stock > 0 &&
-    typeof item.quantity === "number" &&
-    Number.isSafeInteger(item.quantity) &&
-    item.quantity > 0 &&
-    item.quantity <= item.stock
+    typeof item["id"] === "string" &&
+    UUID_PATTERN.test(item["id"]) &&
+    typeof item["name"] === "string" &&
+    item["name"].length > 0 &&
+    item["name"].length <= 200 &&
+    typeof item["price"] === "number" &&
+    Number.isFinite(item["price"]) &&
+    item["price"] >= 0 &&
+    typeof item["stock"] === "number" &&
+    Number.isSafeInteger(item["stock"]) &&
+    item["stock"] > 0 &&
+    typeof item["quantity"] === "number" &&
+    Number.isSafeInteger(item["quantity"]) &&
+    item["quantity"] > 0 &&
+    item["quantity"] <= item["stock"]
   );
 }
 
@@ -61,26 +61,31 @@ export function readMarketCart(
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") throw new Error("Invalid cart");
     const value = parsed as Record<string, unknown>;
+    const version = value["version"];
+    const savedAt = value["savedAt"];
+    const storeId = value["storeId"];
+    const storeName = value["storeName"];
+    const items = value["items"];
     const valid =
-      value.version === CART_VERSION &&
-      typeof value.savedAt === "number" &&
-      Number.isFinite(value.savedAt) &&
-      value.savedAt <= now &&
-      now - value.savedAt <= CART_TTL_MS &&
-      typeof value.storeId === "string" &&
-      UUID_PATTERN.test(value.storeId) &&
-      typeof value.storeName === "string" &&
-      value.storeName.length <= 200 &&
-      Array.isArray(value.items) &&
-      value.items.length > 0 &&
-      value.items.length <= MAX_CART_ITEMS &&
-      value.items.every(isCartItem) &&
-      new Set(value.items.map((item: PersistedCartItem) => item.id)).size === value.items.length;
+      version === CART_VERSION &&
+      typeof savedAt === "number" &&
+      Number.isFinite(savedAt) &&
+      savedAt <= now &&
+      now - savedAt <= CART_TTL_MS &&
+      typeof storeId === "string" &&
+      UUID_PATTERN.test(storeId) &&
+      typeof storeName === "string" &&
+      storeName.length <= 200 &&
+      Array.isArray(items) &&
+      items.length > 0 &&
+      items.length <= MAX_CART_ITEMS &&
+      items.every(isCartItem) &&
+      new Set(items.map((item) => (item as PersistedCartItem).id)).size === items.length;
     if (!valid) throw new Error("Invalid or expired cart");
     return {
-      storeId: value.storeId,
-      storeName: value.storeName,
-      items: value.items as PersistedCartItem[],
+      storeId: storeId as string,
+      storeName: storeName as string,
+      items: items as PersistedCartItem[],
     };
   } catch {
     try {
@@ -103,7 +108,7 @@ export function writeMarketCart(
     cart.items.length === 0 ||
     cart.items.length > MAX_CART_ITEMS ||
     !cart.items.every(isCartItem) ||
-    new Set(cart.items.map((item) => item.id)).size !== cart.items.length
+    new Set(cart.items.map((item) => item["id"])).size !== cart.items.length
   ) {
     return false;
   }
