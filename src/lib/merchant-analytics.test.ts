@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { summarizeMerchantOperations } from "./merchant-analytics";
+import {
+  buildMerchantAnalyticsDetail,
+  summarizeMerchantOperations,
+} from "./merchant-analytics";
 
 describe("summarizeMerchantOperations", () => {
   it("separates completed, pending and cancelled value", () => {
