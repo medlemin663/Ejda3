@@ -108,8 +108,24 @@ function TransportPage() {
           if (filters.sort === "seats") return b.seats_available - a.seats_available;
           return new Date(a.departure_at).getTime() - new Date(b.departure_at).getTime();
         }),
-    [data.trips, filters.from, filters.to, filters.date, filters.maxPrice, filters.minSeats, filters.sort],
+    [
+      data.trips,
+      filters.from,
+      filters.to,
+      filters.date,
+      filters.maxPrice,
+      filters.minSeats,
+      filters.sort,
+    ],
   );
+
+  const activeFilterCount = [
+    filters.from,
+    filters.to,
+    filters.date,
+    filters.maxPrice,
+    filters.minSeats,
+  ].filter(Boolean).length;
 
   const trip = data.trips.find((item) => item.id === selected);
 
@@ -350,14 +366,7 @@ function TransportPage() {
         </div>
         {(filters.from || filters.to || filters.date || filters.maxPrice || filters.minSeats) && (
           <p className="mb-3 text-xs text-muted-foreground" aria-live="polite">
-            المرشحات النشطة:{" "}
-            {[
-              filters.from && "مدينة الانطلاق",
-              filters.to && "الوجهة",
-              filters.date && "التاريخ",
-              filters.maxPrice && "حد السعر",
-              filters.minSeats && "عدد المقاعد",
-            ].filter(Boolean).length}
+            المرشحات النشطة: {activeFilterCount}
           </p>
         )}
         {trips.length === 0 ? (
