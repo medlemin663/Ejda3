@@ -101,7 +101,9 @@ export async function uploadListingMedia(
     for (const [index, file] of list.entries()) {
       const detectedType = await detectListingImageType(file);
       if (!detectedType || detectedType !== file.type) {
-        throw new Error("محتوى أحد الملفات لا يطابق نوع الصورة المعلن. اختر صورة سليمة بصيغة مدعومة.");
+        throw new Error(
+          "محتوى أحد الملفات لا يطابق نوع الصورة المعلن. اختر صورة سليمة بصيغة مدعومة.",
+        );
       }
       const path = `${user.id}/listings/${safeFolder}/${uploadId}-${index}.${storageExtension(detectedType)}`;
       const { error } = await supabase.storage.from(LISTING_MEDIA_BUCKET).upload(path, file, {
@@ -114,7 +116,9 @@ export async function uploadListingMedia(
     return paths;
   } catch (error) {
     if (paths.length) {
-      const { error: cleanupError } = await supabase.storage.from(LISTING_MEDIA_BUCKET).remove(paths);
+      const { error: cleanupError } = await supabase.storage
+        .from(LISTING_MEDIA_BUCKET)
+        .remove(paths);
       if (cleanupError) {
         console.error("[TIMINIT listing media cleanup]", cleanupError);
       }
