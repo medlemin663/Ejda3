@@ -62,6 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [installHelpOpen, setInstallHelpOpen] = useState(false);
   const [updateAvailable, setUpdateAvailable] = useState(false);
   const refreshing = useRef(false);
+  const updateRequested = useRef(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const installAvailability = getInstallAvailability({
     standalone,
@@ -113,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const announceUpdate = () => setUpdateAvailable(true);
     const handleControllerChange = () => {
-      if (refreshing.current) return;
+      if (!updateRequested.current || refreshing.current) return;
       refreshing.current = true;
       window.location.reload();
     };
@@ -148,6 +149,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
       if (choice.outcome === "accepted") setInstallHelpOpen(false);
+    } catch {
+      setInstallHelpOpen(true);
     } finally {
       setInstallPrompt(null);
     }
@@ -156,6 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const handleUpdate = async () => {
     const registration = await navigator.serviceWorker?.getRegistration("/");
     if (registration?.waiting) {
+      updateRequested.current = true;
       registration.waiting.postMessage({ type: "SKIP_WAITING" });
       return;
     }
