@@ -91,7 +91,7 @@ export function classifySharedError(error: unknown): SharedErrorCategory {
     return "authentication";
   }
   if (/forbidden|permission|not allowed|row-level security/.test(message)) return "permission";
-  if (/invalid|validation|required|must be|expected/.test(message)) return "validation";
+  if (/invalid|validation|required|must be/.test(message)) return "validation";
   if (/not found|does not exist|missing record/.test(message)) return "not-found";
   return "unknown";
 }
