@@ -125,3 +125,11 @@ export function clearMarketCart(storage: Pick<Storage, "removeItem">, key: strin
     // Storage may be unavailable; clearing in-memory state remains effective.
   }
 }
+
+export function getMarketCartStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
