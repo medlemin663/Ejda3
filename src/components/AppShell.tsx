@@ -218,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 onClick={() => void handleInstall()}
                 className="rounded-xl"
               >
-                <Download className="size-4" />{" "}
+                <Download className="size-4" />
                 <span className="hidden sm:inline">تثبيت</span>
               </Button>
             )}
