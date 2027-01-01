@@ -25,9 +25,7 @@ describe("summarizeMerchantOperations", () => {
   });
 
   it("does not divide by zero when there are no decided operations", () => {
-    const summary = summarizeMerchantOperations([
-      { status: "pending", amount_mru: 100 },
-    ]);
+    const summary = summarizeMerchantOperations([{ status: "pending", amount_mru: 100 }]);
 
     expect(summary.completionRate).toBe(0);
     expect(summary.cancellationRate).toBe(0);
