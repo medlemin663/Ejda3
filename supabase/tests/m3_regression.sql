@@ -49,6 +49,7 @@ language sql stable security definer set search_path=public as $$
 $$;
 grant execute on function public.is_business_owner(uuid) to authenticated,service_role;
 grant select on public.operations to authenticated;
+grant select on public.businesses to authenticated;
 
 insert into public.profiles(id) values
 ('11111111-1111-4111-8111-111111111111'),
