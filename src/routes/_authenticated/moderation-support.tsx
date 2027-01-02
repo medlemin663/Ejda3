@@ -62,7 +62,11 @@ function SupportModerationPage() {
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const ticketCounts = countModerationTickets(data.tickets);
-  const visibleTickets = filterModerationTickets(data.tickets, { status: filter, category, search });
+  const visibleTickets = filterModerationTickets(data.tickets, {
+    status: filter,
+    category,
+    search,
+  });
   const selected = visibleTickets.find((ticket) => ticket.id === selectedId) ?? visibleTickets[0];
 
   async function submitResponse(event: React.FormEvent<HTMLFormElement>) {
@@ -113,9 +117,7 @@ function SupportModerationPage() {
           size="sm"
           variant="outline"
           aria-label="تحديث صندوق الدعم"
-          onClick={() =>
-            queryClient.invalidateQueries({ queryKey: ["support-moderation-inbox"] })
-          }
+          onClick={() => queryClient.invalidateQueries({ queryKey: ["support-moderation-inbox"] })}
         >
           <RefreshCw className="size-4" /> تحديث
         </Button>
