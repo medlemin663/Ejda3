@@ -286,37 +286,60 @@ export type Database = {
       }
       categories: {
         Row: {
+          attributes_schema: NonNullable<Json>
           created_at: string
           id: string
           is_active: boolean
+          keywords: string[]
           name_ar: string
           name_en: string
           name_fr: string
+          parent_id: string | null
           sector: string
           slug: string
+          sort_order: number
+          transaction_modes: string[]
         }
         ComputedFields: never
         Insert: {
+          attributes_schema?: NonNullable<Json>
           created_at?: string
           id?: string
           is_active?: boolean
+          keywords?: string[]
           name_ar: string
           name_en: string
           name_fr: string
+          parent_id?: string | null
           sector: string
           slug: string
+          sort_order?: number
+          transaction_modes?: string[]
         }
         Update: {
+          attributes_schema?: NonNullable<Json>
           created_at?: string
           id?: string
           is_active?: boolean
+          keywords?: string[]
           name_ar?: string
           name_en?: string
           name_fr?: string
+          parent_id?: string | null
           sector?: string
           slug?: string
+          sort_order?: number
+          transaction_modes?: string[]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cities: {
         Row: {
@@ -2367,19 +2390,6 @@ export type Database = {
           is_mine: boolean
         }[]
       }
-      get_active_brokerage_public_offers: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          id: string
-          broker_display_name: string
-          title: string
-          description: string
-          category: string
-          city: string
-          display_price_mru: number
-          created_at: string
-        }[]
-      }
       get_my_brokerage_management_offers: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2415,6 +2425,29 @@ export type Database = {
           p_status: string
         }
         Returns: string
+      }
+      get_my_wallet_balances: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          available_mru: number
+          held_mru: number
+          total_mru: number
+        }[]
+      }
+      get_my_wallet_statement: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          reference: string
+          operation_reference: string | null
+          kind: string
+          description: string
+          amount_in_mru: number
+          amount_out_mru: number
+          balance_after_mru: number
+          bucket: string
+          created_at: string
+          external_reference: string | null
+        }[]
       }
       transition_operation: {
         Args: {

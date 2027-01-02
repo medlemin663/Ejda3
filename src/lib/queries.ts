@@ -5,13 +5,30 @@ import { getPointsData } from "@/lib/points.functions";
 import { getNotificationCenter } from "@/lib/notifications.functions";
 import { getSupportTickets } from "@/lib/support.functions";
 
+export type CatalogFilters = {
+  categoryId?: string | undefined;
+  city?: string | undefined;
+  neighborhood?: string | undefined;
+  deliveryOnly?: boolean | undefined;
+  condition?: "new" | "used" | "refurbished" | undefined;
+  saleType?: "sale" | "rent" | "exchange" | "service" | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  departureDate?: string | undefined;
+  marketSort?: "newest" | "price-asc" | "price-desc" | "name" | "rating" | "popular" | undefined;
+  page?: number | undefined;
+};
+
 export const catalogQuery = (
   search = "",
   sector: "all" | "market" | "services" | "rental" | "transport" = "all",
+  filters: CatalogFilters = {},
 ) =>
   queryOptions({
-    queryKey: ["catalog", sector, search],
-    queryFn: () => getCatalog({ data: { search, sector } }),
+    queryKey: ["catalog", sector, search, filters],
+    queryFn: () => getCatalog({ data: { search, sector, ...filters } }),
     staleTime: 30_000,
   });
 

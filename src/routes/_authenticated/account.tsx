@@ -14,6 +14,7 @@ import {
   MapPin,
   ShieldCheck,
   ListOrdered,
+  Wallet,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -385,6 +386,12 @@ function AccountPage() {
         >
           <Bell className="text-primary" /> الإشعارات والتذكيرات
         </Link>
+        <a
+          href="/wallet"
+          className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"
+        >
+          <Wallet className="text-primary" /> المحفظة وكشف الحساب
+        </a>
         <Link
           to="/queues"
           className="surface-card flex items-center gap-3 rounded-2xl p-4 font-bold"

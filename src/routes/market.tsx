@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
-import { formatMRU } from "@/lib/format";
+import { formatMRU, formatNumber } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
@@ -29,12 +29,60 @@ import { Label } from "@/components/ui/label";
 export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
+    page: z.number().int().min(1).max(100000).optional().default(1),
     city: z.string().trim().max(80).optional().default(""),
-    sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
+    neighborhood: z.string().trim().max(80).optional().default(""),
+    deliveryOnly: z.boolean().optional().default(false),
+    category: z.string().uuid().optional().default(""),
+    condition: z.enum(["new", "used", "refurbished"]).or(z.literal("")).optional().default(""),
+    saleType: z
+      .enum(["sale", "rent", "exchange", "service"])
+      .or(z.literal(""))
+      .optional()
+      .default(""),
+    minPrice: z
+      .string()
+      .regex(/^\d{0,12}$/)
+      .optional()
+      .default(""),
+    maxPrice: z
+      .string()
+      .regex(/^\d{0,12}$/)
+      .optional()
+      .default(""),
+    sort: z
+      .enum(["newest", "price-asc", "price-desc", "name", "rating", "popular"])
+      .optional()
+      .default("newest"),
   }),
-  loaderDeps: ({ search }) => ({ q: search.q }),
+  loaderDeps: ({ search }) => ({
+    q: search.q,
+    page: search.page,
+    category: search.category,
+    city: search.city,
+    neighborhood: search.neighborhood,
+    deliveryOnly: search.deliveryOnly,
+    condition: search.condition,
+    saleType: search.saleType,
+    minPrice: search.minPrice,
+    maxPrice: search.maxPrice,
+    sort: search.sort,
+  }),
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(catalogQuery(deps.q, "market")),
+    context.queryClient.ensureQueryData(
+      catalogQuery(deps.q, "market", {
+        categoryId: deps.category || undefined,
+        city: deps.city || undefined,
+        neighborhood: deps.neighborhood || undefined,
+        deliveryOnly: deps.deliveryOnly,
+        condition: deps.condition || undefined,
+        saleType: deps.saleType || undefined,
+        minPrice: deps.minPrice ? Number(deps.minPrice) : undefined,
+        maxPrice: deps.maxPrice ? Number(deps.maxPrice) : undefined,
+        marketSort: deps.sort,
+        page: deps.page,
+      }),
+    ),
   head: () => ({
     links: [{ rel: "canonical", href: "https://timinitt.ink/market" }],
     meta: [
@@ -60,7 +108,20 @@ type CartItem = { id: string; name: string; price: number; quantity: number; sto
 function MarketPage() {
   const filters = Route.useSearch();
   const navigateRoute = Route.useNavigate();
-  const { data } = useSuspenseQuery(catalogQuery(filters.q, "market"));
+  const { data } = useSuspenseQuery(
+    catalogQuery(filters.q, "market", {
+      categoryId: filters.category || undefined,
+      city: filters.city || undefined,
+      neighborhood: filters.neighborhood || undefined,
+      deliveryOnly: filters.deliveryOnly,
+      condition: filters.condition || undefined,
+      saleType: filters.saleType || undefined,
+      minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+      maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+      marketSort: filters.sort,
+      page: filters.page,
+    }),
+  );
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storeId, setStoreId] = useState<string | null>(null);
   const [selectedStoreName, setSelectedStoreName] = useState<string | null>(null);
@@ -100,14 +161,12 @@ function MarketPage() {
   const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const storeName =
     selectedStoreName ?? data.products.find((item) => item.store_id === storeId)?.stores?.name;
-  const products = [...data.products]
-    .filter((item) => !filters.city || item.stores?.city === filters.city)
-    .sort((a, b) => {
-      if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
-      if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
-      if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
-      return 0;
-    });
+  const products = [...data.products].sort((a, b) => {
+    if (filters.sort === "price-asc") return Number(a.price_mru) - Number(b.price_mru);
+    if (filters.sort === "price-desc") return Number(b.price_mru) - Number(a.price_mru);
+    if (filters.sort === "name") return a.name.localeCompare(b.name, "ar");
+    return 0;
+  });
 
   function add(product: {
     id: string;
@@ -225,15 +284,29 @@ function MarketPage() {
       <div className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_340px]">
         <div>
           <form
-            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-[minmax(0,1fr)_180px_180px_auto] sm:items-end"
+            className="surface-card mb-5 grid gap-3 rounded-2xl p-4 sm:grid-cols-2 xl:grid-cols-4 sm:items-end"
             onSubmit={(event) => {
               event.preventDefault();
               const form = new FormData(event.currentTarget);
+              const minPrice = String(form.get("minPrice") ?? "");
+              const maxPrice = String(form.get("maxPrice") ?? "");
+              if (minPrice && maxPrice && Number(minPrice) > Number(maxPrice)) {
+                toast.error("الحد الأدنى للسعر لا يمكن أن يتجاوز الحد الأعلى");
+                return;
+              }
               navigateRoute({
                 search: {
                   q: String(form.get("q") ?? "").trim(),
-                  city: filters.city,
+                  city: String(form.get("city") ?? ""),
+                  neighborhood: String(form.get("neighborhood") ?? ""),
+                  deliveryOnly: form.get("deliveryOnly") === "on",
+                  category: String(form.get("category") ?? ""),
+                  condition: String(form.get("condition") ?? "") as typeof filters.condition,
+                  saleType: String(form.get("saleType") ?? "") as typeof filters.saleType,
+                  minPrice,
+                  maxPrice,
                   sort: filters.sort,
+                  page: 1,
                 },
               });
             }}
@@ -254,9 +327,10 @@ function MarketPage() {
               <Label htmlFor="market-city">المدينة</Label>
               <select
                 id="market-city"
+                name="city"
                 value={filters.city}
                 onChange={(event) =>
-                  navigateRoute({ search: { ...filters, city: event.target.value } })
+                  navigateRoute({ search: { ...filters, city: event.target.value, page: 1 } })
                 }
                 className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
               >
@@ -269,13 +343,28 @@ function MarketPage() {
               </select>
             </div>
             <div>
+              <Label htmlFor="market-neighborhood">الحي أو السوق</Label>
+              <Input
+                id="market-neighborhood"
+                name="neighborhood"
+                defaultValue={filters.neighborhood}
+                maxLength={80}
+                placeholder="اسم الحي أو السوق"
+                className="mt-2"
+              />
+            </div>
+            <div>
               <Label htmlFor="market-sort">ترتيب حسب</Label>
               <select
                 id="market-sort"
                 value={filters.sort}
                 onChange={(event) =>
                   navigateRoute({
-                    search: { ...filters, sort: event.target.value as typeof filters.sort },
+                    search: {
+                      ...filters,
+                      sort: event.target.value as typeof filters.sort,
+                      page: 1,
+                    },
                   })
                 }
                 className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
@@ -284,17 +373,125 @@ function MarketPage() {
                 <option value="price-asc">السعر: الأقل أولاً</option>
                 <option value="price-desc">السعر: الأعلى أولاً</option>
                 <option value="name">الاسم</option>
+                <option value="rating">الأعلى تقييماً</option>
+                <option value="popular">الأكثر تقييماً</option>
               </select>
+            </div>
+            <div className="flex items-center gap-3 rounded-lg border px-3 py-2">
+              <input
+                id="market-delivery-only"
+                name="deliveryOnly"
+                type="checkbox"
+                defaultChecked={filters.deliveryOnly}
+                className="size-4 accent-primary"
+              />
+              <Label htmlFor="market-delivery-only">المنتجات المتاحة للتوصيل فقط</Label>
+            </div>
+            <div>
+              <Label htmlFor="market-category">التصنيف</Label>
+              <select
+                id="market-category"
+                name="category"
+                defaultValue={filters.category}
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="">كل التصنيفات</option>
+                {data.categories
+                  .filter((category) => category.sector === "market")
+                  .map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.parent_id ? "— " : ""}
+                      {category.name_ar}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="market-condition">حالة المنتج</Label>
+              <select
+                id="market-condition"
+                name="condition"
+                defaultValue={filters.condition}
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="">كل الحالات</option>
+                <option value="new">جديد</option>
+                <option value="used">مستعمل</option>
+                <option value="refurbished">مجدد</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="market-sale-type">نوع المعاملة</Label>
+              <select
+                id="market-sale-type"
+                name="saleType"
+                defaultValue={filters.saleType}
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
+                <option value="">الكل</option>
+                <option value="sale">بيع</option>
+                <option value="rent">تأجير</option>
+                <option value="exchange">مبادلة</option>
+                <option value="service">خدمة</option>
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="market-min-price">السعر من (MRU)</Label>
+              <Input
+                id="market-min-price"
+                name="minPrice"
+                type="number"
+                min="0"
+                step="1"
+                defaultValue={filters.minPrice}
+                className="mt-2"
+              />
+            </div>
+            <div>
+              <Label htmlFor="market-max-price">السعر إلى (MRU)</Label>
+              <Input
+                id="market-max-price"
+                name="maxPrice"
+                type="number"
+                min="0"
+                step="1"
+                defaultValue={filters.maxPrice}
+                className="mt-2"
+              />
             </div>
             <div className="flex gap-2">
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(filters.q || filters.city || filters.sort !== "newest") && (
+              {(filters.q ||
+                filters.city ||
+                filters.neighborhood ||
+                filters.deliveryOnly ||
+                filters.category ||
+                filters.condition ||
+                filters.saleType ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.sort !== "newest") && (
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => navigateRoute({ search: { q: "", city: "", sort: "newest" } })}
+                  onClick={() =>
+                    navigateRoute({
+                      search: {
+                        q: "",
+                        city: "",
+                        neighborhood: "",
+                        deliveryOnly: false,
+                        category: "",
+                        condition: "",
+                        saleType: "",
+                        minPrice: "",
+                        maxPrice: "",
+                        sort: "newest",
+                      },
+                    })
+                  }
                 >
                   <X className="size-4" /> مسح
                 </Button>
@@ -303,7 +500,8 @@ function MarketPage() {
           </form>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
+            تطبق فلاتر التصنيف والمدينة والحي والتوصيل والحالة ونوع المعاملة ونطاق السعر والفرز
+            بالتقييم على الخادم.
           </p>
           {products.length === 0 ? (
             <EmptyState
@@ -356,12 +554,30 @@ function MarketPage() {
                     <p className="mt-1 line-clamp-2 min-h-10 text-xs leading-5 text-muted-foreground">
                       {product.description || "منتج معروض من متجر مسجل على TIMINIT."}
                     </p>
-                    <div className="mt-3 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Store className="size-3.5" />
-                      {product.stores?.name}
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Store className="size-3.5" />
+                        {product.stores?.name}
+                      </span>
                       <span>·</span>
-                      <MapPin className="size-3.5" />
-                      {product.stores?.city}
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="size-3.5" />
+                        {product.stores?.city}
+                      </span>
+                      {product.neighborhood && <span>· {product.neighborhood}</span>}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                      {Number(product.review_count) > 0 && (
+                        <span className="rounded-full bg-secondary px-2 py-1 font-semibold">
+                          ★ {formatNumber(product.average_rating)} (
+                          {formatNumber(product.review_count)})
+                        </span>
+                      )}
+                      {product.offers_delivery && (
+                        <span className="rounded-full bg-secondary px-2 py-1 font-semibold">
+                          التوصيل متاح
+                        </span>
+                      )}
                     </div>
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
@@ -393,6 +609,34 @@ function MarketPage() {
                 );
               })}
             </div>
+          )}
+          {products.length > 0 && (
+            <nav
+              aria-label="صفحات نتائج السوق"
+              className="mt-6 flex items-center justify-center gap-3"
+            >
+              <Button
+                type="button"
+                variant="outline"
+                disabled={filters.page <= 1}
+                onClick={() =>
+                  navigateRoute({
+                    search: { ...filters, page: Math.max(1, filters.page - 1) },
+                  })
+                }
+              >
+                السابق
+              </Button>
+              <span className="text-sm text-muted-foreground">صفحة {filters.page}</span>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!data.productsHasMore}
+                onClick={() => navigateRoute({ search: { ...filters, page: filters.page + 1 } })}
+              >
+                التالي
+              </Button>
+            </nav>
           )}
         </div>
         <aside className="h-fit rounded-2xl border bg-card p-5 lg:sticky lg:top-24">

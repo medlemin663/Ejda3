@@ -127,39 +127,3 @@ $function$;
 
 revoke execute on function public.get_my_brokerage_management_offers() from public, anon;
 grant execute on function public.get_my_brokerage_management_offers() to authenticated;
-
-
--- Customer-facing discovery returns display fields only and never exposes party IDs.
-create or replace function public.get_active_brokerage_public_offers()
-returns table (
-  id uuid,
-  broker_display_name text,
-  title text,
-  description text,
-  category text,
-  city text,
-  display_price_mru numeric,
-  created_at timestamptz
-)
-language sql
-stable
-security definer
-set search_path = public, pg_temp
-as $function$
-  select
-    p.id,
-    p.broker_display_name,
-    p.title,
-    p.description,
-    p.category,
-    p.city,
-    p.display_price_mru,
-    p.created_at
-  from public.brokerage_public_offers as p
-  where p.is_active = true
-  order by p.created_at desc
-  limit 100;
-$function$;
-
-revoke execute on function public.get_active_brokerage_public_offers() from public;
-grant execute on function public.get_active_brokerage_public_offers() to anon, authenticated;

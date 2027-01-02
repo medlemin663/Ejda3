@@ -1,13 +1,25 @@
-export const formatMRU = (value: number | string) => {
+const westernNumberLocale = "en-US";
+const westernArabicDateLocale = "ar-MR-u-nu-latn";
+
+export const formatNumber = (value: number | string, options: Intl.NumberFormatOptions = {}) => {
   const amount = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(amount)) return "—";
-  return `${new Intl.NumberFormat("ar-MR", { maximumFractionDigits: 2 }).format(amount)} أوقية`;
+  return new Intl.NumberFormat(westernNumberLocale, {
+    maximumFractionDigits: 2,
+    ...options,
+  }).format(amount);
+};
+
+export const formatMRU = (value: number | string) => {
+  const amount = formatNumber(value);
+  if (amount === "—") return amount;
+  return `${amount} أوقية`;
 };
 
 export const formatDate = (value: string) => {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("ar-MR", {
+  return new Intl.DateTimeFormat(westernArabicDateLocale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);

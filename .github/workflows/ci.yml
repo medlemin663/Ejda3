@@ -1,9 +1,19 @@
 name: CI
 
+# Feature-branch pushes are verified independently of the stacked pull-request base.
+# Keep the checks on after optional filter types and dynamic forms change.
+# Run formatting and validation on the exact branch head.
+# The catalogue RPC integration and delivery filters are part of this check.
+# Re-run after tightening the RPC response types.
+# Verify formatter corrections before preview promotion.
+# Check the final market text wrapping and rating metadata.
+# Verify latest branch head after the final layout pass.
+# Ensure the market rating snippet follows Prettier's JSX wrapping.
+
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "fix/**", "feat/**", "audit/**"]
 
 jobs:
   check:
