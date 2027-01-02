@@ -85,7 +85,10 @@ function OperationsPage() {
                 ابحث بالمرجع أو اسم النشاط
               </label>
               <div className="relative">
-                <Search aria-hidden="true" className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search
+                  aria-hidden="true"
+                  className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
                 <input
                   id="operations-search"
                   value={query}
@@ -100,7 +103,12 @@ function OperationsPage() {
               <label htmlFor="operations-status" className="mb-2 block text-sm font-medium">
                 الحالة
               </label>
-              <select id="operations-status" value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+              <select
+                id="operations-status"
+                value={status}
+                onChange={(event) => setStatus(event.target.value)}
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
                 <option value="">كل الحالات</option>
                 {Object.entries(statusLabels).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -113,7 +121,12 @@ function OperationsPage() {
               <label htmlFor="operations-type" className="mb-2 block text-sm font-medium">
                 نوع العملية
               </label>
-              <select id="operations-type" value={operationType} onChange={(event) => setOperationType(event.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm">
+              <select
+                id="operations-type"
+                value={operationType}
+                onChange={(event) => setOperationType(event.target.value)}
+                className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
                 <option value="">كل الأنواع</option>
                 {Object.entries(operationLabels).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -123,7 +136,9 @@ function OperationsPage() {
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <span className="whitespace-nowrap text-xs text-muted-foreground">{filteredOperations.length} من {data.operations.length}</span>
+              <span className="whitespace-nowrap text-xs text-muted-foreground">
+                {filteredOperations.length} من {data.operations.length}
+              </span>
               {hasFilters && (
                 <Button
                   type="button"
@@ -150,46 +165,48 @@ function OperationsPage() {
               />
             </div>
           ) : (
-            <div className="mt-5 space-y-4">
-          {filteredOperations.map((operation) => (
-            <article key={operation.id} className="surface-card rounded-2xl p-5">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-extrabold">{operationLabels[operation.operation_type]}</h2>
-                    <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-secondary-foreground">
-                      {statusLabels[operation.status]}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
-                    {operation.reference}
-                  </p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {operation.businesses?.name} · {formatDate(operation.created_at)}
-                  </p>
-                </div>
-                <div className="text-left">
-                  <strong className="text-lg text-primary">
-                    {formatMRU(operation.amount_mru)}
-                  </strong>
-                  {["pending", "confirmed"].includes(operation.status) && (
-                    <div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="mt-3"
-                        disabled={loading === operation.id}
-                        onClick={() => cancel(operation.id)}
-                      >
-                        إلغاء العملية
-                      </Button>
+              <div className="mt-5 space-y-4">
+                {filteredOperations.map((operation) => (
+                  <article key={operation.id} className="surface-card rounded-2xl p-5">
+                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="font-extrabold">
+                            {operationLabels[operation.operation_type]}
+                          </h2>
+                          <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-secondary-foreground">
+                            {statusLabels[operation.status]}
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
+                          {operation.reference}
+                        </p>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {operation.businesses?.name} · {formatDate(operation.created_at)}
+                        </p>
+                      </div>
+                      <div className="text-left">
+                        <strong className="text-lg text-primary">
+                          {formatMRU(operation.amount_mru)}
+                        </strong>
+                        {["pending", "confirmed"].includes(operation.status) && (
+                          <div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="mt-3"
+                              disabled={loading === operation.id}
+                              onClick={() => cancel(operation.id)}
+                            >
+                              إلغاء العملية
+                            </Button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  )}
-                </div>
+                  </article>
+                ))}
               </div>
-            </article>
-          ))}
-        </div>
           )}
         </>
       )}
