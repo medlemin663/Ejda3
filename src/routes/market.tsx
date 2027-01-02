@@ -31,8 +31,16 @@ export const Route = createFileRoute("/market")({
   validateSearch: z.object({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
-    minPrice: z.string().regex(/^\d{0,10}$/).optional().default(""),
-    maxPrice: z.string().regex(/^\d{0,10}$/).optional().default(""),
+    minPrice: z
+      .string()
+      .regex(/^\d{0,10}$/)
+      .optional()
+      .default(""),
+    maxPrice: z
+      .string()
+      .regex(/^\d{0,10}$/)
+      .optional()
+      .default(""),
     availability: z.enum(["all", "in-stock", "out-of-stock"]).optional().default("all"),
     sort: z.enum(["newest", "price-asc", "price-desc", "name"]).optional().default("newest"),
   }),
@@ -276,15 +284,51 @@ function MarketPage() {
             </div>
             <div>
               <Label htmlFor="market-min-price">أقل سعر (MRU)</Label>
-              <Input id="market-min-price" name="minPrice" type="number" min="0" max="9999999999" step="1" inputMode="numeric" key={`min-${filters.minPrice}`} defaultValue={filters.minPrice} className="mt-2" placeholder="بدون حد أدنى" />
+              <Input
+                id="market-min-price"
+                name="minPrice"
+                type="number"
+                min="0"
+                max="9999999999"
+                step="1"
+                inputMode="numeric"
+                key={`min-${filters.minPrice}`}
+                defaultValue={filters.minPrice}
+                className="mt-2"
+                placeholder="بدون حد أدنى"
+              />
             </div>
             <div>
               <Label htmlFor="market-max-price">أعلى سعر (MRU)</Label>
-              <Input id="market-max-price" name="maxPrice" type="number" min="0" max="9999999999" step="1" inputMode="numeric" key={`max-${filters.maxPrice}`} defaultValue={filters.maxPrice} className="mt-2" placeholder="بدون حد أعلى" />
+              <Input
+                id="market-max-price"
+                name="maxPrice"
+                type="number"
+                min="0"
+                max="9999999999"
+                step="1"
+                inputMode="numeric"
+                key={`max-${filters.maxPrice}`}
+                defaultValue={filters.maxPrice}
+                className="mt-2"
+                placeholder="بدون حد أعلى"
+              />
             </div>
             <div>
               <Label htmlFor="market-availability">التوفر</Label>
-              <select id="market-availability" value={filters.availability} onChange={(event) => navigateRoute({ search: { ...filters, availability: event.target.value as typeof filters.availability } })} className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm">
+              <select
+                id="market-availability"
+                value={filters.availability}
+                onChange={(event) =>
+                  navigateRoute({
+                    search: {
+                      ...filters,
+                      availability: event.target.value as typeof filters.availability,
+                    },
+                  })
+                }
+                className="mt-2 h-10 w-full rounded-md border bg-background px-3 text-sm"
+              >
                 <option value="all">كل المنتجات</option>
                 <option value="in-stock">المتوفر فقط</option>
                 <option value="out-of-stock">النافد فقط</option>
@@ -312,13 +356,25 @@ function MarketPage() {
               <Button type="submit">
                 <Search className="size-4" /> بحث
               </Button>
-              {(filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.availability !== "all" || filters.sort !== "newest") && (
+              {(filters.q ||
+                filters.city ||
+                filters.minPrice ||
+                filters.maxPrice ||
+                filters.availability !== "all" ||
+                filters.sort !== "newest") && (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() =>
                     navigateRoute({
-                      search: { q: "", city: "", sort: "newest", minPrice: "", maxPrice: "", availability: "all" },
+                      search: {
+                        q: "",
+                        city: "",
+                        sort: "newest",
+                        minPrice: "",
+                        maxPrice: "",
+                        availability: "all",
+                      },
                     })
                   }
                 >
@@ -329,7 +385,8 @@ function MarketPage() {
           </form>
           <p className="mb-4 text-xs text-muted-foreground">
             {filters.q ? `نتائج البحث عن: ${filters.q} · ` : ""}
-            البحث يأتي من الكتالوج (حتى 30 منتجاً)، وتُطبّق المدينة ونطاق السعر وحالة التوفر والفرز على النتائج.
+            البحث يأتي من الكتالوج (حتى 30 منتجاً)، وتُطبّق المدينة ونطاق السعر وحالة التوفر والفرز على
+            النتائج.
           </p>
           {products.length === 0 ? (
             <EmptyState
