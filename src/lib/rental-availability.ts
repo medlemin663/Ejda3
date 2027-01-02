@@ -49,7 +49,10 @@ export function assessRentalAvailability(
     ids.add(booking.id);
     if (parseDate(booking.startDate) === null || parseDate(booking.endDate) === null) {
       issues.push("invalid-date");
-    } else if (Date.parse(`${booking.endDate}T00:00:00.000Z`) <= Date.parse(`${booking.startDate}T00:00:00.000Z`)) {
+    } else if (
+      Date.parse(`${booking.endDate}T00:00:00.000Z`) <=
+      Date.parse(`${booking.startDate}T00:00:00.000Z`)
+    ) {
       issues.push("invalid-date-range");
     }
   }
@@ -63,7 +66,12 @@ export function assessRentalAvailability(
       if (!booking.blocksAvailability) return false;
       const bookingStart = parseDate(booking.startDate);
       const bookingEnd = parseDate(booking.endDate);
-      return bookingStart !== null && bookingEnd !== null && start < bookingEnd && bookingStart < end;
+      return (
+        bookingStart !== null &&
+        bookingEnd !== null &&
+        start < bookingEnd &&
+        bookingStart < end
+      );
     })
     .map((booking) => booking.id);
 
