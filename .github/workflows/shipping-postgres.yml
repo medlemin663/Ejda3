@@ -54,5 +54,8 @@ jobs:
       - name: Apply proposed shipping migration to isolated PostgreSQL
         run: psql --set ON_ERROR_STOP=1 --file supabase/migrations/20261230120000_timinit_parcel_shipping_foundation.sql
 
+      - name: Apply additive public timeline migration to isolated PostgreSQL
+        run: psql --set ON_ERROR_STOP=1 --file supabase/migrations/20270102120000_public_shipment_tracking_timeline.sql
+
       - name: Verify carrier isolation, shipment lifecycle and public tracking
         run: psql --set ON_ERROR_STOP=1 --file scripts/shipping-postgres-tests.sql
