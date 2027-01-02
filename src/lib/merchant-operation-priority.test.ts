@@ -44,7 +44,6 @@ describe("merchant operation follow-up priority", () => {
   });
 });
 
-
 describe("merchant operation next action", () => {
   it("guides the merchant to the action supported by each active status", async () => {
     expect(getMerchantOperationNextAction("pending")).toContain("أكّده");
