@@ -50,7 +50,6 @@ export function prioritizeMerchantOperations<T extends MerchantOperationRow>(
   };
 }
 
-
 export function getMerchantOperationNextAction(status: string): string {
   switch (status) {
     case "pending":
