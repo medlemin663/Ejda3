@@ -3,8 +3,9 @@ import { assessRentalAvailability } from "./rental-availability";
 
 describe("assessRentalAvailability", () => {
   it("allows an interval with no bookings", () => {
-    expect(assessRentalAvailability({ startDate: "2027-01-01", endDate: "2027-01-05" }, []))
-      .toEqual({ available: true, conflictingBookingIds: [], issues: [] });
+    expect(
+      assessRentalAvailability({ startDate: "2027-01-01", endDate: "2027-01-05" }, []),
+    ).toEqual({ available: true, conflictingBookingIds: [], issues: [] });
   });
 
   it("detects overlapping blocking reservations", () => {
@@ -33,10 +34,12 @@ describe("assessRentalAvailability", () => {
   });
 
   it("rejects invalid dates and reversed or empty intervals", () => {
-    expect(assessRentalAvailability({ startDate: "2027-02-30", endDate: "2027-03-02" }, []).issues)
-      .toContain("invalid-date");
-    expect(assessRentalAvailability({ startDate: "2027-01-05", endDate: "2027-01-05" }, []).issues)
-      .toContain("invalid-date-range");
+    expect(
+      assessRentalAvailability({ startDate: "2027-02-30", endDate: "2027-03-02" }, []).issues,
+    ).toContain("invalid-date");
+    expect(
+      assessRentalAvailability({ startDate: "2027-01-05", endDate: "2027-01-05" }, []).issues,
+    ).toContain("invalid-date-range");
   });
 
   it("rejects malformed booking data and duplicate identifiers", () => {
