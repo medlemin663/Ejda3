@@ -35,23 +35,27 @@ describe("checkout live catalog preflight", () => {
       ok: false,
       reason: "missing_product",
     });
-    expect(
-      reconcileCheckoutCart(cart, [{ ...liveProduct, store_id: "s2" }], "s1"),
-    ).toMatchObject({ ok: false, reason: "missing_product" });
+    expect(reconcileCheckoutCart(cart, [{ ...liveProduct, store_id: "s2" }], "s1")).toMatchObject({
+      ok: false,
+      reason: "missing_product",
+    });
   });
 
   it("rejects malformed live stock and duplicate product snapshots", () => {
-    expect(
-      reconcileCheckoutCart(cart, [{ ...liveProduct, stock: -1 }], "s1"),
-    ).toMatchObject({ ok: false, reason: "invalid_snapshot" });
-    expect(
-      reconcileCheckoutCart(cart, [...live, liveProduct], "s1"),
-    ).toMatchObject({ ok: false, reason: "invalid_snapshot" });
+    expect(reconcileCheckoutCart(cart, [{ ...liveProduct, stock: -1 }], "s1")).toMatchObject({
+      ok: false,
+      reason: "invalid_snapshot",
+    });
+    expect(reconcileCheckoutCart(cart, [...live, liveProduct], "s1")).toMatchObject({
+      ok: false,
+      reason: "invalid_snapshot",
+    });
   });
 
   it("rejects duplicate cart lines before checkout", () => {
-    expect(
-      reconcileCheckoutCart([...cart, ...cart], live, "s1"),
-    ).toMatchObject({ ok: false, reason: "invalid_snapshot" });
+    expect(reconcileCheckoutCart([...cart, ...cart], live, "s1")).toMatchObject({
+      ok: false,
+      reason: "invalid_snapshot",
+    });
   });
 });
