@@ -13,11 +13,7 @@ export type LiveProductSnapshot = {
   store_id: string;
 };
 
-export type CheckoutFailureReason =
-  | "missing_product"
-  | "invalid_snapshot"
-  | "insufficient_stock"
-  | "price_changed";
+export type CheckoutFailureReason = "missing_product" | "invalid_snapshot" | "insufficient_stock" | "price_changed";
 
 export type CheckoutPreflight =
   | { ok: true; lines: CheckoutCartLine[] }
