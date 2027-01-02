@@ -72,7 +72,9 @@ function OperationsPage() {
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-extrabold">{getOperationLabel(operation.operation_type)}</h2>
+                    <h2 className="font-extrabold">
+                      {getOperationLabel(operation.operation_type)}
+                    </h2>
                     <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-secondary-foreground">
                       {getStatusLabel(operation.status)}
                     </span>
