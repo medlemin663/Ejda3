@@ -44,6 +44,28 @@ function isCartItem(value: unknown): value is PersistedCartItem {
   );
 }
 
+export function mergeMarketCarts(
+  primary: Omit<PersistedCart, "savedAt">,
+  secondary: Omit<PersistedCart, "savedAt">,
+): Omit<PersistedCart, "savedAt"> | null {
+  if (primary.storeId !== secondary.storeId) return null;
+
+  const merged = new Map(primary.items.map((item) => [item.id, item]));
+  for (const incoming of secondary.items) {
+    const existing = merged.get(incoming.id);
+    if (existing) {
+      const quantity = existing.quantity + incoming.quantity;
+      if (quantity > existing.stock) return null;
+      merged.set(incoming.id, { ...existing, quantity });
+    } else {
+      merged.set(incoming.id, incoming);
+    }
+  }
+
+  if (merged.size > MAX_CART_ITEMS) return null;
+  return { ...primary, items: [...merged.values()] };
+}
+
 export function readMarketCart(
   storage: Pick<Storage, "getItem" | "removeItem">,
   key: string,
