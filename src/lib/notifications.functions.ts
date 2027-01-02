@@ -91,6 +91,8 @@ export const createReminder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(reminderSchema)
   .handler(async ({ context, data }) => {
+    if (new Date(data.remind_at).getTime() <= Date.now())
+      throw new Error("يجب أن يكون موعد التذكير في المستقبل");
     if (data.location_enabled && (data.latitude === null || data.longitude === null))
       throw new Error("الموقع مطلوب للتذكير الجغرافي");
     const { data: reminder, error } = await context.supabase
