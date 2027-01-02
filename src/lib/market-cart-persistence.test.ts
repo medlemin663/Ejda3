@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   clearMarketCart,
   marketCartStorageKey,
+  mergeMarketCarts,
   readMarketCart,
   writeMarketCart,
 } from "./market-cart-persistence";
@@ -63,6 +64,35 @@ describe("market cart persistence", () => {
     localStorage.setItem(KEY, JSON.stringify({ version: 1, ...cart, savedAt: NOW, items: [{}] }));
     expect(readMarketCart(localStorage, KEY, NOW)).toBeNull();
     expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+
+  it("merges a guest cart into the same signed-in store without losing quantities", () => {
+    const secondProduct = {
+      id: "33333333-3333-4333-8333-333333333333",
+      name: "منتج ثان",
+      price: 80,
+      stock: 4,
+      quantity: 1,
+    };
+    const merged = mergeMarketCarts(cart, {
+      ...cart,
+      items: [{ ...item, quantity: 1 }, secondProduct],
+    });
+    expect(merged).toEqual({
+      ...cart,
+      items: [{ ...item, quantity: 3 }, secondProduct],
+    });
+  });
+
+  it("keeps separate carts when stores differ or a merge exceeds stock", () => {
+    expect(mergeMarketCarts(cart, { ...cart, storeId: "33333333-3333-4333-8333-333333333333" })).toBeNull();
+    expect(
+      mergeMarketCarts(cart, {
+        ...cart,
+        items: [{ ...item, quantity: 4 }],
+      }),
+    ).toBeNull();
   });
 
   it("clears a cart explicitly", () => {
