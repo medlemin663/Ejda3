@@ -40,9 +40,7 @@ describe("merchant inventory health", () => {
   });
 
   it("does not include inactive stock in active inventory value or alerts", () => {
-    const result = getInventoryHealth([
-      { stock: 0, price_mru: 900, is_active: false },
-    ]);
+    const result = getInventoryHealth([{ stock: 0, price_mru: 900, is_active: false }]);
     expect(result.inactive).toBe(1);
     expect(result.outOfStock).toBe(0);
     expect(result.inventoryValueMru).toBe(0);
