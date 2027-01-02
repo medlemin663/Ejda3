@@ -3,9 +3,9 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { validateManifest, verifyBackupManifest } from "./verify-backup-manifest.mjs";
+import { validateManifest, verifyBackupManifest } from "../../scripts/verify-backup-manifest.mjs";
 
-const roots = [];
+const roots: string[] = [];
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), "timinit-backup-"));
   roots.push(root);
@@ -57,7 +57,7 @@ describe("backup manifest verification", () => {
 
   it("detects a missing file and checksum mismatch", async () => {
     const { root, manifest } = await fixture();
-    manifest.files[0].sha256 = "b".repeat(64);
+    manifest.files[0]!.sha256 = "b".repeat(64);
     const result = await verifyBackupManifest(manifest, root);
     expect(result.ok).toBe(false);
     expect(result.results[0].checksumMatches).toBe(false);
