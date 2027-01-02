@@ -12,7 +12,9 @@ export function getInventoryStockLevel(
     stock < 0 ||
     !Number.isFinite(threshold) ||
     threshold < 0
-  ) return "invalid";
+  ) {
+    return "invalid";
+  }
   if (stock === 0) return "out_of_stock";
   if (stock <= threshold) return "low";
   return "healthy";
