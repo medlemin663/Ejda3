@@ -1259,7 +1259,8 @@ function StudioPage() {
                     <p className="mt-1 text-2xl font-extrabold">
                       {ownerOperations.filter((item) =>
                         ["confirmed", "paid"].includes(item.status),
-                      ).length}
+                      ).length
+                      }
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">ابدأ تنفيذ الطلب أو الخدمة</p>
                   </article>
