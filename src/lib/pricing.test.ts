@@ -23,9 +23,9 @@ describe("M2 pricing breakdown", () => {
         expect(result.vat).toBe(expectedVat);
         expect(result.sellerNet).toBe(amount - expectedCommission - expectedVat);
         expect(result.platformNet).toBe(expectedCommission);
-        expect(
-          Math.round((result.sellerNet + result.commission + result.vat) * 100),
-        ).toBe(Math.round(amount * 100));
+        expect(Math.round((result.sellerNet + result.commission + result.vat) * 100)).toBe(
+          Math.round(amount * 100),
+        );
       });
     }
   }
@@ -79,8 +79,8 @@ describe("M2 pricing breakdown", () => {
       communeTier: "moughataa",
       amount: 12_345.67,
     });
-    expect(
-      Math.round((result.commission + result.vat + result.sellerNet) * 100),
-    ).toBe(Math.round(result.amount * 100));
+    expect(Math.round((result.commission + result.vat + result.sellerNet) * 100)).toBe(
+      Math.round(result.amount * 100),
+    );
   });
 });
