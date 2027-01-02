@@ -22,6 +22,7 @@ describe("filterServiceListings", () => {
         ...defaults,
         minPrice: "500",
         maxPrice: "1500",
+        sort: "price-asc",
       }).map((item) => item.id),
     ).toEqual(["low", "mid"]);
   });
