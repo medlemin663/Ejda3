@@ -14,8 +14,7 @@ export type LiveProductSnapshot = {
 };
 
 export type CheckoutFailureReason =
-  "missing_product" | "invalid_snapshot" | "insufficient_stock"
-  | "price_changed";
+  "missing_product" | "invalid_snapshot" | "insufficient_stock" | "price_changed";
 
 export type CheckoutPreflight =
   | { ok: true; lines: CheckoutCartLine[] }
