@@ -274,10 +274,24 @@ insert into public.brokerage_promotions (
 \ir ../migrations/20261225164135_live_database_security_regressions.sql
 \ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
 \ir ../migrations/20261229184216_harden_point_recipient_lookup.sql
+\ir ../migrations/20270102090000_harden_referral_trigger_search_path.sql
 \ir ../migrations/20261229233000_brokerage_customer_privacy.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
+
+-- SECURITY DEFINER trigger helper has an explicit trusted search path.
+do $referral_search_path$
+begin
+  if not exists (
+    select 1 from pg_proc
+    where oid = 'public.protect_business_referral()'::regprocedure
+      and proconfig @> array['search_path=public, pg_temp']::text[]
+  ) then
+    raise exception 'FAIL: referral trigger function search_path is not hardened';
+  end if;
+end;
+$referral_search_path$;
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
 set local role authenticated;
@@ -406,6 +420,53 @@ begin
 end;
 $recipient_lookup_minimization_and_rate_limit$;
 
+-- DB-09: customer-facing brokerage reads cannot reveal the original owner's identity.
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+
+do $brokerage_customer_privacy$
+declare visible_count integer; listing_row record;
+begin
+  if has_column_privilege('authenticated', 'public.brokerage_listings', 'owner_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_listings', 'business_id', 'SELECT') then
+    raise exception 'FAIL: authenticated customers can select private brokerage listing identifiers';
+  end if;
+  if not has_column_privilege('authenticated', 'public.brokerage_public_offers', 'title', 'SELECT')
+    or not has_column_privilege('authenticated', 'public.brokerage_public_offers', 'display_price_mru', 'SELECT')
+    or not has_column_privilege('authenticated', 'public.brokerage_promotions', 'budget_mru', 'SELECT') then
+    raise exception 'FAIL: authenticated customers lost required public brokerage display fields';
+  end if;
+  if has_column_privilege('authenticated', 'public.brokerage_public_offers', 'owner_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'broker_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'listing_id', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'agreement_id', 'SELECT') then
+    raise exception 'FAIL: authenticated customers can select private brokerage offer identifiers';
+  end if;
+  if has_column_privilege('authenticated', 'public.brokerage_promotions', 'requested_by', 'SELECT')
+    or has_column_privilege('authenticated', 'public.brokerage_promotions', 'reviewed_by', 'SELECT') then
+    raise exception 'FAIL: authenticated customers can identify promotion requester or reviewer';
+  end if;
+  select * into listing_row from public.get_brokerage_listings_for_user()
+  where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+  if not found or listing_row.is_mine then raise exception 'FAIL: broker listing discovery did not return safe listing context'; end if;
+  select count(*) into visible_count from public.get_my_brokerage_management_offers()
+  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff' and owner_id = '11111111-1111-4111-8111-111111111111';
+  if visible_count <> 1 then raise exception 'FAIL: a brokerage participant cannot read private offer context'; end if;
+  select count(*) into visible_count from public.get_active_brokerage_public_offers()
+  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+  if visible_count <> 1 then raise exception 'FAIL: active public brokerage offers are not discoverable'; end if;
+end;
+$brokerage_customer_privacy$;
+
+select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', true);
+do $brokerage_private_offers_are_party_scoped$
+declare visible_count integer;
+begin
+  select count(*) into visible_count from public.get_my_brokerage_management_offers()
+  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+  if visible_count <> 0 then raise exception 'FAIL: unrelated user can read private brokerage offer context'; end if;
+end;
+$brokerage_private_offers_are_party_scoped$;
+
 -- DB-01: an authenticated user may inspect their own role, not another user's role.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
@@ -478,76 +539,6 @@ begin
 end;
 $$;
 
--- DB-09: customer-facing brokerage reads cannot reveal the original owner's identity.
-select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
-
-do $brokerage_customer_privacy$
-declare
-  visible_count integer;
-  listing_row record;
-begin
-  if has_column_privilege('authenticated', 'public.brokerage_listings', 'owner_id', 'SELECT')
-    or has_column_privilege('authenticated', 'public.brokerage_listings', 'business_id', 'SELECT') then
-    raise exception 'FAIL: authenticated customers can select private brokerage listing identifiers';
-  end if;
-  if not has_column_privilege('authenticated', 'public.brokerage_public_offers', 'title', 'SELECT')
-    or not has_column_privilege('authenticated', 'public.brokerage_public_offers', 'display_price_mru', 'SELECT')
-    or not has_column_privilege('authenticated', 'public.brokerage_promotions', 'budget_mru', 'SELECT') then
-    raise exception 'FAIL: authenticated customers lost required public brokerage display fields';
-  end if;
-  if has_column_privilege('authenticated', 'public.brokerage_public_offers', 'owner_id', 'SELECT')
-    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'broker_id', 'SELECT')
-    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'listing_id', 'SELECT')
-    or has_column_privilege('authenticated', 'public.brokerage_public_offers', 'agreement_id', 'SELECT') then
-    raise exception 'FAIL: authenticated customers can select private brokerage offer identifiers';
-  end if;
-  if has_column_privilege('authenticated', 'public.brokerage_promotions', 'requested_by', 'SELECT')
-    or has_column_privilege('authenticated', 'public.brokerage_promotions', 'reviewed_by', 'SELECT') then
-    raise exception 'FAIL: authenticated customers can identify promotion requester or reviewer';
-  end if;
-
-  select * into listing_row
-  from public.get_brokerage_listings_for_user()
-  where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
-
-  if not found or listing_row.is_mine then
-    raise exception 'FAIL: broker listing discovery did not return safe listing context';
-  end if;
-
-  select count(*) into visible_count
-  from public.get_my_brokerage_management_offers()
-  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
-    and owner_id = '11111111-1111-4111-8111-111111111111';
-
-  if visible_count <> 1 then
-    raise exception 'FAIL: a brokerage participant cannot read private offer context';
-  end if;
-
-  select count(*) into visible_count
-  from public.get_active_brokerage_public_offers()
-  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
-
-  if visible_count <> 1 then
-    raise exception 'FAIL: active public brokerage offers are not discoverable';
-  end if;
-end;
-$brokerage_customer_privacy$;
-
-select set_config('request.jwt.claim.sub', '33333333-3333-4333-8333-333333333333', true);
-
-do $brokerage_private_offers_are_party_scoped$
-declare visible_count integer;
-begin
-  select count(*) into visible_count
-  from public.get_my_brokerage_management_offers()
-  where id = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
-
-  if visible_count <> 0 then
-    raise exception 'FAIL: unrelated user can read private brokerage offer context';
-  end if;
-end;
-$brokerage_private_offers_are_party_scoped$;
-
 -- DB-03: business owner may edit ordinary fields, but not self-assign a higher trust level.
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 update public.businesses
@@ -606,6 +597,17 @@ begin
   if has_function_privilege('anon', 'public.protect_business_referral()', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.protect_business_referral()', 'EXECUTE') then
     raise exception 'FAIL: API roles can execute the internal referral trigger function';
+  end if;
+  if has_function_privilege('anon', 'public.resolve_point_recipient(text)', 'EXECUTE') then
+    raise exception 'FAIL: anon can resolve point recipients';
+  end if;
+  if not has_function_privilege('authenticated', 'public.resolve_point_recipient(text)', 'EXECUTE') then
+    raise exception 'FAIL: authenticated cannot resolve a point recipient';
+  end if;
+  if has_table_privilege('anon', 'public.point_recipient_lookup_limits', 'SELECT')
+    or has_table_privilege('authenticated', 'public.point_recipient_lookup_limits', 'SELECT')
+    or has_table_privilege('authenticated', 'public.point_recipient_lookup_limits', 'INSERT') then
+    raise exception 'FAIL: API roles have direct access to the private recipient lookup limiter';
   end if;
 end;
 $anon_check$;
