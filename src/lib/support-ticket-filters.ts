@@ -1,4 +1,5 @@
-export type SupportTicketStatusFilter = "all" | "in_review" | "waiting_user" | "resolved" | "closed";
+export type SupportTicketStatusFilter =
+  "all" | "in_review" | "waiting_user" | "resolved" | "closed";
 
 export interface SupportTicketFilterRow {
   reference: string;
