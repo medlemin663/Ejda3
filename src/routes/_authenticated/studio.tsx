@@ -223,7 +223,9 @@ function StudioPage() {
     },
   });
   const inventoryHealth = getInventoryHealthSummary(inventory);
-  const visibleInventory = showLowStockOnly ? inventory.filter((product) => isLowStock(product.stock)) : inventory;
+  const visibleInventory = showLowStockOnly
+    ? inventory.filter((product) => isLowStock(product.stock))
+    : inventory;
 
   async function invalidate() {
     await queryClient.invalidateQueries({ queryKey: ["account"] });
@@ -595,9 +597,24 @@ function StudioPage() {
             </div>
             <section className="mt-8">
               <div className="mb-4 grid gap-3 sm:grid-cols-3" aria-label="ملخص حالة المخزون">
-                <div className="surface-card rounded-xl p-4"><p className="text-xs text-muted-foreground">منتجات نافدة</p><p className="mt-1 font-latin text-2xl font-extrabold">{inventoryHealth.outOfStock}</p></div>
-                <div className="surface-card rounded-xl p-4"><p className="text-xs text-muted-foreground">مخزون منخفض (5 وحدات أو أقل)</p><p className="mt-1 font-latin text-2xl font-extrabold">{inventoryHealth.lowStock}</p></div>
-                <div className="surface-card rounded-xl p-4"><p className="text-xs text-muted-foreground">مخزون سليم</p><p className="mt-1 font-latin text-2xl font-extrabold">{inventoryHealth.healthy}</p></div>
+                <div className="surface-card rounded-xl p-4">
+                  <p className="text-xs text-muted-foreground">منتجات نافدة</p>
+                  <p className="mt-1 font-latin text-2xl font-extrabold">
+                    {inventoryHealth.outOfStock}
+                  </p>
+                </div>
+                <div className="surface-card rounded-xl p-4">
+                  <p className="text-xs text-muted-foreground">مخزون منخفض (5 وحدات أو أقل)</p>
+                  <p className="mt-1 font-latin text-2xl font-extrabold">
+                    {inventoryHealth.lowStock}
+                  </p>
+                </div>
+                <div className="surface-card rounded-xl p-4">
+                  <p className="text-xs text-muted-foreground">مخزون سليم</p>
+                  <p className="mt-1 font-latin text-2xl font-extrabold">
+                    {inventoryHealth.healthy}
+                  </p>
+                </div>
               </div>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div>
@@ -605,10 +622,21 @@ function StudioPage() {
                   <h2 className="mt-1 text-xl font-extrabold">منتجات متاجرك</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant={showLowStockOnly ? "default" : "outline"} size="sm" aria-pressed={showLowStockOnly} onClick={() => setShowLowStockOnly((current) => !current)}>
+                  <Button
+                    type="button"
+                    variant={showLowStockOnly ? "default" : "outline"}
+                    size="sm"
+                    aria-pressed={showLowStockOnly}
+                    onClick={() => setShowLowStockOnly((current) => !current)}
+                  >
                     {showLowStockOnly ? "عرض كل المنتجات" : "عرض المخزون المنخفض"}
                   </Button>
-                  <Button type="button" variant="outline" size="sm" onClick={() => refetchInventory()}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => refetchInventory()}
+                  >
                     تحديث القائمة
                   </Button>
                 </div>
