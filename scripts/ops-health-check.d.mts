@@ -7,6 +7,8 @@ export interface HealthProbeResult {
   status: number;
   contentType?: string;
   isHtml?: boolean;
+  bodyValid?: boolean;
+  bodyDetail?: string;
   cacheControl?: string | null;
   edgeCacheStatus?: string | null;
   requestId?: string | null;
@@ -43,6 +45,7 @@ export function mapLimit<T, R>(
 ): Promise<R[]>;
 
 export function isRetryableStatus(status: number): boolean;
+export function validateBody(kind: string | undefined, body: Uint8Array): { ok: boolean; detail: string };
 
 export function evaluateResponse(
   response: Pick<Response, "status" | "headers">,
@@ -68,6 +71,7 @@ export function probeTarget(
     timeoutMs?: number;
     retries?: number;
     expectedStatuses?: number[];
+    expectedKind?: string;
     strictHeaders?: boolean;
     now?: () => number;
     sleep?: (milliseconds: number) => Promise<void>;
