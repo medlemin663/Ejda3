@@ -103,7 +103,7 @@ describe("shared runtime utilities", () => {
     expect(formatBytes(1024)).toContain("KB");
     expect(formatBytes(-1)).toBe("—");
     expect(formatRelativeTime("invalid")).toBe("—");
-    expect(formatRelativeTime(1_000, 61_000, "en")).toBe("1 minute ago");
+    expect(formatRelativeTime(new Date(1_000), 61_000, "en")).toBe("1 minute ago");
   });
 
   it("reports network state without requiring browser globals", () => {
