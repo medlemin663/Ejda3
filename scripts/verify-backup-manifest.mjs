@@ -21,8 +21,13 @@ export function validateManifest(manifest) {
   }
   const paths = new Set();
   for (const file of manifest.files) {
-    if (!file || typeof file.path !== "string" || path.isAbsolute(file.path) ||
-        file.path.split(/[\\/]/).includes("..") || /\0/.test(file.path)) {
+    if (
+      !file ||
+      typeof file.path !== "string" ||
+      path.isAbsolute(file.path) ||
+      file.path.split(/[\\/]/).includes("..") ||
+      /\0/.test(file.path)
+    ) {
       throw new TypeError("Backup manifest contains an unsafe relative file path.");
     }
     if (paths.has(file.path)) throw new TypeError("Backup manifest contains duplicate file paths.");
@@ -57,7 +62,9 @@ export async function verifyBackupManifest(manifest, rootDirectory) {
       const checksum = createHash("sha256").update(content).digest("hex");
       results.push({
         path: entry.path,
-        ok: metadata.isFile() && metadata.size === entry.sizeBytes &&
+        ok:
+          metadata.isFile() &&
+          metadata.size === entry.sizeBytes &&
           checksum.toLowerCase() === entry.sha256.toLowerCase(),
         sizeBytes: metadata.size,
         checksumMatches: checksum.toLowerCase() === entry.sha256.toLowerCase(),
@@ -78,7 +85,9 @@ export async function verifyBackupManifest(manifest, rootDirectory) {
 async function main() {
   const [manifestPath, rootDirectory = "."] = process.argv.slice(2);
   if (!manifestPath) {
-    throw new Error("Usage: node scripts/verify-backup-manifest.mjs <manifest.json> [backup-directory]");
+    throw new Error(
+      "Usage: node scripts/verify-backup-manifest.mjs <manifest.json> [backup-directory]",
+    );
   }
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   const result = await verifyBackupManifest(manifest, rootDirectory);
@@ -88,7 +97,9 @@ async function main() {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   main().catch((error) => {
-    process.stderr.write(`Backup verification failed: ${error instanceof Error ? error.message : "unknown error"}\n`);
+    process.stderr.write(
+      `Backup verification failed: ${error instanceof Error ? error.message : "unknown error"}\n`,
+    );
     process.exitCode = 1;
   });
 }
