@@ -7,15 +7,20 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: production-uptime
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check that the site responds
-        run: |
-          for path in / /auth /market; do
-            curl --fail --silent --show-error --max-time 30 --retry 2 \
-              --output /dev/null "https://ejda3.medlemin065.workers.dev$path"
-            echo "OK $path"
-          done
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Probe critical production routes
+        run: node scripts/ops-health-check.mjs --json
