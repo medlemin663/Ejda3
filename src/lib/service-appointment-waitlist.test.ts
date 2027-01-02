@@ -45,5 +45,17 @@ describe("service appointment waitlist contract", () => {
     expect(matchesAppointmentWaitlist(request, { ...slot, startsAt: "2027-01-15T14:00:00Z" })).toBe(
       false,
     );
+    expect(
+      matchesAppointmentWaitlist(
+        { ...request, preferredTimeFrom: "25:00", preferredTimeUntil: null },
+        slot,
+      ),
+    ).toBe(false);
+    expect(
+      matchesAppointmentWaitlist(
+        { ...request, preferredTimeFrom: "11:00", preferredTimeUntil: null },
+        slot,
+      ),
+    ).toBe(false);
   });
 });
