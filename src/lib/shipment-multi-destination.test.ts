@@ -4,12 +4,13 @@ import {
   validateMultiDestinationShipment,
 } from "./shipment-multi-destination";
 
+const secondStop = { city: "أطار", address: "وسط المدينة", recipientName: "محمد" };
 const validInput = {
   originCity: "نواكشوط",
   originAddress: "الميناء",
   stops: [
     { city: "أكجوجت", address: "السوق" },
-    { city: "أطار", address: "وسط المدينة", recipientName: "محمد" },
+    secondStop,
   ],
   pickupDate: "2027-01-05",
   note: "تسليم بالترتيب المحدد",
@@ -49,7 +50,7 @@ describe("multi-destination shipment contract", () => {
   it("rejects incomplete stops and oversized notes", () => {
     expect(
       validateMultiDestinationShipment(
-        { ...validInput, stops: [{ city: "", address: "" }, validInput.stops[1]], note: "x".repeat(501) },
+        { ...validInput, stops: [{ city: "", address: "" }, secondStop], note: "x".repeat(501) },
         "2027-01-01",
       ),
     ).toEqual(["incomplete_stop", "note_too_long"]);
