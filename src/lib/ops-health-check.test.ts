@@ -17,7 +17,7 @@ function response(
   body: string | Uint8Array = "",
 ): Response {
   const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
-  return new Response(bytes, { status, headers });
+  return new Response(bytes.slice().buffer as ArrayBuffer, { status, headers });
 }
 
 describe("operational health probes", () => {
