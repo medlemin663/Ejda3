@@ -7,6 +7,16 @@ import {
   validateListingMediaFiles,
 } from "./listing-media";
 
+function mockFile(type: string, bytes: number[]): File {
+  return {
+    type,
+    size: bytes.length,
+    slice: () => ({
+      arrayBuffer: async () => new Uint8Array(bytes).buffer,
+    }),
+  } as unknown as File;
+}
+
 describe("shared listing media validation", () => {
   it("accepts supported image metadata within limits", () => {
     const file = { type: "image/webp", size: 1024 } as File;
@@ -42,15 +52,9 @@ describe("shared listing media validation", () => {
   });
 
   it("checks binary signatures instead of trusting the declared MIME type", async () => {
-    const png = new File(
-      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
-      "valid.png",
-      { type: "image/png" },
-    );
-    const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xdb])], "valid.jpg", {
-      type: "image/jpeg",
-    });
-    const fakePng = new File(["not an image"], "fake.png", { type: "image/png" });
+    const png = mockFile("image/png", [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const jpeg = mockFile("image/jpeg", [0xff, 0xd8, 0xff, 0xdb]);
+    const fakePng = mockFile("image/png", [...new TextEncoder().encode("not an image")]);
 
     await expect(detectListingImageType(png)).resolves.toBe("image/png");
     await expect(detectListingImageType(jpeg)).resolves.toBe("image/jpeg");
