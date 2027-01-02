@@ -608,16 +608,33 @@ function StudioPage() {
                 const health = getInventoryHealth(inventory);
                 const metrics = [
                   { label: "إجمالي المنتجات", value: health.total, tone: "" },
-                  { label: "نفد المخزون", value: health.outOfStock, tone: health.outOfStock ? "text-destructive" : "" },
-                  { label: "مخزون منخفض (≤ 5)", value: health.lowStock, tone: health.lowStock ? "text-amber-600" : "" },
-                  { label: "قيمة المخزون النشط", value: formatMRU(health.inventoryValueMru), tone: "" },
+                  {
+                    label: "نفد المخزون",
+                    value: health.outOfStock,
+                    tone: health.outOfStock ? "text-destructive" : "",
+                  },
+                  {
+                    label: "مخزون منخفض (≤ 5)",
+                    value: health.lowStock,
+                    tone: health.lowStock ? "text-amber-600" : "",
+                  },
+                  {
+                    label: "قيمة المخزون النشط",
+                    value: formatMRU(health.inventoryValueMru),
+                    tone: "",
+                  },
                 ];
                 return (
-                  <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="ملخص صحة المخزون">
+                  <div
+                    className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4"
+                    aria-label="ملخص صحة المخزون"
+                  >
                     {metrics.map((metric) => (
                       <article key={metric.label} className="surface-card rounded-2xl p-4">
                         <p className="text-xs text-muted-foreground">{metric.label}</p>
-                        <p className={`mt-2 text-xl font-extrabold ${metric.tone}`}>{metric.value}</p>
+                        <p className={`mt-2 text-xl font-extrabold ${metric.tone}`}>
+                          {metric.value}
+                        </p>
                       </article>
                     ))}
                   </div>
