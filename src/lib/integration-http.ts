@@ -58,12 +58,13 @@ function delay(ms: number, signal: AbortSignal | undefined, requestId: string): 
       reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", requestId));
       return;
     }
+    let timer: ReturnType<typeof setTimeout>;
     const abort = () => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
       reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", requestId));
     };
-    const timer = setTimeout(() => {
+    timer = setTimeout(() => {
       signal?.removeEventListener("abort", abort);
       resolve();
     }, ms);
