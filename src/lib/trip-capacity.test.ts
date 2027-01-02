@@ -12,7 +12,10 @@ const snapshot: TripCapacitySnapshot = {
 describe("trip seat capacity assessment", () => {
   it("allocates only within seats not booked or held", () => {
     expect(assessTripSeatCapacity(snapshot, 3)).toMatchObject({
-      canAllocate: true, availableSeats: 3, requestedSeats: 3, issues: [],
+      canAllocate: true,
+      availableSeats: 3,
+      requestedSeats: 3,
+      issues: [],
     });
     expect(assessTripSeatCapacity(snapshot, 4).issues).toContain("capacity_exceeded");
   });
@@ -32,11 +35,15 @@ describe("trip seat capacity assessment", () => {
 
   it("rejects invalid identifiers, counts, and requested seats", () => {
     const result = assessTripSeatCapacity(
-      { ...snapshot, tripId: " ", capacity: 0, bookedSeats: -1, heldSeats: 1.5 }, 0,
+      { ...snapshot, tripId: " ", capacity: 0, bookedSeats: -1, heldSeats: 1.5 },
+      0,
     );
     expect(result.issues).toEqual([
-      "trip_id_required", "invalid_capacity", "invalid_booked_seats",
-      "invalid_held_seats", "invalid_requested_seats",
+      "trip_id_required",
+      "invalid_capacity",
+      "invalid_booked_seats",
+      "invalid_held_seats",
+      "invalid_requested_seats",
     ]);
   });
 
