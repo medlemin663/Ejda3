@@ -51,11 +51,13 @@ export function validateTripItinerary(input: TripItineraryInput): TripItineraryI
 
   const cities = [origin, ...input.stops.map((stop) => stop.city.trim()), destination];
   for (let index = 1; index < cities.length; index += 1) {
-    if (!cities[index]) {
+    const city = cities[index] ?? "";
+    const previousCity = cities[index - 1] ?? "";
+    if (!city) {
       if (index < cities.length - 1) issues.push("empty_stop_city");
       continue;
     }
-    if (cities[index].toLocaleLowerCase() === cities[index - 1].toLocaleLowerCase()) {
+    if (city.toLocaleLowerCase() === previousCity.toLocaleLowerCase()) {
       issues.push("duplicate_consecutive_city");
     }
   }
