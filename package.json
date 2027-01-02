@@ -28,7 +28,8 @@
     "docs:audit": "node scripts/docs-audit.mjs",
     "docs:audit:check": "node scripts/docs-audit.mjs --check",
     "test:coverage": "vitest run --coverage",
-    "typecheck:compat": "tsc --noEmit"
+    "typecheck:compat": "tsc --noEmit",
+    "ops:health": "node scripts/ops-health-check.mjs"
   },
   "engines": {
     "node": "24.x",
