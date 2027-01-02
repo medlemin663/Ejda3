@@ -8,6 +8,7 @@ import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/form
 import { supabase } from "@/integrations/supabase/client";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
+import { OperationStatusTimeline } from "@/components/OperationStatusTimeline";
 
 export const Route = createFileRoute("/_authenticated/operations")({
   loader: ({ context }) => context.queryClient.ensureQueryData(accountQuery()),
@@ -102,6 +103,7 @@ function OperationsPage() {
                   )}
                 </div>
               </div>
+              <OperationStatusTimeline operationId={operation.id} status={operation.status} />
             </article>
           ))}
         </div>
