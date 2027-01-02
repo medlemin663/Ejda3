@@ -90,6 +90,9 @@ export function matchesIntercityTripRequest(
   const departure = new Date(trip.departureAt);
   if (
     !Number.isFinite(departure.getTime()) ||
+    !Number.isInteger(request.passengerCount) ||
+    request.passengerCount < 1 ||
+    request.passengerCount > 8 ||
     !Number.isInteger(trip.seatsAvailable) ||
     trip.seatsAvailable < request.passengerCount
   ) {
@@ -106,6 +109,15 @@ export function matchesIntercityTripRequest(
   const time = departure.toISOString().slice(11, 16);
   const from = request.preferredDepartureFrom?.trim();
   const until = request.preferredDepartureUntil?.trim();
-  if (from && until && (time < from || time > until)) return false;
+  const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  if (
+    (from && !validTime(from)) ||
+    (until && !validTime(until)) ||
+    (from && until && from >= until) ||
+    (from && time < from) ||
+    (until && time > until)
+  ) {
+    return false;
+  }
   return true;
 }
