@@ -36,8 +36,8 @@ declare
   v_transfer_id uuid;
   v_lock uuid;
   v_request_hash text;
-  v_daily integer;
-  v_monthly integer;
+  v_daily bigint;
+  v_monthly bigint;
   v_sender_balance integer;
 begin
   if auth.uid() is null then
@@ -153,13 +153,13 @@ begin
 
   -- Evaluate limits only after acquiring the sender account lock. Transfers
   -- with different keys from the same sender therefore cannot race past limits.
-  select coalesce(sum(points), 0)::integer
+  select coalesce(sum(points), 0)
     into v_daily
     from public.point_transfers
    where sender_id = auth.uid()
      and created_at >= date_trunc('day', now());
 
-  select coalesce(sum(points), 0)::integer
+  select coalesce(sum(points), 0)
     into v_monthly
     from public.point_transfers
    where sender_id = auth.uid()
