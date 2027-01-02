@@ -11,7 +11,11 @@ type OperationStatusTimelineProps = {
 
 export function OperationStatusTimeline({ operationId, status }: OperationStatusTimelineProps) {
   const progress = getOperationProgress(status);
-  const { data: events = [], isLoading, isError } = useQuery({
+  const {
+    data: events = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["operation-events", operationId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -33,7 +37,9 @@ export function OperationStatusTimeline({ operationId, status }: OperationStatus
       {progress.terminalState ? (
         <div className="flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <span>الحالة النهائية: <strong>{getStatusLabel(progress.terminalState)}</strong></span>
+          <span>
+            الحالة النهائية: <strong>{getStatusLabel(progress.terminalState)}</strong>
+          </span>
         </div>
       ) : progress.currentStep >= 0 ? (
         <ol className="grid gap-3 sm:grid-cols-4">
@@ -47,8 +53,13 @@ export function OperationStatusTimeline({ operationId, status }: OperationStatus
                   className={`size-4 shrink-0 ${complete ? "text-primary" : current ? "text-sun" : "text-muted-foreground/50"}`}
                   aria-hidden="true"
                 />
-                <span className={complete || current ? "font-bold text-foreground" : "text-muted-foreground"}>
-                  {step.label}{current && status !== "completed" ? " · الحالية" : ""}
+                <span
+                  className={
+                    complete || current ? "font-bold text-foreground" : "text-muted-foreground"
+                  }
+                >
+                  {step.label}
+                  {current && status !== "completed" ? " · الحالية" : ""}
                 </span>
               </li>
             );
@@ -78,7 +89,10 @@ export function OperationStatusTimeline({ operationId, status }: OperationStatus
                     ? `${getStatusLabel(event.from_status)} ← ${getStatusLabel(event.to_status)}`
                     : getStatusLabel(event.to_status)}
                 </p>
-                <time className="mt-1 block text-[11px] text-muted-foreground" dateTime={event.created_at}>
+                <time
+                  className="mt-1 block text-[11px] text-muted-foreground"
+                  dateTime={event.created_at}
+                >
                   {formatDate(event.created_at)}
                 </time>
                 {event.note && <p className="mt-1 text-xs text-muted-foreground">{event.note}</p>}
