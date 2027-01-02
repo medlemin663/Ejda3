@@ -37,6 +37,7 @@
 ## الاختبارات
 
 أضيف `supabase/tests/point_transfer_idempotency_regression.sql` لاختبار:
+
 - نفس المفتاح يعيد UUID نفسه.
 - لا يحدث خصم/إضافة مزدوجان.
 - ينشأ صفا حركة نقاط فقط وإشعاران فقط.
