@@ -53,9 +53,19 @@ function exportCsv(data: Analytics) {
     ["قيمة العمليات المعلقة MRU", data.pendingValueMru],
     ["معدل الإتمام %", data.completionRate],
     ["معدل الإلغاء %", data.cancellationRate],
-    ...data.dailyTrend.map((day) => [day.day, day.count, day.completed, day.cancelled, day.valueMru]),
+    ...data.dailyTrend.map((day) => [
+      day.day,
+      day.count,
+      day.completed,
+      day.cancelled,
+      day.valueMru,
+    ]),
   ];
-  const csv = "\uFEFF" + rows.map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\r\n");
+  const csv =
+    "\uFEFF" +
+    rows
+      .map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(","))
+      .join("\r\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
@@ -103,14 +113,34 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
     { label: "ملغاة", value: numberFormat.format(data.cancelledCount), icon: XCircle },
     { label: "قيمة المكتمل", value: formatMRU(data.completedValueMru), icon: Wallet },
     { label: "قيمة المعلق", value: formatMRU(data.pendingValueMru), icon: Clock3 },
-    { label: "معدل الإتمام", value: `${percentFormat.format(data.completionRate)}%`, icon: Percent },
-    { label: "معدل الإلغاء", value: `${percentFormat.format(data.cancellationRate)}%`, icon: AlertCircle },
+    {
+      label: "معدل الإتمام",
+      value: `${percentFormat.format(data.completionRate)}%`,
+      icon: Percent,
+    },
+    {
+      label: "معدل الإلغاء",
+      value: `${percentFormat.format(data.cancellationRate)}%`,
+      icon: AlertCircle,
+    },
     { label: "متوسط قيمة العملية", value: formatMRU(data.averageOperationMru), icon: Wallet },
     { label: "وسيط قيمة العملية", value: formatMRU(data.medianOperationMru), icon: BarChart3 },
     { label: "أعلى عملية", value: formatMRU(data.largestOperationMru), icon: TrendingUp },
     { label: "أقل عملية", value: formatMRU(data.smallestOperationMru), icon: TrendingUp },
-    { label: "متوسط العمليات يومياً", value: numberFormat.format(data.averageDailyOperations), icon: CalendarDays },
-    { label: "تغير عدد العمليات", value: data.changePercent === null ? "—" : `${data.changePercent >= 0 ? "+" : ""}${percentFormat.format(data.changePercent)}%`, icon: TrendingUp, detail: "مقارنة بالفترة السابقة" },
+    {
+      label: "متوسط العمليات يومياً",
+      value: numberFormat.format(data.averageDailyOperations),
+      icon: CalendarDays,
+    },
+    {
+      label: "تغير عدد العمليات",
+      value:
+        data.changePercent === null
+          ? "—"
+          : `${data.changePercent >= 0 ? "+" : ""}${percentFormat.format(data.changePercent)}%`,
+      icon: TrendingUp,
+      detail: "مقارنة بالفترة السابقة",
+    },
   ];
 
   return (
@@ -119,7 +149,9 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
         <div>
           <p className="text-xs font-bold text-primary">MERCHANT INSIGHTS</p>
           <h2 className="mt-1 text-lg font-extrabold">أداء النشاط ومؤشرات النمو</h2>
-          <p className="mt-1 text-xs text-muted-foreground">مقارنة الفترة الحالية بالفترة السابقة المماثلة</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            مقارنة الفترة الحالية بالفترة السابقة المماثلة
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {[7, 30, 90].map((days) => (
@@ -133,73 +165,123 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
               {days} يوم
             </button>
           ))}
-          <button type="button" onClick={() => exportCsv(data)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => exportCsv(data)}
+            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold"
+          >
             <Download className="size-4" /> تصدير CSV
           </button>
         </div>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((metric) => <Metric key={metric.label} {...metric} />)}
+        {metrics.map((metric) => (
+          <Metric key={metric.label} {...metric} />
+        ))}
       </div>
 
       <div className="mt-5 grid gap-4 xl:grid-cols-2">
         <article className="rounded-xl border p-4">
           <h3 className="font-bold">اتجاه العمليات اليومي</h3>
-          <p className="mt-1 text-xs text-muted-foreground">عدد العمليات وقيمتها خلال الفترة الحالية</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            عدد العمليات وقيمتها خلال الفترة الحالية
+          </p>
           {data.dailyTrend.length ? (
             <div className="mt-4 space-y-2">
               {data.dailyTrend.slice(-14).map((day) => (
-                <div key={day.day} className="grid grid-cols-[76px_1fr_42px] items-center gap-2 text-xs">
+                <div
+                  key={day.day}
+                  className="grid grid-cols-[76px_1fr_42px] items-center gap-2 text-xs"
+                >
                   <span className="text-muted-foreground">{day.day.slice(5)}</span>
                   <div className="h-2 overflow-hidden rounded-full bg-muted">
-                    <div className="h-full rounded-full bg-primary" style={{ width: `${(day.count / peakCount) * 100}%` }} />
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${(day.count / peakCount) * 100}%` }}
+                    />
                   </div>
                   <span className="text-left font-bold tabular-nums">{day.count}</span>
                 </div>
               ))}
             </div>
-          ) : <p className="mt-4 text-sm text-muted-foreground">لا توجد عمليات في هذه الفترة.</p>}
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">
+              لا توجد عمليات في هذه الفترة.
+            </p>
+          )}
         </article>
 
         <article className="rounded-xl border p-4">
           <h3 className="font-bold">توزيع النشاط حسب أيام الأسبوع</h3>
-          <p className="mt-1 text-xs text-muted-foreground">يساعدك على اختيار أوقات العروض وتوزيع الموظفين</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            يساعدك على اختيار أوقات العروض وتوزيع الموظفين
+          </p>
           <div className="mt-4 space-y-3">
             {data.weekdayStats.map((day) => (
-              <div key={day.day} className="grid grid-cols-[70px_1fr_35px] items-center gap-2 text-xs">
+              <div
+                key={day.day}
+                className="grid grid-cols-[70px_1fr_35px] items-center gap-2 text-xs"
+              >
                 <span>{day.day}</span>
                 <div className="h-2 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary" style={{ width: `${(day.count / peakWeekdayCount) * 100}%` }} />
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${(day.count / peakWeekdayCount) * 100}%` }}
+                  />
                 </div>
                 <span className="text-left font-bold tabular-nums">{day.count}</span>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">أكثر الأيام نشاطاً: {peakDay?.day ?? "—"}</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            أكثر الأيام نشاطاً: {peakDay?.day ?? "—"}
+          </p>
         </article>
 
         <article className="rounded-xl border p-4">
           <h3 className="font-bold">أوقات الذروة</h3>
-          <p className="mt-1 text-xs text-muted-foreground">حسب ساعة تسجيل العملية، بالتوقيت العالمي UTC</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            حسب ساعة تسجيل العملية، بالتوقيت العالمي UTC
+          </p>
           <div className="mt-4 grid grid-cols-8 gap-1.5">
             {data.hourlyStats.map((count, hour) => (
-              <div key={hour} className="rounded-md bg-muted p-1 text-center" title={`${hour}:00 — ${count} عملية`}>
-                <div className="mx-auto h-8 w-full max-w-5 rounded-sm bg-primary/15" style={{ height: `${Math.max(4, (count / peakHourlyCount) * 32)}px` }} />
+              <div
+                key={hour}
+                className="rounded-md bg-muted p-1 text-center"
+                title={`${hour}:00 — ${count} عملية`}
+              >
+                <div
+                  className="mx-auto h-8 w-full max-w-5 rounded-sm bg-primary/15"
+                  style={{ height: `${Math.max(4, (count / peakHourlyCount) * 32)}px` }}
+                />
                 <span className="text-[10px] tabular-nums">{hour}</span>
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-muted-foreground">الساعة الأكثر نشاطاً: {peakHour.toString().padStart(2, "0")}:00 UTC</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            الساعة الأكثر نشاطاً: {peakHour.toString().padStart(2, "0")}:00 UTC
+          </p>
         </article>
 
         <article className="rounded-xl border p-4">
           <h3 className="font-bold">عمر العمليات المعلقة</h3>
-          <p className="mt-1 text-xs text-muted-foreground">قائمة متابعة تساعد على تقليل التأخير وفقدان العملاء</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            قائمة متابعة تساعد على تقليل التأخير وفقدان العملاء
+          </p>
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-muted p-3"><p className="text-xl font-extrabold">{data.aging.underTwoDays}</p><p className="text-[11px] text-muted-foreground">أقل من يومين</p></div>
-            <div className="rounded-lg bg-muted p-3"><p className="text-xl font-extrabold">{data.aging.twoToSevenDays}</p><p className="text-[11px] text-muted-foreground">2–7 أيام</p></div>
-            <div className="rounded-lg bg-muted p-3"><p className="text-xl font-extrabold">{data.aging.overSevenDays}</p><p className="text-[11px] text-muted-foreground">أكثر من 7</p></div>
+            <div className="rounded-lg bg-muted p-3">
+              <p className="text-xl font-extrabold">{data.aging.underTwoDays}</p>
+              <p className="text-[11px] text-muted-foreground">أقل من يومين</p>
+            </div>
+            <div className="rounded-lg bg-muted p-3">
+              <p className="text-xl font-extrabold">{data.aging.twoToSevenDays}</p>
+              <p className="text-[11px] text-muted-foreground">2–7 أيام</p>
+            </div>
+            <div className="rounded-lg bg-muted p-3">
+              <p className="text-xl font-extrabold">{data.aging.overSevenDays}</p>
+              <p className="text-[11px] text-muted-foreground">أكثر من 7</p>
+            </div>
           </div>
         </article>
       </div>
