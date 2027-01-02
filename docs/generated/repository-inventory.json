@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T20:11:38.553Z",
-  "commit": "cfe834cf4d1b751fa8c7304ede4388db912564b1",
+  "generatedAt": "2027-01-02T11:25:43.790Z",
+  "commit": "457b83cbe8b0c55340b7ffdb8a43e84e82ea5089",
   "repository": "tanstack_start_ts",
   "runtime": { "node": "24.x", "npm": ">=10.0.0" },
   "stack": {
@@ -14,14 +14,14 @@
   },
   "counts": {
     "routes": 25,
-    "libraries": 30,
+    "libraries": 32,
     "components": 55,
-    "tests": 16,
-    "migrations": 46,
+    "tests": 17,
+    "migrations": 47,
     "scripts": 4,
-    "workflows": 9,
-    "exportedSymbols": 101,
-    "markdownFiles": 33,
+    "workflows": 10,
+    "exportedSymbols": 104,
+    "markdownFiles": 34,
     "localLinks": 24,
     "brokenLocalLinks": 0
   },
@@ -228,6 +228,8 @@
     "src/lib/security-headers.test.ts",
     "src/lib/security-headers.ts",
     "src/lib/support.functions.ts",
+    "src/lib/transport-operations.test.ts",
+    "src/lib/transport-operations.ts",
     "src/lib/utils.ts",
     "src/lib/whatsapp.test.ts",
     "src/lib/whatsapp.ts",
@@ -298,6 +300,7 @@
     "src/lib/security-center.test.ts",
     "src/lib/security-findings.test.ts",
     "src/lib/security-headers.test.ts",
+    "src/lib/transport-operations.test.ts",
     "src/lib/whatsapp.test.ts",
     "src/lib/worker-version.test.ts",
     "src/test/app-routing.test.tsx",
@@ -399,6 +402,16 @@
       "likelyTestReference": true
     },
     { "module": "src/lib/support.functions.ts", "testFiles": [], "likelyTestReference": false },
+    {
+      "module": "src/lib/transport-operations.test.ts",
+      "testFiles": ["src/lib/transport-operations.test.ts"],
+      "likelyTestReference": true
+    },
+    {
+      "module": "src/lib/transport-operations.ts",
+      "testFiles": ["src/lib/transport-operations.test.ts"],
+      "likelyTestReference": true
+    },
     {
       "module": "src/lib/utils.ts",
       "testFiles": ["src/lib/safe-release-utils.test.ts"],
@@ -513,6 +526,9 @@
     { "file": "src/lib/support.functions.ts", "name": "createSupportTicket" },
     { "file": "src/lib/support.functions.ts", "name": "getSupportModerationInbox" },
     { "file": "src/lib/support.functions.ts", "name": "respondToSupportTicket" },
+    { "file": "src/lib/transport-operations.ts", "name": "tripStatusLabels" },
+    { "file": "src/lib/transport-operations.ts", "name": "canTransitionTripStatus" },
+    { "file": "src/lib/transport-operations.ts", "name": "getAllowedTripStatusTransitions" },
     { "file": "src/lib/utils.ts", "name": "cn" },
     { "file": "src/lib/whatsapp.ts", "name": "normalizeMauritaniaWhatsAppNumber" },
     { "file": "src/lib/whatsapp.ts", "name": "buildWhatsAppUrl" },
@@ -758,6 +774,11 @@
       "file": "supabase/migrations/20261225113000_live_database_security_regressions.sql",
       "history": "supabase",
       "timestamp": "20261225113000"
+    },
+    {
+      "file": "supabase/migrations/20261229110000_seed_demo_catalog.sql",
+      "history": "supabase",
+      "timestamp": "20261229110000"
     }
   ],
   "sqlObjects": {
@@ -1132,6 +1153,7 @@
     ".github/workflows/format-engineering-docs.yml",
     ".github/workflows/refresh-bun-lock.yml",
     ".github/workflows/smoke-check.yml",
+    ".github/workflows/uptime.yml",
     ".github/workflows/verify.yml"
   ],
   "configurationFiles": [

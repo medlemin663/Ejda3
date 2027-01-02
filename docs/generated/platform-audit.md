@@ -1,7 +1,7 @@
 # Generated code audit — TIMINIT
 
-- Generated UTC: 2026-12-26T20:11:38.553Z
-- Commit: cfe834cf4d1b751fa8c7304ede4388db912564b1
+- Generated UTC: 2027-01-02T11:25:43.790Z
+- Commit: 457b83cbe8b0c55340b7ffdb8a43e84e82ea5089
 - Scope: static repository scan only; no external connections.
 
 ## Summary
@@ -9,14 +9,14 @@
 | Metric           | Count |
 | ---------------- | ----: |
 | routes           |    25 |
-| libraries        |    30 |
+| libraries        |    32 |
 | components       |    55 |
-| tests            |    16 |
-| migrations       |    46 |
+| tests            |    17 |
+| migrations       |    47 |
 | scripts          |     4 |
-| workflows        |     9 |
-| exportedSymbols  |   101 |
-| markdownFiles    |    33 |
+| workflows        |    10 |
+| exportedSymbols  |   104 |
+| markdownFiles    |    34 |
 | localLinks       |    24 |
 | brokenLocalLinks |     0 |
 
@@ -79,6 +79,8 @@
 | src/lib/security-headers.test.ts        | src/lib/security-headers.test.ts                                                      |
 | src/lib/security-headers.ts             | src/lib/security-headers.test.ts                                                      |
 | src/lib/support.functions.ts            | No likely filename/content match; manual review required                              |
+| src/lib/transport-operations.test.ts    | src/lib/transport-operations.test.ts                                                  |
+| src/lib/transport-operations.ts         | src/lib/transport-operations.test.ts                                                  |
 | src/lib/utils.ts                        | src/lib/safe-release-utils.test.ts                                                    |
 | src/lib/whatsapp.test.ts                | src/lib/whatsapp.test.ts                                                              |
 | src/lib/whatsapp.ts                     | src/lib/auth-errors.test.ts, src/lib/whatsapp.test.ts                                 |
@@ -485,6 +487,7 @@
 | supabase | supabase/migrations/20261224154225_split_public_offer_rls_by_role.sql                   | 20261224154225 |
 | supabase | supabase/migrations/20261225110000_independent_business_referrals.sql                   | 20261225110000 |
 | supabase | supabase/migrations/20261225113000_live_database_security_regressions.sql               | 20261225113000 |
+| supabase | supabase/migrations/20261229110000_seed_demo_catalog.sql                                | 20261229110000 |
 
 ## Broken local documentation links
 
