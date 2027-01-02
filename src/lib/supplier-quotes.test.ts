@@ -30,9 +30,7 @@ describe("supplier quote comparison", () => {
   });
 
   it("accounts for supplier minimum order quantities", () => {
-    const result = compareSupplierQuotes(10, [
-      { ...base, minimumOrderQuantity: 25 },
-    ]);
+    const result = compareSupplierQuotes(10, [{ ...base, minimumOrderQuantity: 25 }]);
     expect(result.rankedQuotes[0]).toMatchObject({ orderedQuantity: 25 });
     expect(result.rankedQuotes[0]).toMatchObject({ excessQuantity: 15 });
     expect(result.rankedQuotes[0]).toMatchObject({ totalCostMru: 2700 });
