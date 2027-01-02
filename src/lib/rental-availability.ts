@@ -63,7 +63,9 @@ export function assessRentalAvailability(
       if (!booking.blocksAvailability) return false;
       const bookingStart = parseDate(booking.startDate);
       const bookingEnd = parseDate(booking.endDate);
-      return bookingStart !== null && bookingEnd !== null && start < bookingEnd && bookingStart < end;
+      return (
+        bookingStart !== null && bookingEnd !== null && start < bookingEnd && bookingStart < end
+      );
     })
     .map((booking) => booking.id);
 
