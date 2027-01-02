@@ -232,7 +232,6 @@ export function getAllowedShipmentStatusTransitions(
   return allowedShipmentTransitions[current];
 }
 
-
 export type ShipmentPublicTrackingEvent = {
   status: ShipmentStatus;
   created_at: string;
