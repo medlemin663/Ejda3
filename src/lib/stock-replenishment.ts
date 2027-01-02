@@ -27,9 +27,7 @@ function isFiniteNonNegative(value: number): boolean {
  * Creates a conservative purchase suggestion. It never places an order or
  * changes inventory; the merchant remains responsible for reviewing it.
  */
-export function planStockReplenishment(
-  input: StockReplenishmentInput,
-): StockReplenishmentPlan {
+export function planStockReplenishment(input: StockReplenishmentInput): StockReplenishmentPlan {
   const {
     averageDailySales,
     currentStock,
@@ -41,7 +39,13 @@ export function planStockReplenishment(
     budgetMru = null,
   } = input;
 
-  const quantities = [averageDailySales, currentStock, incomingStock, leadTimeDays, safetyStockDays];
+  const quantities = [
+    averageDailySales,
+    currentStock,
+    incomingStock,
+    leadTimeDays,
+    safetyStockDays,
+  ];
   if (!quantities.every(isFiniteNonNegative)) {
     throw new Error("أدخل قيماً رقمية غير سالبة وصحيحة");
   }
@@ -76,9 +80,7 @@ export function planStockReplenishment(
   const estimatedCostMru = recommendedQuantity * unitCostMru;
   const unfundedQuantity = Math.max(0, packRoundedNeed - recommendedQuantity);
   const daysOfCover =
-    averageDailySales > 0
-      ? (currentStock + incomingStock) / averageDailySales
-      : null;
+    averageDailySales > 0 ? (currentStock + incomingStock) / averageDailySales : null;
 
   return {
     targetStock,
