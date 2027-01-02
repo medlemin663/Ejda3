@@ -23,9 +23,9 @@ describe("operational health probes", () => {
   });
 
   it("redacts credentials, query strings and fragments from URLs", () => {
-    expect(
-      redactUrl("https://user:pass@example.com/path?token=secret#fragment"),
-    ).toBe("https://example.com/path");
+    expect(redactUrl("https://user:pass@example.com/path?token=secret#fragment")).toBe(
+      "https://example.com/path",
+    );
   });
 
   it("computes p50 and p95 without mutating input", () => {
@@ -59,11 +59,7 @@ describe("operational health probes", () => {
     const result = evaluateResponse(response(200, { "content-type": "text/html" }));
     expect(result.ok).toBe(true);
     expect(result.isHtml).toBe(true);
-    expect(result.missingSecurityHeaders).toEqual([
-      "nosniff",
-      "referrerPolicy",
-      "frameProtection",
-    ]);
+    expect(result.missingSecurityHeaders).toEqual(["nosniff", "referrerPolicy", "frameProtection"]);
   });
 
   it("passes when expected response headers are present", () => {
