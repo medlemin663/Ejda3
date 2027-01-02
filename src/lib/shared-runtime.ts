@@ -15,7 +15,9 @@ export async function withTimeout<T>(
   timeoutMs: number,
   message = "انتهت مهلة العملية.",
 ): Promise<T> {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be positive");
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new RangeError("timeoutMs must be positive");
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -39,14 +41,21 @@ export async function withRetry<T>(
   } = {},
 ): Promise<T> {
   const attempts = Math.max(1, Math.floor(options.attempts ?? 3));
-  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const sleep =
+    options.sleep ??
+    ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   for (let attempt = 1; ; attempt++) {
     try {
       return await operation(attempt);
     } catch (error) {
       const failureCount = attempt;
-      if (attempt >= attempts || !(options.shouldRetry?.(failureCount, error) ?? true)) throw error;
-      const delay = Math.max(0, options.delayMs?.(failureCount, error) ?? 250 * 2 ** (failureCount - 1));
+      if (attempt >= attempts || !(options.shouldRetry?.(failureCount, error) ?? true)) {
+        throw error;
+      }
+      const delay = Math.max(
+        0,
+        options.delayMs?.(failureCount, error) ?? 250 * 2 ** (failureCount - 1),
+      );
       if (delay > 0) await sleep(delay);
     }
   }
@@ -63,9 +72,11 @@ export function createSingleFlight<TArgs extends readonly unknown[], TResult>(
     if (existing) return existing;
     const request = Promise.resolve().then(() => operation(...args));
     pending.set(key, request);
-    void request.finally(() => {
-      if (pending.get(key) === request) pending.delete(key);
-    }).catch(() => undefined);
+    void request
+      .finally(() => {
+        if (pending.get(key) === request) pending.delete(key);
+      })
+      .catch(() => undefined);
     return request;
   };
 }
@@ -75,14 +86,16 @@ export async function mapWithConcurrency<T, R>(
   concurrency: number,
   mapper: (item: T, index: number) => Promise<R>,
 ): Promise<R[]> {
-  if (!Number.isInteger(concurrency) || concurrency < 1) throw new RangeError("concurrency must be >= 1");
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new RangeError("concurrency must be >= 1");
+  }
   const results = new Array<R>(items.length);
   let nextIndex = 0;
   const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
     while (true) {
       const index = nextIndex++;
       if (index >= items.length) return;
-      results[index] = await mapper(items[index]!, index);
+      results[index] = await mapper(items[index] as T, index);
     }
   });
   await Promise.all(workers);
@@ -90,7 +103,7 @@ export async function mapWithConcurrency<T, R>(
 }
 
 export function safeJsonParse<T>(value: string | null | undefined, fallback: T): T {
-  if (value == null) return fallback;
+  if (value === null || value === undefined) return fallback;
   try {
     return JSON.parse(value) as T;
   } catch {
@@ -99,25 +112,57 @@ export function safeJsonParse<T>(value: string | null | undefined, fallback: T):
 }
 
 export function namespacedStorageKey(namespace: string, key: string, version = 1): string {
-  const clean = (part: string) => part.trim().replace(/[^a-zA-Z0-9:_-]/g, "_").slice(0, 80);
-  if (!Number.isInteger(version) || version < 1) throw new RangeError("version must be a positive integer");
+  const clean = (part: string) =>
+    part
+      .trim()
+      .replace(/[^a-zA-Z0-9:_-]/g, "_")
+      .slice(0, 80);
+  if (!Number.isInteger(version) || version < 1) {
+    throw new RangeError("version must be a positive integer");
+  }
   return `timinit:${clean(namespace)}:v${version}:${clean(key)}`;
 }
 
 export function safeStorageGet(storage: Storage | undefined, key: string): string | null {
-  try { return storage?.getItem(key) ?? null; } catch { return null; }
+  try {
+    return storage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function safeStorageSet(storage: Storage | undefined, key: string, value: string): boolean {
-  try { if (!storage) return false; storage.setItem(key, value); return true; } catch { return false; }
+  try {
+    if (!storage) return false;
+    storage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function safeStorageRemove(storage: Storage | undefined, key: string): boolean {
-  try { if (!storage) return false; storage.removeItem(key); return true; } catch { return false; }
+  try {
+    if (!storage) return false;
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function replaceControlCharacters(value: string, replacement: string): string {
+  return Array.from(value, (character) => {
+    const code = character.charCodeAt(0);
+    return code < 32 || code === 127 ? replacement : character;
+  }).join("");
 }
 
 export function normalizeSearchText(value: string, maxLength = 120): string {
-  return value.normalize("NFKC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLength);
+  return replaceControlCharacters(value.normalize("NFKC"), " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
 }
 
 export function clampPageSize(value: number, minimum = 1, maximum = 100): number {
@@ -139,7 +184,11 @@ export function dedupeBy<T, K>(items: readonly T[], keyOf: (item: T) => K): T[] 
   });
 }
 
-export function mergePageItems<T, K>(current: readonly T[], incoming: readonly T[], keyOf: (item: T) => K): T[] {
+export function mergePageItems<T, K>(
+  current: readonly T[],
+  incoming: readonly T[],
+  keyOf: (item: T) => K,
+): T[] {
   const merged = new Map<K, T>();
   for (const item of current) merged.set(keyOf(item), item);
   for (const item of incoming) merged.set(keyOf(item), item);
@@ -159,8 +208,10 @@ export function safeExternalUrl(value: string, allowedHosts?: readonly string[])
 }
 
 export function sanitizeFilename(value: string, maxLength = 120): string {
-  const cleaned = value.normalize("NFKC").replace(/[\\/\u0000-\u001f\u007f]/g, "_")
-    .replace(/\.\./g, "_").replace(/[^\p{L}\p{N}._ -]/gu, "_").trim();
+  const normalized = replaceControlCharacters(value.normalize("NFKC"), "_")
+    .replace(/[\\/]/g, "_")
+    .replace(/\.\./g, "_");
+  const cleaned = normalized.replace(/[^\p{L}\p{N}._ -]/gu, "_").trim();
   return (cleaned || "file").slice(0, maxLength);
 }
 
@@ -170,11 +221,18 @@ export function formatBytes(bytes: number): string {
   const units = ["KB", "MB", "GB", "TB"];
   let amount = bytes / 1024;
   let unit = 0;
-  while (amount >= 1024 && unit < units.length - 1) { amount /= 1024; unit++; }
+  while (amount >= 1024 && unit < units.length - 1) {
+    amount /= 1024;
+    unit++;
+  }
   return `${new Intl.NumberFormat("ar-MR-u-nu-latn", { maximumFractionDigits: 1 }).format(amount)} ${units[unit]}`;
 }
 
-export function formatRelativeTime(value: string | Date, now = Date.now(), locale = "ar-MR"): string {
+export function formatRelativeTime(
+  value: string | Date,
+  now = Date.now(),
+  locale = "ar-MR",
+): string {
   const timestamp = value instanceof Date ? value.getTime() : Date.parse(value);
   if (!Number.isFinite(timestamp)) return "—";
   const seconds = Math.round((timestamp - now) / 1000);
@@ -188,14 +246,17 @@ export function formatRelativeTime(value: string | Date, now = Date.now(), local
 }
 
 export function getNetworkState(): "online" | "offline" | "unknown" {
-  if (typeof navigator === "undefined" || typeof navigator.onLine !== "boolean") return "unknown";
+  if (typeof navigator === "undefined" || typeof navigator.onLine !== "boolean") {
+    return "unknown";
+  }
   return navigator.onLine ? "online" : "offline";
 }
 
 export function subscribeToNetwork(
   listener: (state: "online" | "offline") => void,
-  target: Pick<Window, "addEventListener" | "removeEventListener"> | undefined =
-    typeof window === "undefined" ? undefined : window,
+  target:
+    | Pick<Window, "addEventListener" | "removeEventListener">
+    | undefined = typeof window === "undefined" ? undefined : window,
 ): () => void {
   if (!target) return () => undefined;
   const online = () => listener("online");
@@ -218,5 +279,6 @@ export function maskContact(value: string, visibleStart = 2, visibleEnd = 2): st
   const start = Math.max(0, Math.min(clean.length, visibleStart));
   const end = Math.max(0, Math.min(clean.length - start, visibleEnd));
   if (start + end >= clean.length) return clean;
-  return `${clean.slice(0, start)}${"•".repeat(Math.max(3, clean.length - start - end))}${end ? clean.slice(-end) : ""}`;
+  const masked = "•".repeat(Math.max(3, clean.length - start - end));
+  return `${clean.slice(0, start)}${masked}${end ? clean.slice(-end) : ""}`;
 }
