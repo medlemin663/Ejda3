@@ -8,7 +8,7 @@ import {
   probeTarget,
   redactUrl,
   runHealthChecks,
-} from "./ops-health-check.mjs";
+} from "../../scripts/ops-health-check.mjs";
 
 function response(status = 200, headers = {}) {
   return { status, headers: new Headers(headers) };
