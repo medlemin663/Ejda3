@@ -44,22 +44,35 @@ export function assessServiceBookingCancellation(input: {
     !Number.isSafeInteger(lateCancellationFeeBps) ||
     lateCancellationFeeBps < 0 ||
     lateCancellationFeeBps > 10_000
-  ) return invalid();
+  ) {
+    return invalid();
+  }
 
   const freeUntil = start - freeCancellationMinutes * 60_000;
   const freeCancellationUntil = new Date(freeUntil).toISOString();
 
   if (input.status === "cancelled" || input.status === "completed") {
-    return { allowed: false, reason: "terminal_booking", feeAmount: 0, refundAmount: 0, freeCancellationUntil };
+    return {
+      allowed: false,
+      reason: "terminal_booking",
+      feeAmount: 0,
+      refundAmount: 0,
+      freeCancellationUntil,
+    };
   }
 
   if (now >= start) {
-    return { allowed: false, reason: "appointment_started", feeAmount: 0, refundAmount: 0, freeCancellationUntil };
+    return {
+      allowed: false,
+      reason: "appointment_started",
+      feeAmount: 0,
+      refundAmount: 0,
+      freeCancellationUntil,
+    };
   }
 
-  const feeAmount = now <= freeUntil
-    ? 0
-    : Math.ceil((input.paidAmount * lateCancellationFeeBps) / 10_000);
+  const feeAmount =
+    now <= freeUntil ? 0 : Math.ceil((input.paidAmount * lateCancellationFeeBps) / 10_000);
 
   return {
     allowed: true,
