@@ -62,7 +62,9 @@ function NotificationsPage() {
     recurrence: "none" as "none" | "daily" | "weekly" | "monthly",
   });
   const [notificationSearch, setNotificationSearch] = useState("");
-  const [reminderFilter, setReminderFilter] = useState<"active" | "overdue" | "upcoming" | "completed" | "cancelled">("active");
+  const [reminderFilter, setReminderFilter] = useState<
+    "active" | "overdue" | "upcoming" | "completed" | "cancelled"
+  >("active");
   const [reminderBusy, setReminderBusy] = useState<string | null>(null);
   const [notificationSort, setNotificationSort] = useState<"newest" | "priority">("newest");
   const [preferences, setPreferences] = useState<
@@ -113,8 +115,10 @@ function NotificationsPage() {
   const visibleReminders = filterReminderList(data.reminders, reminderFilter, reminderNow);
   const reminderCounts = {
     active: data.reminders.filter((item) => item.status === "active").length,
-    overdue: data.reminders.filter((item) => getReminderBucket(item, reminderNow) === "overdue").length,
-    upcoming: data.reminders.filter((item) => getReminderBucket(item, reminderNow) === "upcoming").length,
+    overdue: data.reminders.filter((item) => getReminderBucket(item, reminderNow) === "overdue")
+      .length,
+    upcoming: data.reminders.filter((item) => getReminderBucket(item, reminderNow) === "upcoming")
+      .length,
     completed: data.reminders.filter((item) => item.status === "completed").length,
     cancelled: data.reminders.filter((item) => item.status === "cancelled").length,
   };
@@ -389,13 +393,15 @@ function NotificationsPage() {
           </form>
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
-              {([
-                ["active", `النشطة (${reminderCounts.active})`],
-                ["overdue", `المتأخرة (${reminderCounts.overdue})`],
-                ["upcoming", `القادمة (${reminderCounts.upcoming})`],
-                ["completed", `المكتملة (${reminderCounts.completed})`],
-                ["cancelled", `الملغاة (${reminderCounts.cancelled})`],
-              ] as const).map(([value, label]) => (
+              {(
+                [
+                  ["active", `النشطة (${reminderCounts.active})`],
+                  ["overdue", `المتأخرة (${reminderCounts.overdue})`],
+                  ["upcoming", `القادمة (${reminderCounts.upcoming})`],
+                  ["completed", `المكتملة (${reminderCounts.completed})`],
+                  ["cancelled", `الملغاة (${reminderCounts.cancelled})`],
+                ] as const
+              ).map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
@@ -410,38 +416,43 @@ function NotificationsPage() {
               <div className="surface-card rounded-2xl p-6 text-center text-sm text-muted-foreground">
                 لا توجد تذكيرات ضمن هذا التصنيف.
               </div>
-            ) : visibleReminders.map((item) => (
-              <article key={item.id} className="surface-card rounded-2xl p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-bold">{item.title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
-                    <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock3 className="size-4" />
-                      {formatDate(item.remind_at)}
-                    </p>
-                    {item.location_enabled && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-primary">
-                        <MapPin className="size-4" />
-                        تذكير جغرافي بموافقتك
+            ) : (
+              visibleReminders.map((item) => (
+                <article key={item.id} className="surface-card rounded-2xl p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold">{item.title}</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+                      <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                        <Clock3 className="size-4" />
+                        {formatDate(item.remind_at)}
                       </p>
-                    )}
+                      {item.location_enabled && (
+                        <p className="mt-1 flex items-center gap-1 text-xs text-primary">
+                          <MapPin className="size-4" />
+                          تذكير جغرافي بموافقتك
+                        </p>
+                      )}
+                    </div>
+                    <select
+                      value={item.status}
+                      disabled={reminderBusy !== null}
+                      onChange={(e) =>
+                        updateReminder(
+                          item.id,
+                          e.target.value as "active" | "completed" | "cancelled",
+                        )
+                      }
+                      className="rounded-lg border bg-background px-2 py-1 text-xs disabled:opacity-50"
+                    >
+                      <option value="active">نشط</option>
+                      <option value="completed">مكتمل</option>
+                      <option value="cancelled">ملغى</option>
+                    </select>
                   </div>
-                  <select
-                    value={item.status}
-                    disabled={reminderBusy !== null}
-                    onChange={(e) =>
-                      updateReminder(item.id, e.target.value as "active" | "completed" | "cancelled")
-                    }
-                    className="rounded-lg border bg-background px-2 py-1 text-xs disabled:opacity-50"
-                  >
-                    <option value="active">نشط</option>
-                    <option value="completed">مكتمل</option>
-                    <option value="cancelled">ملغى</option>
-                  </select>
-                </div>
-              </article>
-            ))}
+                </article>
+              ))
+            )}
           </div>
         </div>
       )}
