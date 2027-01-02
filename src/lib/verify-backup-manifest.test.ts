@@ -60,7 +60,7 @@ describe("backup manifest verification", () => {
     manifest.files[0]!.sha256 = "b".repeat(64);
     const result = await verifyBackupManifest(manifest, root);
     expect(result.ok).toBe(false);
-    expect(result.results[0].checksumMatches).toBe(false);
+    expect(result.results[0]!.checksumMatches).toBe(false);
   });
 
   it("rejects invalid timestamps and empty file lists", () => {
