@@ -7,13 +7,23 @@ describe("merchant discount campaign rules", () => {
   it("calculates a percentage discount and rounds to the nearest centime", () => {
     expect(
       calculateMerchantDiscount(1250, { kind: "percentage", value: 12.5 }, now),
-    ).toEqual({ eligible: true, subtotalMru: 1250, discountMru: 156.25, totalMru: 1093.75 });
+    ).toEqual({
+      eligible: true,
+      subtotalMru: 1250,
+      discountMru: 156.25,
+      totalMru: 1093.75,
+    });
   });
 
   it("applies fixed discounts without allowing the total to become negative", () => {
     expect(
       calculateMerchantDiscount(80, { kind: "fixed", value: 120 }, now),
-    ).toEqual({ eligible: true, subtotalMru: 80, discountMru: 80, totalMru: 0 });
+    ).toEqual({
+      eligible: true,
+      subtotalMru: 80,
+      discountMru: 80,
+      totalMru: 0,
+    });
   });
 
   it("enforces minimum subtotal and maximum discount", () => {
@@ -25,11 +35,7 @@ describe("merchant discount campaign rules", () => {
       ),
     ).toEqual({ eligible: true, subtotalMru: 500, discountMru: 75, totalMru: 425 });
     expect(
-      calculateMerchantDiscount(
-        399,
-        { kind: "fixed", value: 20, minimumSubtotalMru: 400 },
-        now,
-      ),
+      calculateMerchantDiscount(399, { kind: "fixed", value: 20, minimumSubtotalMru: 400 }, now),
     ).toEqual({ eligible: false, reason: "below_minimum" });
   });
 
