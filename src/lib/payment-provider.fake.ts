@@ -1,9 +1,9 @@
-import { isWebhookTimestampFresh } from "./payment-provider";
-import type {
-  CheckoutInput,
-  CheckoutSession,
-  PaymentProvider,
-  PaymentWebhookPayload,
+import {
+  isWebhookTimestampFresh,
+  type CheckoutInput,
+  type CheckoutSession,
+  type PaymentProvider,
+  type PaymentWebhookPayload,
 } from "./payment-provider";
 
 /**
@@ -43,7 +43,9 @@ export class FakePaymentProvider implements PaymentProvider {
     );
     const hex = signature.slice(7);
     if (!/^[0-9a-f]{64}$/i.test(hex)) return null;
-    const bytes = new Uint8Array(hex.match(/.{2}/g)!.map((part) => Number.parseInt(part, 16)));
+    const matchedBytes = hex.match(/.{2}/g);
+    if (!matchedBytes) return null;
+    const bytes = new Uint8Array(matchedBytes.map((part) => Number.parseInt(part, 16)));
     const signatureBuffer = new ArrayBuffer(bytes.byteLength);
     new Uint8Array(signatureBuffer).set(bytes);
     const bodyBuffer = new ArrayBuffer(rawBody.byteLength);
@@ -68,7 +70,9 @@ export class FakePaymentProvider implements PaymentProvider {
       event["amount"] <= 0 ||
       event["currency"] !== "MRU" ||
       typeof event["deliveryId"] !== "string"
-    ) return null;
+    ) {
+      return null;
+    }
 
     return event as PaymentWebhookPayload;
   }
