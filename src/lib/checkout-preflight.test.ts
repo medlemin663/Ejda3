@@ -12,7 +12,10 @@ const live = [liveProduct];
 
 describe("checkout live catalog preflight", () => {
   it("accepts unchanged prices and sufficient live stock", () => {
-    expect(reconcileCheckoutCart(cart, live, "s1")).toEqual({ ok: true, lines: cart });
+    expect(reconcileCheckoutCart(cart, live, "s1")).toEqual({
+      ok: true,
+      lines: [{ ...cart[0], stock: 4 }],
+    });
   });
 
   it("blocks checkout and refreshes the line when the price changed", () => {
