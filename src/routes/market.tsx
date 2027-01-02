@@ -317,35 +317,89 @@ function MarketPage() {
             البحث يأتي من الكتالوج، وتُطبّق المدينة والفرز على النتائج المعروضة (حتى 30 منتجاً).
           </p>
           {comparedProducts.length > 0 && (
-            <section className="surface-card mb-5 rounded-2xl p-4 sm:p-5" aria-labelledby="compare-heading">
+            <section
+              className="surface-card mb-5 rounded-2xl p-4 sm:p-5"
+              aria-labelledby="compare-heading"
+            >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-bold text-primary">PRODUCT COMPARISON</p>
-                  <h2 id="compare-heading" className="mt-1 text-lg font-extrabold">مقارنة المنتجات</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">قارن السعر والتوفر والمتجر قبل اتخاذ قرار الشراء.</p>
+                  <h2 id="compare-heading" className="mt-1 text-lg font-extrabold">
+                    مقارنة المنتجات
+                  </h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    قارن السعر والتوفر والمتجر قبل اتخاذ قرار الشراء.
+                  </p>
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={() => setComparedIds([])}>مسح المقارنة</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setComparedIds([])}>
+                  مسح المقارنة
+                </Button>
               </div>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[520px] text-right text-sm">
                   <thead>
                     <tr className="border-b">
-                      <th scope="col" className="p-3 text-muted-foreground">المعيار</th>
+                      <th scope="col" className="p-3 text-muted-foreground">
+                        المعيار
+                      </th>
                       {comparedProducts.map((item) => (
                         <th scope="col" key={item.id} className="p-3 align-top">
                           <div className="flex items-start justify-between gap-2">
                             <span>{item.name}</span>
-                            <button type="button" onClick={() => toggleCompare(item.id)} aria-label={`إزالة ${item.name} من المقارنة`} className="text-xs text-destructive">إزالة</button>
+                            <button
+                              type="button"
+                              onClick={() => toggleCompare(item.id)}
+                              aria-label={`إزالة ${item.name} من المقارنة`}
+                              className="text-xs text-destructive"
+                            >
+                              إزالة
+                            </button>
                           </div>
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="border-b"><th scope="row" className="p-3 text-muted-foreground">السعر</th>{comparedProducts.map((item) => <td key={item.id} className="p-3 font-bold text-primary">{formatMRU(item.price_mru)}</td>)}</tr>
-                    <tr className="border-b"><th scope="row" className="p-3 text-muted-foreground">المخزون</th>{comparedProducts.map((item) => <td key={item.id} className="p-3">{item.stock > 0 ? `متوفر (${item.stock})` : "نفد المخزون"}</td>)}</tr>
-                    <tr className="border-b"><th scope="row" className="p-3 text-muted-foreground">المتجر</th>{comparedProducts.map((item) => <td key={item.id} className="p-3">{item.stores?.name || "—"}</td>)}</tr>
-                    <tr><th scope="row" className="p-3 text-muted-foreground">المدينة</th>{comparedProducts.map((item) => <td key={item.id} className="p-3">{item.stores?.city || "—"}</td>)}</tr>
+                    <tr className="border-b">
+                      <th scope="row" className="p-3 text-muted-foreground">
+                        السعر
+                      </th>
+                      {comparedProducts.map((item) => (
+                        <td key={item.id} className="p-3 font-bold text-primary">
+                          {formatMRU(item.price_mru)}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr className="border-b">
+                      <th scope="row" className="p-3 text-muted-foreground">
+                        المخزون
+                      </th>
+                      {comparedProducts.map((item) => (
+                        <td key={item.id} className="p-3">
+                          {item.stock > 0 ? `متوفر (${item.stock})` : "نفد المخزون"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr className="border-b">
+                      <th scope="row" className="p-3 text-muted-foreground">
+                        المتجر
+                      </th>
+                      {comparedProducts.map((item) => (
+                        <td key={item.id} className="p-3">
+                          {item.stores?.name || "—"}
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" className="p-3 text-muted-foreground">
+                        المدينة
+                      </th>
+                      {comparedProducts.map((item) => (
+                        <td key={item.id} className="p-3">
+                          {item.stores?.city || "—"}
+                        </td>
+                      ))}
+                    </tr>
                   </tbody>
                 </table>
               </div>
