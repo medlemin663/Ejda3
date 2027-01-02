@@ -284,6 +284,312 @@ export type Database = {
           },
         ]
       }
+      capability_application_documents: {
+        Row: {
+          application_id: string
+          created_at: string
+          document_code: string
+          file_size_bytes: number | null
+          id: string
+          mime_type: string | null
+          original_file_name: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          storage_path: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          document_code: string
+          file_size_bytes?: number | null
+          id?: string
+          mime_type?: string | null
+          original_file_name?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          storage_path: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          document_code?: string
+          file_size_bytes?: number | null
+          id?: string
+          mime_type?: string | null
+          original_file_name?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          storage_path?: string
+        }
+        Relationships: []
+      }
+      capability_applications: {
+        Row: {
+          activated_at: string | null
+          applicant_id: string
+          business_id: string | null
+          capability_id: string
+          created_at: string
+          expires_at: string | null
+          fee_currency: string
+          fee_paid: number
+          fee_required: number
+          fee_status: string
+          id: string
+          metadata: Json
+          reason_text: string | null
+          rejection_reason: string | null
+          requirements_snapshot: Json
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          activated_at?: string | null
+          applicant_id: string
+          business_id?: string | null
+          capability_id: string
+          created_at?: string
+          expires_at?: string | null
+          fee_currency?: string
+          fee_paid?: number
+          fee_required?: number
+          fee_status?: string
+          id?: string
+          metadata?: Json
+          reason_text?: string | null
+          rejection_reason?: string | null
+          requirements_snapshot?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string | null
+          applicant_id?: string
+          business_id?: string | null
+          capability_id?: string
+          created_at?: string
+          expires_at?: string | null
+          fee_currency?: string
+          fee_paid?: number
+          fee_required?: number
+          fee_status?: string
+          id?: string
+          metadata?: Json
+          reason_text?: string | null
+          rejection_reason?: string | null
+          requirements_snapshot?: Json
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      capability_requirements: {
+        Row: {
+          calculation_base: string | null
+          capability_id: string
+          commission_rate: number | null
+          commission_type: string | null
+          created_at: string
+          document_code: string | null
+          document_name_ar: string | null
+          document_required: boolean
+          exempt_below: number
+          fee_amount: number | null
+          fee_currency: string
+          fee_frequency: string | null
+          id: string
+          is_required: boolean
+          max_commission: number | null
+          min_commission: number
+          reason_max_chars: number | null
+          reason_min_chars: number | null
+          reason_prompt: string | null
+          requirement_type: string
+          sort_order: number
+          tiers: Json | null
+        }
+        Insert: {
+          calculation_base?: string | null
+          capability_id: string
+          commission_rate?: number | null
+          commission_type?: string | null
+          created_at?: string
+          document_code?: string | null
+          document_name_ar?: string | null
+          document_required?: boolean
+          exempt_below?: number
+          fee_amount?: number | null
+          fee_currency?: string
+          fee_frequency?: string | null
+          id?: string
+          is_required?: boolean
+          max_commission?: number | null
+          min_commission?: number
+          reason_max_chars?: number | null
+          reason_min_chars?: number | null
+          reason_prompt?: string | null
+          requirement_type: string
+          sort_order?: number
+          tiers?: Json | null
+        }
+        Update: {
+          calculation_base?: string | null
+          capability_id?: string
+          commission_rate?: number | null
+          commission_type?: string | null
+          created_at?: string
+          document_code?: string | null
+          document_name_ar?: string | null
+          document_required?: boolean
+          exempt_below?: number
+          fee_amount?: number | null
+          fee_currency?: string
+          fee_frequency?: string | null
+          id?: string
+          is_required?: boolean
+          max_commission?: number | null
+          min_commission?: number
+          reason_max_chars?: number | null
+          reason_min_chars?: number | null
+          reason_prompt?: string | null
+          requirement_type?: string
+          sort_order?: number
+          tiers?: Json | null
+        }
+        Relationships: []
+      }
+      capability_taxonomy: {
+        Row: {
+          code: string
+          classification_code: string | null
+          classification_system: string | null
+          color: string | null
+          country: string
+          created_at: string
+          default_limits: Json
+          entity_types: string[]
+          icon: string | null
+          id: string
+          is_active: boolean
+          kyc_level: number
+          level: number
+          name_ar: string
+          name_en: string | null
+          name_fr: string | null
+          operational_tags: string[]
+          parent_id: string | null
+          region: string | null
+          sort_order: number
+          taxonomy_version: string
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          classification_code?: string | null
+          classification_system?: string | null
+          color?: string | null
+          country?: string
+          created_at?: string
+          default_limits?: Json
+          entity_types?: string[]
+          icon?: string | null
+          id: string
+          is_active?: boolean
+          kyc_level?: number
+          level?: number
+          name_ar: string
+          name_en?: string | null
+          name_fr?: string | null
+          operational_tags?: string[]
+          parent_id?: string | null
+          region?: string | null
+          sort_order?: number
+          taxonomy_version?: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          classification_code?: string | null
+          classification_system?: string | null
+          color?: string | null
+          country?: string
+          created_at?: string
+          default_limits?: Json
+          entity_types?: string[]
+          icon?: string | null
+          id?: string
+          is_active?: boolean
+          kyc_level?: number
+          level?: number
+          name_ar?: string
+          name_en?: string | null
+          name_fr?: string | null
+          operational_tags?: string[]
+          parent_id?: string | null
+          region?: string | null
+          sort_order?: number
+          taxonomy_version?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      entity_capabilities: {
+        Row: {
+          activated_at: string | null
+          applicant_id: string
+          application_id: string | null
+          business_id: string | null
+          capability_id: string
+          created_at: string
+          custom_limits: Json
+          expires_at: string | null
+          id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          activated_at?: string | null
+          applicant_id: string
+          application_id?: string | null
+          business_id?: string | null
+          capability_id: string
+          created_at?: string
+          custom_limits?: Json
+          expires_at?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string | null
+          applicant_id?: string
+          application_id?: string | null
+          business_id?: string | null
+          capability_id?: string
+          created_at?: string
+          custom_limits?: Json
+          expires_at?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string

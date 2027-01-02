@@ -583,3 +583,25 @@
     break-inside: avoid;
   }
 }
+
+/* Mobile-first interaction and accessibility baseline */
+@layer base {
+  @media (max-width: 767px) {
+    button,
+    [role="button"],
+    nav a {
+      min-height: 48px;
+    }
+  }
+  :where(input, select, textarea) {
+    scroll-margin-block: 6rem;
+  }
+}
+@utility safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-reduced-data: reduce) {
+  .hero-pattern {
+    background-image: none;
+  }
+}

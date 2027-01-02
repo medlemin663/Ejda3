@@ -23,6 +23,7 @@ import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/form
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/EmptyState";
 import { SecurityCard } from "@/components/SecurityCard";
@@ -191,6 +192,9 @@ function AccountPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <a href="/capabilities">أنشطتي وتفعيل القدرات</a>
+          </Button>
           <Button variant="outline" onClick={() => setEditingProfile((value) => !value)}>
             {editingProfile ? "إغلاق التعديل" : "تعديل الملف الشخصي"}
           </Button>
