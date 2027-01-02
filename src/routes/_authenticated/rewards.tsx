@@ -85,16 +85,19 @@ function RewardsPage() {
     event.preventDefault();
     if (!recipient || transferMutation.isPending) return;
     const fingerprint = `${recipient.id}:${Number(transferAmount)}`;
-    if (transferKeyRef.current?.fingerprint !== fingerprint) {
-      transferKeyRef.current = { fingerprint, key: crypto.randomUUID() };
-    }
+    const existingTransferKey = transferKeyRef.current;
+    const idempotencyKey =
+      existingTransferKey?.fingerprint === fingerprint
+        ? existingTransferKey.key
+        : crypto.randomUUID();
+    transferKeyRef.current = { fingerprint, key: idempotencyKey };
     try {
       await transferMutation.mutateAsync({
         data: {
           recipientId: recipient.id,
           points: Number(transferAmount),
           password: transferPassword,
-          idempotencyKey: transferKeyRef.current.key,
+          idempotencyKey,
         },
       });
       transferKeyRef.current = null;
