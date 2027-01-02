@@ -23,8 +23,9 @@ describe("operational health probes", () => {
   });
 
   it("redacts credentials, query strings and fragments from URLs", () => {
-    expect(redactUrl("https://user:pass@example.com/path?token=secret#fragment"))
-      .toBe("https://example.com/path");
+    expect(
+      redactUrl("https://user:pass@example.com/path?token=secret#fragment"),
+    ).toBe("https://example.com/path");
   });
 
   it("computes p50 and p95 without mutating input", () => {
@@ -58,21 +59,28 @@ describe("operational health probes", () => {
     const result = evaluateResponse(response(200, { "content-type": "text/html" }));
     expect(result.ok).toBe(true);
     expect(result.isHtml).toBe(true);
-    expect(result.missingSecurityHeaders).toEqual(["nosniff", "referrerPolicy", "frameProtection"]);
+    expect(result.missingSecurityHeaders).toEqual([
+      "nosniff",
+      "referrerPolicy",
+      "frameProtection",
+    ]);
   });
 
   it("passes when expected response headers are present", () => {
-    const result = evaluateResponse(response(200, {
-      "content-type": "text/html",
-      "x-content-type-options": "nosniff",
-      "referrer-policy": "strict-origin-when-cross-origin",
-      "x-frame-options": "SAMEORIGIN",
-    }));
+    const result = evaluateResponse(
+      response(200, {
+        "content-type": "text/html",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-frame-options": "SAMEORIGIN",
+      }),
+    );
     expect(result.missingSecurityHeaders).toEqual([]);
   });
 
   it("retries network failures with bounded backoff", async () => {
-    const fetchImpl = vi.fn()
+    const fetchImpl = vi
+      .fn()
       .mockRejectedValueOnce(new TypeError("network"))
       .mockResolvedValueOnce(response(200));
     const sleep = vi.fn(async () => undefined);
@@ -89,7 +97,8 @@ describe("operational health probes", () => {
   });
 
   it("retries transient server responses but not client errors", async () => {
-    const retrying = vi.fn()
+    const retrying = vi
+      .fn()
       .mockResolvedValueOnce(response(503))
       .mockResolvedValueOnce(response(200));
     const sleep = vi.fn(async () => undefined);
@@ -119,8 +128,12 @@ describe("operational health probes", () => {
   });
 
   it("rejects cross-origin and malformed probe paths", async () => {
-    await expect(probeTarget("//evil.example", { origin: "https://example.com" })).rejects.toThrow();
-    await expect(probeTarget("https://evil.example", { origin: "https://example.com" })).rejects.toThrow();
+    await expect(
+      probeTarget("//evil.example", { origin: "https://example.com" }),
+    ).rejects.toThrow();
+    await expect(
+      probeTarget("https://evil.example", { origin: "https://example.com" }),
+    ).rejects.toThrow();
   });
 
   it("summarizes target results and latency percentiles", async () => {
@@ -128,12 +141,15 @@ describe("operational health probes", () => {
       origin: "https://example.com",
       paths: DEFAULT_TARGETS,
       fetchImpl: vi.fn().mockResolvedValue(response(200)),
-      now: (() => { let value = 10; return () => value++; })(),
+      now: (() => {
+        let value = 10;
+        return () => value++;
+      })(),
       dateNow: () => new Date("2027-01-02T00:00:00.000Z"),
     });
     expect(report.ok).toBe(true);
-    expect(report.total).toBe(3);
-    expect(report.passed).toBe(3);
+    expect(report.total).toBe(5);
+    expect(report.passed).toBe(5);
     expect(report.latencyMs.p95).toBeGreaterThanOrEqual(0);
   });
 });
