@@ -205,11 +205,7 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="mt-4 text-sm text-muted-foreground">
-              لا توجد عمليات في هذه الفترة.
-            </p>
-          )}
+          ) : <p className="mt-4 text-sm text-muted-foreground">لا توجد عمليات في هذه الفترة.</p>}
         </article>
 
         <article className="rounded-xl border p-4">
@@ -290,19 +286,36 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
         <article className="rounded-xl border p-4">
           <h3 className="font-bold">آخر العمليات</h3>
           <div className="mt-3 divide-y">
-            {data.recentOperations.length ? data.recentOperations.map((operation, index) => (
-              <div key={`${operation.createdAt ?? "unknown"}-${index}`} className="flex items-center justify-between gap-3 py-2 text-sm">
-                <div><p className="font-semibold">{operation.status}</p><p className="text-xs text-muted-foreground">{operation.createdAt ? new Date(operation.createdAt).toLocaleString("en-GB") : "وقت غير متاح"}</p></div>
-                <span className="font-bold tabular-nums">{formatMRU(operation.amountMru)}</span>
-              </div>
-            )) : <p className="py-3 text-sm text-muted-foreground">لا توجد عمليات حديثة.</p>}
+            {data.recentOperations.length ? (
+              data.recentOperations.map((operation, index) => (
+                <div
+                  key={`${operation.createdAt ?? "unknown"}-${index}`}
+                  className="flex items-center justify-between gap-3 py-2 text-sm"
+                >
+                  <div>
+                    <p className="font-semibold">{operation.status}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {operation.createdAt
+                        ? new Date(operation.createdAt).toLocaleString("en-GB")
+                        : "وقت غير متاح"}
+                    </p>
+                  </div>
+                  <span className="font-bold tabular-nums">{formatMRU(operation.amountMru)}</span>
+                </div>
+              ))
+            ) : (
+              <p className="py-3 text-sm text-muted-foreground">لا توجد عمليات حديثة.</p>
+            )}
           </div>
         </article>
         <article className="rounded-xl border p-4">
           <h3 className="font-bold">اقتراحات لتحسين الأداء</h3>
           <ul className="mt-3 space-y-3">
             {data.recommendations.map((recommendation) => (
-              <li key={recommendation} className="flex gap-2 text-sm leading-6"><TrendingUp className="mt-1 size-4 shrink-0 text-primary" />{recommendation}</li>
+              <li key={recommendation} className="flex gap-2 text-sm leading-6">
+                <TrendingUp className="mt-1 size-4 shrink-0 text-primary" />
+                {recommendation}
+              </li>
             ))}
           </ul>
         </article>
@@ -310,8 +323,12 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
 
       <p className="mt-4 text-xs leading-5 text-muted-foreground">
         معدلات الإتمام والإلغاء محسوبة من العمليات المنتهية فقط. القيم تشغيلية وليست أرباحاً صافية أو إثباتاً للتحصيل النقدي. أوقات الذروة معروضة UTC.
-        {data.latestOperationAt ? ` آخر تحديث للبيانات: ${new Date(data.latestOperationAt).toLocaleString("en-GB")}.` : ""}
-        {data.capped ? " تنبيه: تم بلوغ حد 3000 سجل؛ قد لا تشمل النتائج كل العمليات في الفترتين." : ""}
+        {data.latestOperationAt
+          ? ` آخر تحديث للبيانات: ${new Date(data.latestOperationAt).toLocaleString("en-GB")}.`
+          : ""}
+        {data.capped
+          ? " تنبيه: تم بلوغ حد 3000 سجل؛ قد لا تشمل النتائج كل العمليات في الفترتين."
+          : ""}
       </p>
     </section>
   );
