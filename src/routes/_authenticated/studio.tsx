@@ -12,6 +12,7 @@ import {
   BusFront,
   CalendarCheck2,
   ClipboardList,
+  Clock3,
   Copy,
   Package,
   Plus,
@@ -38,6 +39,10 @@ import { EmptyState } from "@/components/EmptyState";
 import { StudioOverview } from "@/components/StudioOverview";
 import { MerchantAnalytics } from "@/components/MerchantAnalytics";
 import { getMerchantAnalytics } from "@/lib/merchant-analytics.functions";
+import {
+  getMerchantOperationNextAction,
+  prioritizeMerchantOperations,
+} from "@/lib/merchant-operation-priority";
 import { createSupportTicket } from "@/lib/support.functions";
 import {
   createListingMediaSignedUrl,
@@ -105,6 +110,10 @@ function StudioPage() {
       return rows;
     },
   });
+  const ownerOperationPriority = prioritizeMerchantOperations(ownerOperations);
+  const readyOperationCount = ownerOperations.filter((item) =>
+    ["confirmed", "paid"].includes(item.status),
+  ).length;
   const storeIds = business?.stores.map((store) => store.id) ?? [];
   const { data: inventory = [], refetch: refetchInventory } = useQuery({
     queryKey: ["studio-inventory", business?.id],
@@ -1229,71 +1238,124 @@ function StudioPage() {
                 action={false}
               />
             ) : (
-              <div className="space-y-4">
-                {ownerOperations.map((operation) => (
-                  <article key={operation.id} className="surface-card rounded-2xl p-5">
-                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-extrabold">
-                            {operationLabels[operation.operation_type]}
-                          </h2>
-                          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
-                            {statusLabels[operation.status]}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {operation.businesses?.name} · {formatDate(operation.created_at)}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                          {operation.reference}
-                        </p>
-                      </div>
-                      <strong className="text-primary">{formatMRU(operation.amount_mru)}</strong>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                      {operation.status === "pending" && (
-                        <Button
-                          size="sm"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "confirmed")}
-                        >
-                          تأكيد
-                        </Button>
-                      )}
-                      {["confirmed", "paid"].includes(operation.status) && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "in_progress")}
-                        >
-                          بدء التنفيذ
-                        </Button>
-                      )}
-                      {["confirmed", "paid", "in_progress"].includes(operation.status) && (
-                        <Button
-                          size="sm"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "completed")}
-                        >
-                          إكمال العملية
-                        </Button>
-                      )}
-                      {["pending", "confirmed"].includes(operation.status) && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "cancelled")}
-                        >
-                          إلغاء
-                        </Button>
-                      )}
-                    </div>
+              <>
+                <section
+                  aria-label="ملخص الإجراءات المطلوبة"
+                  className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                >
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">تحتاج إلى متابعة زمنية</p>
+                    <p className="mt-1 text-2xl font-extrabold text-primary">
+                      {ownerOperationPriority.needsFollowUpCount}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">بحسب عمر الطلب أو العملية</p>
                   </article>
-                ))}
-              </div>
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">بانتظار قرارك</p>
+                    <p className="mt-1 text-2xl font-extrabold">
+                      {ownerOperations.filter((item) => item.status === "pending").length}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">راجع الطلب وأكّده أو ألغِه</p>
+                  </article>
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">جاهزة لبدء التنفيذ</p>
+                    <p className="mt-1 text-2xl font-extrabold">{readyOperationCount}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">ابدأ تنفيذ الطلب أو الخدمة</p>
+                  </article>
+                  <article className="surface-card rounded-2xl p-4">
+                    <p className="text-xs text-muted-foreground">قيد التنفيذ</p>
+                    <p className="mt-1 text-2xl font-extrabold">
+                      {ownerOperations.filter((item) => item.status === "in_progress").length}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      أكمل بعد التسليم أو الإنجاز الفعلي
+                    </p>
+                  </article>
+                </section>
+                <div className="space-y-4">
+                  {ownerOperationPriority.operations.map((operation) => (
+                    <article key={operation.id} className="surface-card rounded-2xl p-5">
+                      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className="font-extrabold">
+                              {operationLabels[operation.operation_type]}
+                            </h2>
+                            <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
+                              {statusLabels[operation.status]}
+                            </span>
+                          </div>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {operation.businesses?.name} · {formatDate(operation.created_at)}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                            {operation.reference}
+                          </p>
+                          <p className="mt-2 text-xs font-semibold text-primary">
+                            الإجراء التالي: {getMerchantOperationNextAction(operation.status)}
+                          </p>
+                          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                            <span className="inline-flex items-center gap-1">
+                              <Clock3 className="size-3.5" aria-hidden="true" />
+                              {operation.ageHours === null
+                                ? "العمر غير متاح"
+                                : operation.ageHours < 24
+                                  ? `منذ ${Math.floor(operation.ageHours)} ساعة`
+                                  : `منذ ${Math.floor(operation.ageHours / 24)} يوم`}
+                            </span>
+                            {operation.needsFollowUp && (
+                              <span className="rounded-full bg-amber-100 px-2 py-1 font-bold text-amber-900">
+                                تحتاج متابعة
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <strong className="text-primary">{formatMRU(operation.amount_mru)}</strong>
+                      </div>
+                      <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+                        {operation.status === "pending" && (
+                          <Button
+                            size="sm"
+                            disabled={transitioning !== null}
+                            onClick={() => transition(operation.id, "confirmed")}
+                          >
+                            تأكيد
+                          </Button>
+                        )}
+                        {["confirmed", "paid"].includes(operation.status) && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={transitioning !== null}
+                            onClick={() => transition(operation.id, "in_progress")}
+                          >
+                            بدء التنفيذ
+                          </Button>
+                        )}
+                        {["confirmed", "paid", "in_progress"].includes(operation.status) && (
+                          <Button
+                            size="sm"
+                            disabled={transitioning !== null}
+                            onClick={() => transition(operation.id, "completed")}
+                          >
+                            إكمال العملية
+                          </Button>
+                        )}
+                        {["pending", "confirmed"].includes(operation.status) && (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={transitioning !== null}
+                            onClick={() => transition(operation.id, "cancelled")}
+                          >
+                            إلغاء
+                          </Button>
+                        )}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </>
             )}
           </div>
         )}
