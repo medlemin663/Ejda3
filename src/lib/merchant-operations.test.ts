@@ -36,39 +36,49 @@ const rows: MerchantOperationInboxRow[] = [
 
 describe("filterMerchantOperations", () => {
   it("scopes the inbox to the selected business", () => {
-    expect(filterMerchantOperations(rows, {
-      businessId: "business-a",
-      status: "all",
-      search: "",
-    }).map((row) => row.id)).toEqual(["1", "2"]);
+    expect(
+      filterMerchantOperations(rows, {
+        businessId: "business-a",
+        status: "all",
+        search: "",
+      }).map((row) => row.id),
+    ).toEqual(["1", "2"]);
   });
 
   it("filters by exact operation status", () => {
-    expect(filterMerchantOperations(rows, {
-      businessId: "business-a",
-      status: "pending",
-      search: "",
-    }).map((row) => row.id)).toEqual(["1"]);
+    expect(
+      filterMerchantOperations(rows, {
+        businessId: "business-a",
+        status: "pending",
+        search: "",
+      }).map((row) => row.id),
+    ).toEqual(["1"]);
   });
 
   it("searches references, operation types, and business names case-insensitively", () => {
-    expect(filterMerchantOperations(rows, {
-      businessId: null,
-      status: "all",
-      search: "tim-20",
-    }).map((row) => row.id)).toEqual(["3"]);
-    expect(filterMerchantOperations(rows, {
-      businessId: null,
-      status: "all",
-      search: "موعد خدمة",
-    }).map((row) => row.id)).toEqual(["2"]);
+    expect(
+      filterMerchantOperations(rows, {
+        businessId: null,
+        status: "all",
+        search: "tim-20",
+      }).map((row) => row.id),
+    ).toEqual(["3"]);
+    expect(
+      filterMerchantOperations(rows, {
+        businessId: null,
+        status: "all",
+        search: "موعد خدمة",
+      }).map((row) => row.id),
+    ).toEqual(["2"]);
   });
 
   it("combines business, status, and search filters", () => {
-    expect(filterMerchantOperations(rows, {
-      businessId: "business-a",
-      status: "in_progress",
-      search: "101",
-    }).map((row) => row.id)).toEqual(["2"]);
+    expect(
+      filterMerchantOperations(rows, {
+        businessId: "business-a",
+        status: "in_progress",
+        search: "101",
+      }).map((row) => row.id),
+    ).toEqual(["2"]);
   });
 });
