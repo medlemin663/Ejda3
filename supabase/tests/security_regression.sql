@@ -175,6 +175,7 @@ values (
 
 \ir ../migrations/20261225164135_live_database_security_regressions.sql
 \ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
+\ir ../migrations/20261229184216_harden_point_recipient_lookup.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
@@ -380,6 +381,17 @@ begin
   if has_function_privilege('anon', 'public.protect_business_referral()', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.protect_business_referral()', 'EXECUTE') then
     raise exception 'FAIL: API roles can execute the internal referral trigger function';
+  end if;
+  if has_function_privilege('anon', 'public.resolve_point_recipient(text)', 'EXECUTE') then
+    raise exception 'FAIL: anon can resolve point recipients';
+  end if;
+  if not has_function_privilege('authenticated', 'public.resolve_point_recipient(text)', 'EXECUTE') then
+    raise exception 'FAIL: authenticated cannot resolve a point recipient';
+  end if;
+  if has_table_privilege('anon', 'public.point_recipient_lookup_limits', 'SELECT')
+    or has_table_privilege('authenticated', 'public.point_recipient_lookup_limits', 'SELECT')
+    or has_table_privilege('authenticated', 'public.point_recipient_lookup_limits', 'INSERT') then
+    raise exception 'FAIL: API roles have direct access to the private recipient lookup limiter';
   end if;
 end;
 $anon_check$;
