@@ -19,8 +19,7 @@ export interface MerchantPricingResult {
 }
 
 export type MerchantPricingAssessment =
-  | MerchantPricingResult
-  | { valid: false; reason: "invalid_input" | "target_margin_unreachable" };
+  MerchantPricingResult | { valid: false; reason: "invalid_input" | "target_margin_unreachable" };
 
 function isMoney(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0;
@@ -33,13 +32,7 @@ function isMoney(value: number): boolean {
 export function calculateMerchantUnitEconomics(
   input: MerchantPricingInput,
 ): MerchantPricingAssessment {
-  const {
-    salePrice,
-    unitCost,
-    otherVariableCost,
-    platformFeeBps,
-    targetNetMarginBps,
-  } = input;
+  const { salePrice, unitCost, otherVariableCost, platformFeeBps, targetNetMarginBps } = input;
 
   if (
     !isMoney(salePrice) ||
@@ -66,13 +59,9 @@ export function calculateMerchantUnitEconomics(
   }
 
   const netProfitPerUnit = salePrice - totalVariableCost;
-  const netMarginBps = Number(
-    (BigInt(netProfitPerUnit) * 10_000n) / BigInt(salePrice),
-  );
+  const netMarginBps = Number((BigInt(netProfitPerUnit) * 10_000n) / BigInt(salePrice));
   const markupBps =
-    baseCost === 0
-      ? null
-      : Number((BigInt(netProfitPerUnit) * 10_000n) / BigInt(baseCost));
+    baseCost === 0 ? null : Number((BigInt(netProfitPerUnit) * 10_000n) / BigInt(baseCost));
 
   let recommendedPrice: number | null = null;
   if (targetNetMarginBps !== undefined) {
@@ -81,9 +70,7 @@ export function calculateMerchantUnitEconomics(
       return { valid: false, reason: "target_margin_unreachable" };
     }
     const priceNumerator = BigInt(baseCost) * 10_000n;
-    recommendedPrice = Number(
-      (priceNumerator + BigInt(denominator) - 1n) / BigInt(denominator),
-    );
+    recommendedPrice = Number((priceNumerator + BigInt(denominator) - 1n) / BigInt(denominator));
     if (!Number.isSafeInteger(recommendedPrice)) {
       return { valid: false, reason: "invalid_input" };
     }
