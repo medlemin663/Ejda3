@@ -3,7 +3,35 @@
 // No authentication secrets are required or printed.
 import { pathToFileURL } from "node:url";
 
-export const DEFAULT_TARGETS = ["/", "/auth", "/market", "/manifest.webmanifest", "/sw.js"];
+export const DEFAULT_TARGETS = [
+  "/",
+  "/auth",
+  "/market",
+  "/download",
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/icons/icon-512.png",
+  "/icons/icon-192.png",
+  "/icons/maskable-512.png",
+  "/.well-known/assetlinks.json",
+  "/sitemap.xml",
+  "/robots.txt",
+];
+
+const EXPECTED_KINDS = new Map([
+  ["/", "html"],
+  ["/auth", "html"],
+  ["/market", "html"],
+  ["/download", "html"],
+  ["/manifest.webmanifest", "json"],
+  ["/sw.js", "text"],
+  ["/icons/icon-512.png", "png"],
+  ["/icons/icon-192.png", "png"],
+  ["/icons/maskable-512.png", "png"],
+  ["/.well-known/assetlinks.json", "json"],
+  ["/sitemap.xml", "xml"],
+  ["/robots.txt", "text"],
+]);
 
 export function normalizeOrigin(value) {
   const url = new URL(value);
@@ -61,7 +89,6 @@ export function isRetryableStatus(status) {
 
 export function evaluateResponse(response, expected = [200]) {
   const contentType = response.headers?.get?.("content-type") ?? "";
-  const isHtml = contentType.toLowerCase().includes("text/html");
   const securityHeaders = {
     nosniff: Boolean(response.headers?.get?.("x-content-type-options")),
     referrerPolicy: Boolean(response.headers?.get?.("referrer-policy")),
@@ -74,7 +101,7 @@ export function evaluateResponse(response, expected = [200]) {
     ok: expected.includes(response.status),
     status: response.status,
     contentType,
-    isHtml,
+    isHtml: contentType.toLowerCase().includes("text/html"),
     cacheControl: response.headers?.get?.("cache-control") ?? null,
     edgeCacheStatus:
       response.headers?.get?.("cf-cache-status") ?? response.headers?.get?.("x-cache") ?? null,
@@ -87,6 +114,43 @@ export function evaluateResponse(response, expected = [200]) {
   };
 }
 
+export function validateBody(kind, body) {
+  if (!kind) return { ok: true, detail: "status only" };
+  if (kind === "png") {
+    const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
+    const valid =
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a;
+    return { ok: valid, detail: valid ? `PNG ${bytes.length}B` : "invalid PNG signature" };
+  }
+  const text = new TextDecoder().decode(body);
+  if (kind === "json") {
+    try {
+      JSON.parse(text);
+      return { ok: true, detail: "valid JSON" };
+    } catch {
+      return { ok: false, detail: "invalid JSON" };
+    }
+  }
+  if (kind === "html") {
+    const valid = /<!doctype\\s+html|<html[\\s>]/i.test(text);
+    return { ok: valid, detail: valid ? "HTML served" : "response is not HTML" };
+  }
+  if (kind === "xml") {
+    const valid = /<\\?xml[\\s>]|<urlset[\\s>]|<sitemapindex[\\s>]/i.test(text);
+    return { ok: valid, detail: valid ? "XML served" : "response is not expected XML" };
+  }
+  const valid = text.trim().length > 0;
+  return { ok: valid, detail: valid ? "non-empty text" : "empty response body" };
+}
+
 export async function probeTarget(path, options = {}) {
   const {
     origin,
@@ -94,6 +158,7 @@ export async function probeTarget(path, options = {}) {
     timeoutMs = 12_000,
     retries = 2,
     expectedStatuses = [200],
+    expectedKind = EXPECTED_KINDS.get(path),
     strictHeaders = false,
     now = () => performance.now(),
     sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -111,8 +176,8 @@ export async function probeTarget(path, options = {}) {
     try {
       const response = await fetchImpl(url, {
         method: "GET",
-        redirect: "manual",
-        headers: { accept: "text/html,application/json;q=0.9,*/*;q=0.8" },
+        redirect: "follow",
+        headers: { accept: "text/html,application/json,application/xml,text/plain,*/*;q=0.8" },
         signal: AbortSignal.timeout(timeoutMs),
       });
       const latencyMs = Math.max(0, now() - started);
@@ -121,8 +186,15 @@ export async function probeTarget(path, options = {}) {
         await sleep(Math.min(250 * 2 ** attempt, 2_000));
         continue;
       }
+      let bodyCheck = { ok: true, detail: "status only" };
+      if (evaluation.ok && expectedKind) {
+        const body = new Uint8Array(await response.arrayBuffer());
+        bodyCheck = validateBody(expectedKind, body);
+      }
       const pass =
-        evaluation.ok && (!strictHeaders || evaluation.missingSecurityHeaders.length === 0);
+        evaluation.ok &&
+        bodyCheck.ok &&
+        (!strictHeaders || evaluation.missingSecurityHeaders.length === 0);
       return {
         path,
         url: redactUrl(url),
@@ -130,6 +202,8 @@ export async function probeTarget(path, options = {}) {
         attempts: attempt + 1,
         latencyMs: Math.round(latencyMs * 100) / 100,
         ...evaluation,
+        bodyValid: bodyCheck.ok,
+        bodyDetail: bodyCheck.detail,
       };
     } catch (error) {
       lastError = error;
@@ -179,21 +253,24 @@ async function main() {
   const strictHeaders = process.argv.includes("--strict-headers");
   const report = await runHealthChecks({ strictHeaders });
   if (json) {
-    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    process.stdout.write(JSON.stringify(report, null, 2) + "\\n");
   } else {
     for (const result of report.results) {
       const state = result.pass ? "PASS" : "FAIL";
       const latency = result.latencyMs === null ? "n/a" : `${result.latencyMs}ms`;
       process.stdout.write(
-        `${state} ${result.path}: HTTP ${result.status} ${latency} attempts=${result.attempts}\n`,
+        `${state} ${result.path}: HTTP ${result.status} ${latency} attempts=${result.attempts}\\n`,
       );
-      if (result.missingSecurityHeaders?.length) {
-        process.stdout.write(`  missing headers: ${result.missingSecurityHeaders.join(", ")}\n`);
+      if (result.bodyDetail && !result.bodyValid) {
+        process.stdout.write(`  body: ${result.bodyDetail}\\n`);
       }
-      if (result.error) process.stdout.write(`  error: ${result.error}\n`);
+      if (result.missingSecurityHeaders?.length) {
+        process.stdout.write(`  missing headers: ${result.missingSecurityHeaders.join(", ")}\\n`);
+      }
+      if (result.error) process.stdout.write(`  error: ${result.error}\\n`);
     }
     process.stdout.write(
-      `\nOperational health: ${report.passed}/${report.total} passed; p95=${report.latencyMs.p95 ?? "n/a"}ms\n`,
+      `\\nOperational health: ${report.passed}/${report.total} passed; p95=${report.latencyMs.p95 ?? "n/a"}ms\\n`,
     );
   }
   process.exitCode = report.ok ? 0 : 1;
@@ -202,7 +279,7 @@ async function main() {
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   main().catch((error) => {
     process.stderr.write(
-      `Health check failed: ${error instanceof Error ? error.message : "unknown error"}\n`,
+      `Health check failed: ${error instanceof Error ? error.message : "unknown error"}\\n`,
     );
     process.exitCode = 1;
   });
