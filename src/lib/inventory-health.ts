@@ -19,9 +19,7 @@ export function getInventoryHealth(
   lowStockThreshold = 5,
 ): InventoryHealth {
   const threshold =
-    Number.isSafeInteger(lowStockThreshold) && lowStockThreshold >= 1
-      ? lowStockThreshold
-      : 5;
+    Number.isSafeInteger(lowStockThreshold) && lowStockThreshold >= 1 ? lowStockThreshold : 5;
 
   return items.reduce<InventoryHealth>(
     (summary, item) => {
