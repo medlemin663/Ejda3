@@ -13,15 +13,13 @@ describe("service appointment note prompts", () => {
   });
 
   it("returns a prompt as the first note when the field is empty", () => {
-    expect(appendAppointmentNote("  ", "أحتاج الخدمة في المنزل")).toBe(
-      "أحتاج الخدمة في المنزل",
-    );
+    expect(appendAppointmentNote("  ", "أحتاج الخدمة في المنزل")).toBe("أحتاج الخدمة في المنزل");
   });
 
   it("does not append a prompt already present", () => {
-    expect(appendAppointmentNote("يرجى التواصل معي قبل الوصول", "يرجى التواصل معي قبل الوصول")).toBe(
-      "يرجى التواصل معي قبل الوصول",
-    );
+    expect(
+      appendAppointmentNote("يرجى التواصل معي قبل الوصول", "يرجى التواصل معي قبل الوصول"),
+    ).toBe("يرجى التواصل معي قبل الوصول");
   });
 
   it("respects the configured character limit", () => {
