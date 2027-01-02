@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  commissionByCategory,
-  computeBreakdown,
-  geoFactor,
-  PRICING_VAT_RATE,
-} from "./pricing";
+import { commissionByCategory, computeBreakdown, geoFactor, PRICING_VAT_RATE } from "./pricing";
 
 describe("M2 pricing breakdown", () => {
   for (const [category, baseRate] of Object.entries(commissionByCategory)) {
