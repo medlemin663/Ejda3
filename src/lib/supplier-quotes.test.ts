@@ -19,17 +19,17 @@ describe("supplier quote comparison", () => {
       { ...base, supplierId: "supplier-b", supplierName: "المورد ب", unitPriceMru: 110, transportCostMru: 0 },
     ]);
     expect(result.bestValueSupplierId).toBe("supplier-b");
-    expect(result.rankedQuotes[0].landedUnitCostMru).toBe(110);
-    expect(result.rankedQuotes[1].landedUnitCostMru).toBe(120);
+    expect(result.rankedQuotes[0]).toMatchObject({ landedUnitCostMru: 110 });
+    expect(result.rankedQuotes[1]).toMatchObject({ landedUnitCostMru: 120 });
   });
 
   it("accounts for supplier minimum order quantities", () => {
     const result = compareSupplierQuotes(10, [
       { ...base, minimumOrderQuantity: 25 },
     ]);
-    expect(result.rankedQuotes[0].orderedQuantity).toBe(25);
-    expect(result.rankedQuotes[0].excessQuantity).toBe(15);
-    expect(result.rankedQuotes[0].totalCostMru).toBe(2700);
+    expect(result.rankedQuotes[0]).toMatchObject({ orderedQuantity: 25 });
+    expect(result.rankedQuotes[0]).toMatchObject({ excessQuantity: 15 });
+    expect(result.rankedQuotes[0]).toMatchObject({ totalCostMru: 2700 });
   });
 
   it("excludes offers that cannot supply the required order quantity", () => {
@@ -38,8 +38,8 @@ describe("supplier quote comparison", () => {
       { ...base, supplierId: "supplier-b", supplierName: "المورد ب", unitPriceMru: 120 },
     ]);
     expect(result.bestValueSupplierId).toBe("supplier-b");
-    expect(result.rankedQuotes[1].feasible).toBe(false);
-    expect(result.rankedQuotes[1].landedUnitCostMru).toBeNull();
+    expect(result.rankedQuotes[1]).toMatchObject({ feasible: false });
+    expect(result.rankedQuotes[1]).toMatchObject({ landedUnitCostMru: null });
   });
 
   it("uses lead time and reliability only as tie breakers and flags low reliability", () => {
@@ -48,7 +48,7 @@ describe("supplier quote comparison", () => {
       { ...base, supplierId: "supplier-b", supplierName: "المورد ب", leadTimeDays: 3, reliabilityPercent: 90 },
     ]);
     expect(result.bestValueSupplierId).toBe("supplier-b");
-    expect(result.rankedQuotes[1].reasons).toContain("موثوقية المورد منخفضة");
+    expect(result.rankedQuotes[1]).toMatchObject({ reasons: expect.arrayContaining(["موثوقية المورد منخفضة"]) });
   });
 
   it("rejects invalid quantities, costs, duplicate ids and reliability", () => {
