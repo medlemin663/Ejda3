@@ -64,8 +64,10 @@ export function validateTripItinerary(input: TripItineraryInput): TripItineraryI
   for (const stop of input.stops) {
     const arrival = timestamp(stop.arrivalAt);
     const departure = timestamp(stop.departureAt);
-    if ((stop.arrivalAt !== null && arrival === null) ||
-        (stop.departureAt !== null && departure === null)) {
+    if (
+      (stop.arrivalAt !== null && arrival === null) ||
+      (stop.departureAt !== null && departure === null)
+    ) {
       issues.push("invalid_timestamp");
       continue;
     }
@@ -90,8 +92,11 @@ export function hasForwardStopPair(
   boardingCity: string,
   alightingCity: string,
 ): boolean {
-  const route = [itinerary.origin, ...itinerary.stops.map((stop) => stop.city), itinerary.destination]
-    .map((city) => city.trim().toLocaleLowerCase());
+  const route = [
+    itinerary.origin,
+    ...itinerary.stops.map((stop) => stop.city),
+    itinerary.destination,
+  ].map((city) => city.trim().toLocaleLowerCase());
   const boarding = route.indexOf(boardingCity.trim().toLocaleLowerCase());
   const alighting = route.indexOf(alightingCity.trim().toLocaleLowerCase());
   return boarding >= 0 && alighting > boarding && validateTripItinerary(itinerary).length === 0;
