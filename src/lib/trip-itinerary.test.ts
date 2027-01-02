@@ -5,8 +5,16 @@ const itinerary = {
   origin: "نواكشوط",
   destination: "أطار",
   stops: [
-    { city: "أكجوجت", arrivalAt: "2027-01-15T08:00:00Z", departureAt: "2027-01-15T08:10:00Z" },
-    { city: "وادان", arrivalAt: "2027-01-15T10:00:00Z", departureAt: "2027-01-15T10:05:00Z" },
+    {
+      city: "أكجوجت",
+      arrivalAt: "2027-01-15T08:00:00Z",
+      departureAt: "2027-01-15T08:10:00Z",
+    },
+    {
+      city: "وادان",
+      arrivalAt: "2027-01-15T10:00:00Z",
+      departureAt: "2027-01-15T10:05:00Z",
+    },
   ],
 };
 
@@ -16,10 +24,18 @@ describe("trip itinerary validation", () => {
   });
 
   it("rejects missing and consecutive duplicate cities", () => {
-    expect(validateTripItinerary({ ...itinerary, stops: [{ city: "", arrivalAt: null, departureAt: null }] }))
-      .toContain("empty_stop_city");
-    expect(validateTripItinerary({ ...itinerary, stops: [{ city: "نواكشوط", arrivalAt: null, departureAt: null }] }))
-      .toContain("duplicate_consecutive_city");
+    expect(
+      validateTripItinerary({
+        ...itinerary,
+        stops: [{ city: "", arrivalAt: null, departureAt: null }],
+      }),
+    ).toContain("empty_stop_city");
+    expect(
+      validateTripItinerary({
+        ...itinerary,
+        stops: [{ city: "نواكشوط", arrivalAt: null, departureAt: null }],
+      }),
+    ).toContain("duplicate_consecutive_city");
   });
 
   it("rejects invalid stop timestamps and departure before arrival", () => {
@@ -35,8 +51,16 @@ describe("trip itinerary validation", () => {
     const result = validateTripItinerary({
       ...itinerary,
       stops: [
-        { city: "أكجوجت", arrivalAt: "2027-01-15T10:00:00Z", departureAt: "2027-01-15T10:10:00Z" },
-        { city: "وادان", arrivalAt: "2027-01-15T09:00:00Z", departureAt: "2027-01-15T09:05:00Z" },
+        {
+          city: "أكجوجت",
+          arrivalAt: "2027-01-15T10:00:00Z",
+          departureAt: "2027-01-15T10:10:00Z",
+        },
+        {
+          city: "وادان",
+          arrivalAt: "2027-01-15T09:00:00Z",
+          departureAt: "2027-01-15T09:05:00Z",
+        },
       ],
     });
     expect(result).toContain("stop_time_out_of_order");
