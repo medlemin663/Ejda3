@@ -57,15 +57,17 @@ describe("M2 payment provider contract", () => {
 
   it("rejects expired timestamps even when the body signature is valid", async () => {
     vi.stubEnv("TIMINIT_FAKE_WEBHOOK_SECRET", secret);
-    const body = new TextEncoder().encode(JSON.stringify({
-      provider: "fake",
-      providerRef: "fake_ci-order-123",
-      merchantReference: "order-123",
-      status: "completed",
-      amount: 10000,
-      currency: "MRU",
-      deliveryId: "delivery-123",
-    }));
+    const body = new TextEncoder().encode(
+      JSON.stringify({
+        provider: "fake",
+        providerRef: "fake_ci-order-123",
+        merchantReference: "order-123",
+        status: "completed",
+        amount: 10000,
+        currency: "MRU",
+        deliveryId: "delivery-123",
+      }),
+    );
     const provider = new FakePaymentProvider();
     await expect(provider.verifyWebhook(body, await sign(body), "1")).resolves.toBeNull();
   });
@@ -75,7 +77,11 @@ describe("M2 payment provider contract", () => {
     const provider = new FakePaymentProvider();
     const body = new TextEncoder().encode("{}");
     await expect(
-      provider.verifyWebhook(body, `sha256=${"0".repeat(64)}`, String(Math.floor(Date.now() / 1000))),
+      provider.verifyWebhook(
+        body,
+        `sha256=${"0".repeat(64)}`,
+        String(Math.floor(Date.now() / 1000)),
+      ),
     ).resolves.toBeNull();
     await expect(
       provider.verifyWebhook(body, null, String(Math.floor(Date.now() / 1000))),
