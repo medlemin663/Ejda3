@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -51,6 +51,7 @@ function RewardsPage() {
   const [recipient, setRecipient] = useState<Recipient>(null);
   const [transferAmount, setTransferAmount] = useState("1");
   const [transferPassword, setTransferPassword] = useState("");
+  const transferKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const [redeemAmount, setRedeemAmount] = useState("1");
   const [phone, setPhone] = useState(account.profile.phone ?? "+222");
   const [redeemPassword, setRedeemPassword] = useState("");
@@ -82,16 +83,21 @@ function RewardsPage() {
   }
   async function submitTransfer(event: React.FormEvent) {
     event.preventDefault();
-    if (!recipient) return;
+    if (!recipient || transferMutation.isPending) return;
+    const fingerprint = `${recipient.id}:${Number(transferAmount)}`;
+    if (transferKeyRef.current?.fingerprint !== fingerprint) {
+      transferKeyRef.current = { fingerprint, key: crypto.randomUUID() };
+    }
     try {
       await transferMutation.mutateAsync({
         data: {
           recipientId: recipient.id,
           points: Number(transferAmount),
           password: transferPassword,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: transferKeyRef.current.key,
         },
       });
+      transferKeyRef.current = null;
       toast.success("تم تحويل النقاط وإشعار الطرفين");
       setTransferPassword("");
       setRecipient(null);
