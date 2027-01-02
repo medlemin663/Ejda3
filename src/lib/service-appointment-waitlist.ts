@@ -7,11 +7,7 @@ export type AppointmentWaitlistInput = {
 };
 
 export type AppointmentWaitlistIssue =
-  | "service_required"
-  | "invalid_date"
-  | "date_in_past"
-  | "invalid_time_window"
-  | "note_too_long";
+  "service_required" | "invalid_date" | "date_in_past" | "invalid_time_window" | "note_too_long";
 
 function isCalendarDate(value: string): boolean {
   if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
