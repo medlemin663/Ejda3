@@ -3,7 +3,7 @@
 // No authentication secrets are required or printed.
 import { pathToFileURL } from "node:url";
 
-export const DEFAULT_TARGETS = ["/", "/auth", "/market"];
+export const DEFAULT_TARGETS = ["/", "/auth", "/market", "/manifest.webmanifest", "/sw.js"];
 
 export function normalizeOrigin(value) {
   const url = new URL(value);
@@ -75,6 +75,16 @@ export function evaluateResponse(response, expected = [200]) {
     status: response.status,
     contentType,
     isHtml,
+    cacheControl: response.headers?.get?.("cache-control") ?? null,
+    edgeCacheStatus:
+      response.headers?.get?.("cf-cache-status") ??
+      response.headers?.get?.("x-cache") ??
+      null,
+    requestId:
+      response.headers?.get?.("cf-ray") ??
+      response.headers?.get?.("x-request-id") ??
+      null,
+    serverTiming: response.headers?.get?.("server-timing") ?? null,
     securityHeaders,
     missingSecurityHeaders: Object.entries(securityHeaders)
       .filter(([, present]) => !present)
@@ -112,6 +122,10 @@ export async function probeTarget(path, options = {}) {
       });
       const latencyMs = Math.max(0, now() - started);
       const evaluation = evaluateResponse(response, expectedStatuses);
+      if (isRetryableStatus(response.status) && attempt < retries) {
+        await sleep(Math.min(250 * 2 ** attempt, 2_000));
+        continue;
+      }
       const pass = evaluation.ok && (!strictHeaders || evaluation.missingSecurityHeaders.length === 0);
       return {
         path,
