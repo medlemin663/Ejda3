@@ -37,6 +37,7 @@ export async function callShipmentRpc(
   functionName:
     | "create_shipment_request"
     | "get_shipment_tracking"
+    | "get_shipment_tracking_timeline"
     | "transition_shipment"
     | "issue_shipment_delivery_code"
     | "verify_shipment_delivery_code",

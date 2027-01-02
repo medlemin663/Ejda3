@@ -257,4 +257,30 @@ $$;
 
 select * from public.get_shipment_tracking(current_setting('test.tracking_code'));
 
+do $public_timeline$
+declare
+  v_timeline record;
+  v_event jsonb;
+begin
+  select * into v_timeline
+  from public.get_shipment_tracking_timeline(current_setting('test.tracking_code'));
+
+  if v_timeline.tracking_code <> current_setting('test.tracking_code') then
+    raise exception 'TEST_FAILED: public timeline returned the wrong shipment';
+  end if;
+  if jsonb_array_length(v_timeline.events) <> 7 then
+    raise exception 'TEST_FAILED: public timeline did not return all seven status events';
+  end if;
+  for v_event in select value from jsonb_array_elements(v_timeline.events)
+  loop
+    if v_event ? 'note' or v_event ? 'actor_id' or v_event ? 'shipment_id' then
+      raise exception 'TEST_FAILED: public timeline exposed private event metadata';
+    end if;
+    if not (v_event ? 'status' and v_event ? 'created_at') then
+      raise exception 'TEST_FAILED: public timeline event is missing safe fields';
+    end if;
+  end loop;
+end
+$public_timeline$;
+
 rollback;

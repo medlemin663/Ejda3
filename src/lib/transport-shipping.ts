@@ -231,3 +231,32 @@ export function getAllowedShipmentStatusTransitions(
 ): readonly ShipmentStatus[] {
   return allowedShipmentTransitions[current];
 }
+
+export type ShipmentPublicTrackingEvent = {
+  status: ShipmentStatus;
+  created_at: string;
+};
+
+/** Accept only the minimal public status/timestamp shape returned by the tracking RPC. */
+export function normalizePublicShipmentTrackingEvents(
+  value: unknown,
+): ShipmentPublicTrackingEvent[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .flatMap((item): ShipmentPublicTrackingEvent[] => {
+      if (!item || typeof item !== "object") return [];
+      const row = item as Record<string, unknown>;
+      const status = row["status"];
+      const createdAt = row["created_at"];
+      if (
+        typeof status !== "string" ||
+        !Object.prototype.hasOwnProperty.call(shipmentStatusLabels, status) ||
+        typeof createdAt !== "string" ||
+        !Number.isFinite(new Date(createdAt).getTime())
+      ) {
+        return [];
+      }
+      return [{ status: status as ShipmentStatus, created_at: createdAt }];
+    })
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+}
