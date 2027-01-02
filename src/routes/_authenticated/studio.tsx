@@ -24,6 +24,16 @@ import { accountQuery } from "@/lib/queries";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,6 +90,8 @@ function StudioPage() {
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<string | null>(null);
+  const [completeTarget, setCompleteTarget] = useState<string | null>(null);
   const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
   const submitSupportTicket = useServerFn(createSupportTicket);
   const queryClient = useQueryClient();
@@ -1275,7 +1287,7 @@ function StudioPage() {
                         <Button
                           size="sm"
                           disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "completed")}
+                          onClick={() => setCompleteTarget(operation.id)}
                         >
                           إكمال العملية
                         </Button>
@@ -1285,7 +1297,7 @@ function StudioPage() {
                           size="sm"
                           variant="ghost"
                           disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "cancelled")}
+                          onClick={() => setCancelTarget(operation.id)}
                         >
                           إلغاء
                         </Button>
@@ -1298,6 +1310,63 @@ function StudioPage() {
           </div>
         )}
       </div>
+      <AlertDialog
+        open={completeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && transitioning === null) setCompleteTarget(null);
+        }}
+      >
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد إكمال العملية</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تأكدت من تسليم الطلب أو إنجاز الخدمة فعلياً؟ تسجيل الإكمال يحدّث الحالة الرسمية
+              للعملية وقد يترتب عليه استحقاق مالي وفق قواعد المنصة.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>العودة للمراجعة</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={transitioning !== null}
+              onClick={() => {
+                if (completeTarget) void transition(completeTarget, "completed");
+                setCompleteTarget(null);
+              }}
+            >
+              نعم، تم الإنجاز
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={cancelTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && transitioning === null) setCancelTarget(null);
+        }}
+      >
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>تأكيد إلغاء العملية</AlertDialogTitle>
+            <AlertDialogDescription>
+              هل تريد إلغاء هذه العملية؟ قد لا يمكن التراجع عن الإلغاء بعد تسجيله، وقد تتغير حالة
+              الطلب إذا بدأ النشاط بتنفيذه.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>العودة دون إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={transitioning !== null}
+              onClick={() => {
+                if (cancelTarget) void transition(cancelTarget, "cancelled");
+                setCancelTarget(null);
+              }}
+            >
+              نعم، ألغِ العملية
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
