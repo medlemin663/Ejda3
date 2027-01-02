@@ -20,7 +20,9 @@ describe("intercity passenger trip request", () => {
     expect(validateIntercityTripRequest(request, "2027-01-01")).toEqual([]);
   });
 
-  it("rejects same-city, past date, excessive passengers and invalid time range", () => {
+  it("rejects impossible calendar dates and malformed time windows", () => {
+    expect(validateIntercityTripRequest({ ...request, travelDate: "2027-02-31" }, "2027-01-01"))
+      .toContain("invalid_date");
     expect(
       validateIntercityTripRequest(
         {
@@ -36,7 +38,7 @@ describe("intercity passenger trip request", () => {
     ).toEqual(["same_city", "date_in_past", "invalid_passenger_count", "invalid_time_window"]);
   });
 
-  it("matches only the requested route, date, time window and capacity", () => {
+  it("matches route, date, time window and a valid integer seat capacity", () => {
     const trip = {
       origin: "نواكشوط",
       destination: "أطار",
@@ -45,8 +47,20 @@ describe("intercity passenger trip request", () => {
     };
     expect(matchesIntercityTripRequest(request, trip)).toBe(true);
     expect(matchesIntercityTripRequest(request, { ...trip, seatsAvailable: 1 })).toBe(false);
+    expect(matchesIntercityTripRequest(request, { ...trip, seatsAvailable: Number.NaN })).toBe(false);
     expect(
       matchesIntercityTripRequest(request, { ...trip, departureAt: "2027-01-15T14:00:00Z" }),
     ).toBe(false);
+  });
+
+  it("allows the adjacent day only when the request is flexible", () => {
+    const trip = {
+      origin: "نواكشوط",
+      destination: "أطار",
+      departureAt: "2027-01-16T09:30:00Z",
+      seatsAvailable: 2,
+    };
+    expect(matchesIntercityTripRequest(request, trip)).toBe(false);
+    expect(matchesIntercityTripRequest({ ...request, flexibleDate: true }, trip)).toBe(true);
   });
 });
