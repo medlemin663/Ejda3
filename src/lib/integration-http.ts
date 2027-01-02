@@ -58,26 +58,22 @@ function delay(ms: number, signal: AbortSignal | undefined, requestId: string): 
       reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", requestId));
       return;
     }
+    const abort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", requestId));
+    };
     const timer = setTimeout(() => {
       signal?.removeEventListener("abort", abort);
       resolve();
     }, ms);
-    const abort = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", abort);
-      reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", "unknown"));
-    };
     signal?.addEventListener("abort", abort, { once: true });
   });
 }
 
 /**
- * Small server/client integration boundary:
- * - bounded per-attempt timeout and caller cancellation;
- * - retry only for safe methods and transient HTTP/network failures;
- * - Retry-After support with capped exponential backoff;
- * - request correlation ID on every attempt;
- * - normalized, provider-safe errors and JSON parsing.
+ * Resilient JSON boundary for external HTTP integrations.
+ * Retries are deliberately restricted to safe HTTP methods.
  */
 export async function requestIntegrationJson<T>(
   input: string | URL,
@@ -114,7 +110,6 @@ export async function requestIntegrationJson<T>(
     try {
       const response = await fetcher(input, { ...init, method, headers, signal: controller.signal });
       if (!response.ok) {
-        const body = await readErrorBody(response);
         const retryable = RETRYABLE_STATUS.has(response.status);
         lastError = new IntegrationHttpError(
           `فشل الاتصال بالخدمة الخارجية (HTTP ${response.status})`,
@@ -127,13 +122,18 @@ export async function requestIntegrationJson<T>(
         const serverDelay = retryAfterMs(response.headers.get("retry-after"));
         const backoff = Math.min(retryBaseMs * 2 ** attempt, retryMaxMs);
         await delay(serverDelay ?? backoff, callerSignal, requestId);
-        void responseErrorCode(body);
         continue;
       }
 
       if (response.status === 204 || method === "HEAD") {
-        return { data: undefined as T, requestId, status: response.status, headers: response.headers };
+        return {
+          data: undefined as T,
+          requestId: response.headers.get("x-request-id") || requestId,
+          status: response.status,
+          headers: response.headers,
+        };
       }
+
       try {
         const data = (await response.json()) as T;
         return {
