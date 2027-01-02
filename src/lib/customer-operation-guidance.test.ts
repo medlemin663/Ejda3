@@ -7,11 +7,14 @@ describe("customer operation guidance", () => {
     ["appointment", "/services"],
     ["rental", "/rental"],
     ["trip", "/transport"],
-  ] as const)("returns a relevant discovery destination for completed %s operations", (type, route) => {
+  ] as const)(
+    "returns a relevant discovery destination for completed %s operations",
+    (type, route) => {
     const guidance = getCustomerOperationGuidance("completed", type);
-    expect(guidance.destination).toBe(route);
-    expect(guidance.actionLabel).toBe("استكشف المزيد");
-  });
+      expect(guidance.destination).toBe(route);
+      expect(guidance.actionLabel).toBe("استكشف المزيد");
+    },
+  );
 
   it("suggests finding an alternative after cancellation", () => {
     const guidance = getCustomerOperationGuidance("cancelled", "rental");
