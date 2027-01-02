@@ -29,8 +29,11 @@ export type CheckoutSession = {
 export interface PaymentProvider {
   readonly name: "fake" | "moosyl";
   createCheckout(input: CheckoutInput): Promise<CheckoutSession>;
-  verifyWebhook(rawBody: Uint8Array, signature: string | null, timestamp: string | null):
-    Promise<PaymentWebhookPayload | null>;
+  verifyWebhook(
+    rawBody: Uint8Array,
+    signature: string | null,
+    timestamp: string | null,
+  ): Promise<PaymentWebhookPayload | null>;
 }
 
 /** Rejects timestamps outside the allowed replay window. */
