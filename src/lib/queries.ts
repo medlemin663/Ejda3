@@ -5,7 +5,11 @@ import { getPointsData } from "@/lib/points.functions";
 import { getNotificationCenter } from "@/lib/notifications.functions";
 import { getSupportTickets } from "@/lib/support.functions";
 import { queryKeys } from "@/lib/query-keys";
-import { normalizeSearchText, sharedRetryDelay, shouldRetrySharedQuery } from "@/lib/shared-runtime";
+import {
+  normalizeSearchText,
+  sharedRetryDelay,
+  shouldRetrySharedQuery,
+} from "@/lib/shared-runtime";
 
 export const catalogQuery = (
   search = "",
