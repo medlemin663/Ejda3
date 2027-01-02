@@ -378,11 +378,27 @@ insert into public.brokerage_promotions (
 \ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
 \ir ../migrations/20261229184216_harden_point_recipient_lookup.sql
 \ir ../migrations/20261229233000_brokerage_customer_privacy.sql
+\ir ../migrations/20270102090000_harden_referral_trigger_search_path.sql
 \ir ../migrations/20261230093000_timinit_trust_wallet_escrow_catalog.sql
 \ir ../migrations/20261230110000_expand_mauritania_catalog_taxonomy.sql
 
 -- Trigger execution remains intact after revoking direct API execution.
 insert into public.referral_guard_fixture (id) values (1);
+
+-- SECURITY DEFINER trigger helper has an explicit trusted search path.
+do $referral_search_path$
+begin
+  if not exists (
+    select 1 from pg_proc
+    where oid = 'public.protect_business_referral()'::regprocedure
+      and proconfig @> array['search_path=public, pg_temp']::text[]
+  ) then
+    raise exception 'FAIL: referral trigger function search_path is not hardened';
+  end if;
+end;
+$referral_search_path$;
+
+
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
 set local role authenticated;
