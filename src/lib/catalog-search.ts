@@ -1,7 +1,8 @@
 export function normalizeCatalogSearch(value: string): string {
-  // Remove PostgREST filter grammar and wildcard characters before building .or().
+  // Allow only Unicode letters/numbers, spaces and hyphens before composing PostgREST .or().
+  // This removes the full filter grammar rather than blacklisting known delimiters.
   return value
-    .replace(/[%,_*().:"\\]/g, " ")
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
