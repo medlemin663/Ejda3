@@ -6,6 +6,7 @@ import {
   Minus,
   Plus,
   Search,
+  Share2,
   ShoppingBag,
   ShoppingCart,
   Store,
@@ -18,6 +19,7 @@ import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { buildProductShareUrl } from "@/lib/product-sharing";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -166,6 +168,41 @@ function MarketPage() {
     }
     setCart((old) => old.filter((item) => item.id !== id));
   }
+  async function shareProduct(product: { name: string; price_mru: number }) {
+    const url = buildProductShareUrl(product.name, window.location.origin);
+    const shareData = {
+      title: `منتج على TIMINIT: ${product.name}`,
+      text: `${product.name} — ${formatMRU(product.price_mru)}`,
+      url,
+    };
+
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share(shareData);
+        toast.success("تم فتح مشاركة المنتج");
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        toast.success("تم نسخ رابط المنتج");
+        return;
+      }
+      throw new Error("Sharing is unavailable");
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
+          toast.success("تم نسخ رابط المنتج");
+          return;
+        }
+      } catch {
+        // The browser may deny clipboard access outside a secure context.
+      }
+      toast.error("تعذرت مشاركة الرابط من هذا المتصفح");
+    }
+  }
+
   async function checkout(event: React.FormEvent) {
     event.preventDefault();
     if (loading || !storeId || cart.length === 0) return;
@@ -366,6 +403,16 @@ function MarketPage() {
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                       <strong className="text-primary">{formatMRU(product.price_mru)}</strong>
                       <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void shareProduct(product)}
+                          aria-label={`مشاركة المنتج ${product.name}`}
+                        >
+                          <Share2 className="size-4" />
+                          مشاركة
+                        </Button>
                         {whatsappUrl && (
                           <a
                             href={whatsappUrl}
