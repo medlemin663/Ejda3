@@ -63,8 +63,12 @@ export function validateShipmentCustodyChain(
     const add = (code: ShipmentCustodyIssueCode, message: string) =>
       issues.push({ code, eventId: event.id, message });
 
-    if (!event.id.trim() || !event.shipmentId.trim() ||
-        !event.fromPartyId.trim() || !event.toPartyId.trim()) {
+    if (
+      !event.id.trim() ||
+      !event.shipmentId.trim() ||
+      !event.fromPartyId.trim() ||
+      !event.toPartyId.trim()
+    ) {
       add("invalid_event", "بيانات سجل التسليم غير مكتملة.");
       continue;
     }
