@@ -133,7 +133,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               to="/saved-searches"
               className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
             >
-              <span className="flex items-center gap-2"><Bookmark className="size-4 text-primary" /> عمليات البحث المحفوظة</span>
+              <span className="flex items-center gap-2">
+                <Bookmark className="size-4 text-primary" /> عمليات البحث المحفوظة
+              </span>
               <ArrowLeft className="size-4 opacity-50" />
             </Link>
             <Link
