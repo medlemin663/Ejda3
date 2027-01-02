@@ -3,7 +3,7 @@ begin;
 
 create role anon nologin;
 create role authenticated nologin;
-create role service_role nologin;
+create role service_role nologin bypassrls;
 
 create schema auth;
 create function auth.uid() returns uuid language sql stable as $$
