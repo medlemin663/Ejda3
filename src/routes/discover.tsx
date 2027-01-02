@@ -59,8 +59,8 @@ function DiscoverPage() {
   const { data } = useSuspenseQuery(catalogQuery(q, sector));
   const [value, setValue] = useState(q);
   const navigate = Route.useNavigate();
-  const matchesCity = (value: string | null | undefined) =>
-    !city || (value ?? "").trim().toLocaleLowerCase() === city.trim().toLocaleLowerCase();
+  const matchesCity = (candidate: string | null | undefined) =>
+    !city || (candidate ?? "").trim().toLocaleLowerCase() === city.trim().toLocaleLowerCase();
   const products = data.products.filter((item) => matchesCity(item.stores?.city));
   const services = data.services.filter((item) => matchesCity(item.city));
   const rentals = data.rentals.filter((item) => matchesCity(item.city));
@@ -70,12 +70,7 @@ function DiscoverPage() {
   const count = products.length + services.length + rentals.length + trips.length;
   const summaries = [
     { to: "/market" as const, label: "السوق", count: products.length, icon: ShoppingBag },
-    {
-      to: "/services" as const,
-      label: "الخدمات",
-      count: services.length,
-      icon: CalendarCheck2,
-    },
+    { to: "/services" as const, label: "الخدمات", count: services.length, icon: CalendarCheck2 },
     { to: "/rental" as const, label: "التأجير", count: rentals.length, icon: Wrench },
     { to: "/transport" as const, label: "الرحلات", count: trips.length, icon: BusFront },
   ];
@@ -90,7 +85,7 @@ function DiscoverPage() {
       </div>
       <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">ما الذي تبحث عنه؟</h1>
       <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
-        ابحث في عروض السوق والخدمات والتأجير والرحلات المنشورة فعلياً، ثم صفِّ النتائج حسب القسم
+        ابحث في أسماء العروض وأوصافها ومدن الخدمات والتأجير ومسارات الرحلات، ثم صفِّ النتائج حسب القسم
         والمدينة.
       </p>
       <form
@@ -106,7 +101,7 @@ function DiscoverPage() {
             value={value}
             onChange={(event) => setValue(event.target.value)}
             className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
-            placeholder="اسم منتج أو خدمة أو مدينة..."
+            placeholder="اسم منتج أو خدمة أو مدينة أو وجهة..."
             aria-label="عبارة البحث"
             maxLength={100}
           />
@@ -146,7 +141,7 @@ function DiscoverPage() {
           ))}
         </select>
         <p className="mt-1 text-xs text-muted-foreground">
-          يرشح ما وصل من نتائج الكتالوج؛ النتائج المعروضة محدودة بحسب القسم.
+          النتائج المعروضة مقتصرة على أحدث العناصر المحملة من كل قسم.
         </p>
       </div>
       <div className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -178,9 +173,9 @@ function DiscoverPage() {
             title="لا توجد نتائج مطابقة"
             description={
               city
-                ? "لا توجد عناصر مطابقة ضمن النتائج المعروضة لهذه المدينة؛ جرّب مدينة أخرى أو أزل المرشح."
+                ? "لا توجد عناصر مطابقة ضمن النتائج المحملة لهذه المدينة؛ جرّب مدينة أخرى أو أزل المرشح."
                 : q
-                  ? "جرّب عبارة أقصر أو غيّر القسم المحدد للبحث."
+                  ? "جرّب عبارة أخرى أو غيّر القسم المحدد للبحث."
                   : "لا توجد عروض منشورة في هذا القسم حالياً. أضف عروضك الحقيقية لتظهر هنا."
             }
           />
@@ -188,7 +183,12 @@ function DiscoverPage() {
       ) : (
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {products.map((item) => (
-            <Link to="/market" key={item.id} className="surface-card rounded-2xl p-5">
+            <Link
+              to="/market"
+              search={{ q: item.name, city, sort: "newest" }}
+              key={item.id}
+              className="surface-card rounded-2xl p-5"
+            >
               <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
                 <ShoppingBag className="size-5" />
               </span>
@@ -200,7 +200,12 @@ function DiscoverPage() {
             </Link>
           ))}
           {services.map((item) => (
-            <Link to="/services" key={item.id} className="surface-card rounded-2xl p-5">
+            <Link
+              to="/services"
+              search={{ q: item.name, city, sort: "newest" }}
+              key={item.id}
+              className="surface-card rounded-2xl p-5"
+            >
               <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
                 <CalendarCheck2 className="size-5" />
               </span>
@@ -212,7 +217,12 @@ function DiscoverPage() {
             </Link>
           ))}
           {rentals.map((item) => (
-            <Link to="/rental" key={item.id} className="surface-card rounded-2xl p-5">
+            <Link
+              to="/rental"
+              search={{ q: item.name, city, sort: "newest" }}
+              key={item.id}
+              className="surface-card rounded-2xl p-5"
+            >
               <span className="grid size-10 place-items-center rounded-xl bg-muted text-info">
                 <Wrench className="size-5" />
               </span>
@@ -226,7 +236,17 @@ function DiscoverPage() {
             </Link>
           ))}
           {trips.map((item) => (
-            <Link to="/transport" key={item.id} className="surface-card rounded-2xl p-5">
+            <Link
+              to="/transport"
+              search={{
+                from: item.routes?.origin ?? "",
+                to: item.routes?.destination ?? "",
+                date: "",
+                sort: "departure",
+              }}
+              key={item.id}
+              className="surface-card rounded-2xl p-5"
+            >
               <span className="grid size-10 place-items-center rounded-xl bg-secondary text-secondary-foreground">
                 <BusFront className="size-5" />
               </span>
