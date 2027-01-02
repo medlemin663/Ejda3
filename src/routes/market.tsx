@@ -521,7 +521,8 @@ function MarketPage() {
                   <span className="text-primary">{formatMRU(total)}</span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  الدفع نقداً عند الاستلام في هذه المرحلة. يُعاد التحقق من السعر والمخزون عند تأكيد الطلب.
+                  الدفع نقداً عند الاستلام في هذه المرحلة. يُعاد التحقق من السعر والمخزون عند
+                  تأكيد الطلب.
                 </p>
               </div>
               <Label htmlFor="address">عنوان التسليم</Label>
