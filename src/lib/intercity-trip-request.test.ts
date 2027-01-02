@@ -21,8 +21,9 @@ describe("intercity passenger trip request", () => {
   });
 
   it("rejects impossible calendar dates and malformed time windows", () => {
-    expect(validateIntercityTripRequest({ ...request, travelDate: "2027-02-31" }, "2027-01-01"))
-      .toContain("invalid_date");
+    expect(
+      validateIntercityTripRequest({ ...request, travelDate: "2027-02-31" }, "2027-01-01"),
+    ).toContain("invalid_date");
     expect(
       validateIntercityTripRequest(
         {
@@ -47,7 +48,9 @@ describe("intercity passenger trip request", () => {
     };
     expect(matchesIntercityTripRequest(request, trip)).toBe(true);
     expect(matchesIntercityTripRequest(request, { ...trip, seatsAvailable: 1 })).toBe(false);
-    expect(matchesIntercityTripRequest(request, { ...trip, seatsAvailable: Number.NaN })).toBe(false);
+    expect(matchesIntercityTripRequest(request, { ...trip, seatsAvailable: Number.NaN })).toBe(
+      false,
+    );
     expect(
       matchesIntercityTripRequest(request, { ...trip, departureAt: "2027-01-15T14:00:00Z" }),
     ).toBe(false);
