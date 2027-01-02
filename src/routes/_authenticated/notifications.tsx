@@ -23,6 +23,8 @@ import {
   setReminderStatus,
 } from "@/lib/notifications.functions";
 import { formatDate } from "@/lib/format";
+import { safeInternalPath } from "@/lib/shared-utilities";
+import { queryKeys } from "@/lib/query-keys";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -75,7 +77,7 @@ function NotificationsPage() {
       whatsapp_enabled: false,
       quiet_start: null,
       quiet_end: null,
-      timezone: "GMT",
+      timezone: "Africa/Nouakchott",
       reminder_offsets_minutes: [1440, 60],
     },
   );
@@ -110,7 +112,7 @@ function NotificationsPage() {
   async function runAction(type: "read" | "readAll" | "hide", id?: string) {
     try {
       await action({ data: { action: type, id } });
-      await queryClient.invalidateQueries({ queryKey: ["notification-center"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.notificationCenter });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذر التحديث");
     }
@@ -130,7 +132,7 @@ function NotificationsPage() {
       });
       toast.success("تم إنشاء التذكير");
       setReminder({ title: "", description: "", remind_at: "", recurrence: "none" });
-      queryClient.invalidateQueries({ queryKey: ["notification-center"] });
+      queryClient.invalidateQueries({ queryKey: queryKeys.notificationCenter });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "تعذر إنشاء التذكير");
     }
@@ -237,69 +239,70 @@ function NotificationsPage() {
               <p className="mt-3 text-sm text-muted-foreground">لا توجد إشعارات في هذا القسم.</p>
             </div>
           ) : (
-            notifications.map((item) => (
-              <article
-                key={item.id}
-                className={`surface-card rounded-2xl p-4 ${!item.read_at ? "border-primary" : ""}`}
-              >
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`mt-1 size-2 shrink-0 rounded-full ${item.priority === "critical" ? "bg-destructive" : "bg-primary"}`}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.action_url?.startsWith("/") &&
-                      !item.action_url.startsWith("//") &&
-                      !item.action_url.startsWith("/\\") ? (
-                        <a
-                          href={item.action_url}
-                          onClick={() => {
-                            if (!item.read_at) void runAction("read", item.id);
-                          }}
-                          className="font-bold text-primary underline-offset-4 hover:underline"
-                        >
-                          {item.title}
-                        </a>
-                      ) : (
-                        <h2 className="font-bold">{item.title}</h2>
-                      )}
-                      {item.priority === "critical" || item.priority === "important" ? (
-                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
-                          {item.priority === "critical" ? "عاجل" : "مهم"}
-                        </span>
-                      ) : null}
-                      {!item.read_at && (
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">
-                          جديد
-                        </span>
-                      )}
+            notifications.map((item) => {
+              const actionPath = safeInternalPath(item.action_url, "");
+              return (
+                <article
+                  key={item.id}
+                  className={`surface-card rounded-2xl p-4 ${!item.read_at ? "border-primary" : ""}`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={`mt-1 size-2 shrink-0 rounded-full ${item.priority === "critical" ? "bg-destructive" : "bg-primary"}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {actionPath ? (
+                          <a
+                            href={actionPath}
+                            onClick={() => {
+                              if (!item.read_at) void runAction("read", item.id);
+                            }}
+                            className="font-bold text-primary underline-offset-4 hover:underline"
+                          >
+                            {item.title}
+                          </a>
+                        ) : (
+                          <h2 className="font-bold">{item.title}</h2>
+                        )}
+                        {item.priority === "critical" || item.priority === "important" ? (
+                          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-bold text-destructive">
+                            {item.priority === "critical" ? "عاجل" : "مهم"}
+                          </span>
+                        ) : null}
+                        {!item.read_at && (
+                          <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-bold">
+                            جديد
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.body}</p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {formatDate(item.created_at)}
+                      </p>
                     </div>
-                    <p className="mt-1 text-sm leading-6 text-muted-foreground">{item.body}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {formatDate(item.created_at)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    {!item.read_at && (
+                    <div className="flex shrink-0 gap-1">
+                      {!item.read_at && (
+                        <button
+                          onClick={() => runAction("read", item.id)}
+                          className="grid size-8 place-items-center rounded-lg hover:bg-muted"
+                          aria-label="تحديد كمقروء"
+                        >
+                          <CheckCheck className="size-4" />
+                        </button>
+                      )}
                       <button
-                        onClick={() => runAction("read", item.id)}
+                        onClick={() => runAction("hide", item.id)}
                         className="grid size-8 place-items-center rounded-lg hover:bg-muted"
-                        aria-label="تحديد كمقروء"
+                        aria-label="إخفاء الإشعار"
                       >
-                        <CheckCheck className="size-4" />
+                        <Trash2 className="size-4" />
                       </button>
-                    )}
-                    <button
-                      onClick={() => runAction("hide", item.id)}
-                      className="grid size-8 place-items-center rounded-lg hover:bg-muted"
-                      aria-label="إخفاء الإشعار"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))
+                </article>
+              );
+            })
           )}
         </div>
       )}
@@ -384,7 +387,7 @@ function NotificationsPage() {
                           status: e.target.value as "active" | "completed" | "cancelled",
                         },
                       });
-                      queryClient.invalidateQueries({ queryKey: ["notification-center"] });
+                      queryClient.invalidateQueries({ queryKey: queryKeys.notificationCenter });
                     }}
                     className="rounded-lg border bg-background px-2 py-1 text-xs"
                   >

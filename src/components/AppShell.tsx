@@ -49,6 +49,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => setMenuOpen(false), [pathname]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
   const accountTo = user ? "/account" : "/auth";
   const mobileNavigation = [
     { to: "/", label: "الرئيسية", icon: House },
@@ -104,84 +113,85 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="grid size-10 place-items-center rounded-xl border bg-card transition-colors hover:bg-muted xl:hidden"
               aria-label={menuOpen ? "إغلاق القائمة" : "فتح القائمة"}
               aria-expanded={menuOpen}
+              aria-controls="timinit-mobile-service-menu"
             >
               {menuOpen ? <X /> : <Menu />}
             </button>
           </div>
         </div>
-        {menuOpen && (
-          <nav
-            className="section-shell grid grid-cols-2 gap-2 border-t py-4 sm:grid-cols-3 xl:hidden"
-            aria-label="قائمة الخدمات"
-          >
-            {primaryNavigation.map(({ to, label, icon: Icon }) => (
-              <Link
-                key={to}
-                to={to}
-                activeProps={{ className: "bg-secondary text-secondary-foreground" }}
-                className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold transition-colors hover:bg-muted"
-              >
-                <span className="flex items-center gap-2">
-                  <Icon className="size-4 text-primary" />
-                  {label}
-                </span>
-                <ArrowLeft className="size-4 opacity-50" />
-              </Link>
-            ))}
+        <nav
+          id="timinit-mobile-service-menu"
+          hidden={!menuOpen}
+          className="section-shell grid grid-cols-2 gap-2 border-t py-4 sm:grid-cols-3 xl:hidden"
+          aria-label="قائمة الخدمات"
+        >
+          {primaryNavigation.map(({ to, label, icon: Icon }) => (
             <Link
-              to="/operations"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>طلباتي وحجوزاتي</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/queues"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>الطوابير الرقمية</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/support"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>الدعم والمساعدة</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/rewards"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>المكافآت والنقاط</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/notifications"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>الإشعارات</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/legal"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
-            >
-              <span>السياسات والشروط</span>
-              <ArrowLeft className="size-4 opacity-50" />
-            </Link>
-            <Link
-              to="/download"
-              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+              key={to}
+              to={to}
+              activeProps={{ className: "bg-secondary text-secondary-foreground" }}
+              className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold transition-colors hover:bg-muted"
             >
               <span className="flex items-center gap-2">
-                <Download className="size-4 text-primary" />
-                تحميل التطبيق مجانًا
+                <Icon className="size-4 text-primary" />
+                {label}
               </span>
               <ArrowLeft className="size-4 opacity-50" />
             </Link>
-          </nav>
-        )}
+          ))}
+          <Link
+            to="/operations"
+            className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+          >
+            <span>طلباتي وحجوزاتي</span>
+            <ArrowLeft className="size-4 opacity-50" />
+          </Link>
+          <Link
+            to="/queues"
+            className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+          >
+            <span>الطوابير الرقمية</span>
+            <ArrowLeft className="size-4 opacity-50" />
+          </Link>
+          <Link
+            to="/support"
+            className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+          >
+            <span>الدعم والمساعدة</span>
+            <ArrowLeft className="size-4 opacity-50" />
+          </Link>
+          <Link
+            to="/rewards"
+            className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+          >
+            <span>المكافآت والنقاط</span>
+            <ArrowLeft className="size-4 opacity-50" />
+          </Link>
+          <Link
+            to="/notifications"
+            className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+          >
+            <span>الإشعارات</span>
+            <ArrowLeft className="size-4 opacity-50" />
+          </Link>
+          <Link
+            to="/legal"
+            className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+          >
+            <span>السياسات والشروط</span>
+            <ArrowLeft className="size-4 opacity-50" />
+          </Link>
+          <Link
+            to="/download"
+            className="flex items-center justify-between rounded-xl border bg-card px-4 py-3 text-sm font-bold"
+          >
+            <span className="flex items-center gap-2">
+              <Download className="size-4 text-primary" />
+              تحميل التطبيق مجانًا
+            </span>
+            <ArrowLeft className="size-4 opacity-50" />
+          </Link>
+        </nav>
       </header>
       <main className="min-h-[55vh] pb-24 md:pb-0">{children}</main>
       <footer className="mt-16 bg-foreground text-background">

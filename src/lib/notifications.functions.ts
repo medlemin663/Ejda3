@@ -1,6 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  isValidTimeZone,
+  normalizeReminderOffsets,
+  validateQuietHours,
+} from "@/lib/shared-utilities";
 
 export const getNotificationCenter = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -53,26 +58,37 @@ export const notificationAction = createServerFn({ method: "POST" })
     return { success: true };
   });
 
-const preferencesSchema = z.object({
-  operations_enabled: z.boolean(),
-  financial_enabled: z.boolean(),
-  appointments_enabled: z.boolean(),
-  marketing_enabled: z.boolean(),
-  browser_enabled: z.boolean(),
-  email_enabled: z.boolean(),
-  whatsapp_enabled: z.boolean(),
-  quiet_start: z.string().nullable(),
-  quiet_end: z.string().nullable(),
-  timezone: z.string().max(60),
-  reminder_offsets_minutes: z.array(z.number().int().positive().max(43200)).max(5),
-});
+const preferencesSchema = z
+  .object({
+    operations_enabled: z.boolean(),
+    financial_enabled: z.boolean(),
+    appointments_enabled: z.boolean(),
+    marketing_enabled: z.boolean(),
+    browser_enabled: z.boolean(),
+    email_enabled: z.boolean(),
+    whatsapp_enabled: z.boolean(),
+    quiet_start: z.string().nullable(),
+    quiet_end: z.string().nullable(),
+    timezone: z.string().max(60).refine(isValidTimeZone, "منطقة زمنية غير صحيحة."),
+    reminder_offsets_minutes: z.array(z.number().int().positive().max(43200)).max(5),
+  })
+  .superRefine((value, context) => {
+    const quietHoursError = validateQuietHours(value.quiet_start, value.quiet_end);
+    if (quietHoursError) {
+      context.addIssue({ code: "custom", path: ["quiet_start"], message: quietHoursError });
+    }
+  });
+
 export const saveNotificationPreferences = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(preferencesSchema)
   .handler(async ({ context, data }) => {
-    const { error } = await context.supabase
-      .from("notification_preferences")
-      .upsert({ ...data, user_id: context.userId, updated_at: new Date().toISOString() });
+    const { error } = await context.supabase.from("notification_preferences").upsert({
+      ...data,
+      reminder_offsets_minutes: normalizeReminderOffsets(data.reminder_offsets_minutes),
+      user_id: context.userId,
+      updated_at: new Date().toISOString(),
+    });
     if (error) throw new Error("تعذر حفظ الإعدادات");
     return { success: true };
   });
@@ -80,7 +96,13 @@ export const saveNotificationPreferences = createServerFn({ method: "POST" })
 const reminderSchema = z.object({
   title: z.string().trim().min(2).max(160),
   description: z.string().trim().max(2000),
-  remind_at: z.string().datetime(),
+  remind_at: z
+    .string()
+    .datetime()
+    .refine(
+      (value) => new Date(value).getTime() > Date.now(),
+      "يجب أن يكون موعد التذكير في المستقبل.",
+    ),
   recurrence: z.enum(["none", "daily", "weekly", "monthly"]),
   location_enabled: z.boolean(),
   latitude: z.number().min(-90).max(90).nullable(),
@@ -91,8 +113,9 @@ export const createReminder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(reminderSchema)
   .handler(async ({ context, data }) => {
-    if (data.location_enabled && (data.latitude === null || data.longitude === null))
+    if (data.location_enabled && (data.latitude === null || data.longitude === null)) {
       throw new Error("الموقع مطلوب للتذكير الجغرافي");
+    }
     const { data: reminder, error } = await context.supabase
       .from("reminders")
       .insert({ ...data, user_id: context.userId })

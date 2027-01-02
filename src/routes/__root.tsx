@@ -34,18 +34,30 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   return (
-    <div className="section-shell flex min-h-[65vh] flex-col items-center justify-center text-center">
+    <div
+      role="alert"
+      aria-live="assertive"
+      className="section-shell flex min-h-[65vh] flex-col items-center justify-center text-center"
+    >
       <h1 className="text-2xl font-bold">تعذر تحميل الصفحة</h1>
-      <p className="mt-3 text-muted-foreground">تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.</p>
-      <button
-        onClick={() => {
-          router.invalidate();
-          reset();
-        }}
-        className="mt-6 rounded-lg bg-primary px-5 py-3 font-bold text-primary-foreground"
-      >
-        إعادة المحاولة
-      </button>
+      <p className="mt-3 max-w-md text-muted-foreground">
+        حدث خطأ غير متوقع. يمكنك إعادة المحاولة أو العودة إلى الصفحة الرئيسية.
+      </p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => {
+            router.invalidate();
+            reset();
+          }}
+          className="rounded-lg bg-primary px-5 py-3 font-bold text-primary-foreground"
+        >
+          إعادة المحاولة
+        </button>
+        <Link to="/" className="rounded-lg border px-5 py-3 font-bold">
+          العودة للرئيسية
+        </Link>
+      </div>
     </div>
   );
 }
