@@ -111,6 +111,9 @@ function StudioPage() {
     },
   });
   const ownerOperationPriority = prioritizeMerchantOperations(ownerOperations);
+  const readyOperationCount = ownerOperations.filter((item) =>
+    ["confirmed", "paid"].includes(item.status),
+  ).length;
   const storeIds = business?.stores.map((store) => store.id) ?? [];
   const { data: inventory = [], refetch: refetchInventory } = useQuery({
     queryKey: ["studio-inventory", business?.id],
@@ -1257,10 +1260,7 @@ function StudioPage() {
                   <article className="surface-card rounded-2xl p-4">
                     <p className="text-xs text-muted-foreground">جاهزة لبدء التنفيذ</p>
                     <p className="mt-1 text-2xl font-extrabold">
-                      {ownerOperations.filter((item) =>
-                            ["confirmed", "paid"].includes(item.status),
-                          ).length
-                        }
+                      {readyOperationCount}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">ابدأ تنفيذ الطلب أو الخدمة</p>
                   </article>
