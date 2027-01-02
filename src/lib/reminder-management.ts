@@ -7,10 +7,7 @@ export type ReminderListRow = {
 
 export type ReminderBucket = "overdue" | "upcoming" | "completed" | "cancelled";
 
-export function getReminderBucket(
-  reminder: ReminderListRow,
-  now: Date,
-): ReminderBucket {
+export function getReminderBucket(reminder: ReminderListRow, now: Date): ReminderBucket {
   if (reminder.status === "completed") return "completed";
   if (reminder.status === "cancelled") return "cancelled";
   return new Date(reminder.remind_at).getTime() <= now.getTime() ? "overdue" : "upcoming";
@@ -24,9 +21,7 @@ export function filterReminderList<T extends ReminderListRow>(
   return reminders
     .filter((reminder) => {
       const bucket = getReminderBucket(reminder, now);
-      return filter === "active"
-        ? reminder.status === "active"
-        : bucket === filter;
+      return filter === "active" ? reminder.status === "active" : bucket === filter;
     })
     .sort((a, b) => {
       const aTime = new Date(a.remind_at).getTime();
