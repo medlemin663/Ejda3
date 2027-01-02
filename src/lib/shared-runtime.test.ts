@@ -1,10 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  clampPageSize, createSingleFlight, dedupeBy, formatBytes, formatRelativeTime,
-  getNetworkState, mapWithConcurrency, maskContact, mergePageItems, namespacedStorageKey,
-  normalizePage, normalizePhoneDigits, normalizeSearchText, safeExternalUrl, safeJsonParse,
-  safeStorageGet, safeStorageRemove, safeStorageSet, sanitizeFilename, sharedRetryDelay,
-  shouldRetrySharedQuery, subscribeToNetwork, withRetry, withTimeout,
+  clampPageSize,
+  createSingleFlight,
+  dedupeBy,
+  formatBytes,
+  formatRelativeTime,
+  getNetworkState,
+  mapWithConcurrency,
+  maskContact,
+  mergePageItems,
+  namespacedStorageKey,
+  normalizePage,
+  normalizePhoneDigits,
+  normalizeSearchText,
+  safeExternalUrl,
+  safeJsonParse,
+  safeStorageGet,
+  safeStorageRemove,
+  safeStorageSet,
+  sanitizeFilename,
+  sharedRetryDelay,
+  shouldRetrySharedQuery,
+  subscribeToNetwork,
+  withRetry,
+  withTimeout,
 } from "./shared-runtime";
 
 describe("shared runtime utilities", () => {
@@ -16,7 +35,9 @@ describe("shared runtime utilities", () => {
   });
 
   it("times out a pending operation and clears its timer", async () => {
-    await expect(withTimeout(new Promise(() => undefined), 1, "timeout")).rejects.toThrow("timeout");
+    await expect(
+      withTimeout(new Promise(() => undefined), 1, "timeout"),
+    ).rejects.toThrow("timeout");
     await expect(withTimeout(Promise.resolve(7), 100)).resolves.toBe(7);
   });
 
@@ -57,13 +78,21 @@ describe("shared runtime utilities", () => {
   });
 
   it("creates versioned storage namespaces and tolerates storage failures", () => {
-    const storage = { getItem: vi.fn(() => "v"), setItem: vi.fn(), removeItem: vi.fn() } as unknown as Storage;
+    const storage = {
+      getItem: vi.fn(() => "v"),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    } as unknown as Storage;
     const key = namespacedStorageKey("account", "draft", 2);
     expect(key).toBe("timinit:account:v2:draft");
     expect(safeStorageGet(storage, key)).toBe("v");
     expect(safeStorageSet(storage, key, "x")).toBe(true);
     expect(safeStorageRemove(storage, key)).toBe(true);
-    const broken = { getItem: () => { throw new Error("blocked"); } } as unknown as Storage;
+    const broken = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+    } as unknown as Storage;
     expect(safeStorageGet(broken, key)).toBeNull();
   });
 
@@ -76,11 +105,19 @@ describe("shared runtime utilities", () => {
   });
 
   it("deduplicates and merges paginated records by stable identity", () => {
-    const first = [{ id: 1, value: "old" }, { id: 2, value: "two" }];
-    const next = [{ id: 1, value: "fresh" }, { id: 3, value: "three" }];
+    const first = [
+      { id: 1, value: "old" },
+      { id: 2, value: "two" },
+    ];
+    const next = [
+      { id: 1, value: "fresh" },
+      { id: 3, value: "three" },
+    ];
     expect(dedupeBy([...first, ...next], (item) => item.id)).toHaveLength(3);
     expect(mergePageItems(first, next, (item) => item.id)).toEqual([
-      { id: 1, value: "fresh" }, { id: 2, value: "two" }, { id: 3, value: "three" },
+      { id: 1, value: "fresh" },
+      { id: 2, value: "two" },
+      { id: 3, value: "three" },
     ]);
   });
 
@@ -110,7 +147,10 @@ describe("shared runtime utilities", () => {
     expect(["online", "offline", "unknown"]).toContain(getNetworkState());
     const add = vi.fn();
     const remove = vi.fn();
-    const cleanup = subscribeToNetwork(() => undefined, { addEventListener: add, removeEventListener: remove });
+    const cleanup = subscribeToNetwork(() => undefined, {
+      addEventListener: add,
+      removeEventListener: remove,
+    });
     expect(add).toHaveBeenCalledTimes(2);
     cleanup();
     expect(remove).toHaveBeenCalledTimes(2);
