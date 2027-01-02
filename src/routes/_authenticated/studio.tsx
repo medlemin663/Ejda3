@@ -1257,9 +1257,9 @@ function StudioPage() {
                   <article className="surface-card rounded-2xl p-4">
                     <p className="text-xs text-muted-foreground">جاهزة لبدء التنفيذ</p>
                     <p className="mt-1 text-2xl font-extrabold">
-                      {ownerOperations
-                        .filter((item) => ["confirmed", "paid"].includes(item.status))
-                        .length}
+                      {ownerOperations.filter((item) =>
+                        ["confirmed", "paid"].includes(item.status),
+                      ).length}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">ابدأ تنفيذ الطلب أو الخدمة</p>
                   </article>
