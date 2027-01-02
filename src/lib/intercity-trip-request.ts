@@ -109,7 +109,7 @@ export function matchesIntercityTripRequest(
   const time = departure.toISOString().slice(11, 16);
   const from = request.preferredDepartureFrom?.trim();
   const until = request.preferredDepartureUntil?.trim();
-  const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   if (
     (from && !validTime(from)) ||
     (until && !validTime(until)) ||
