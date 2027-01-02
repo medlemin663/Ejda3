@@ -3,10 +3,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  validateManifest,
-  verifyBackupManifest,
-} from "../../scripts/verify-backup-manifest.mjs";
+import { validateManifest, verifyBackupManifest } from "../../scripts/verify-backup-manifest.mjs";
 
 const roots: string[] = [];
 
@@ -33,9 +30,7 @@ async function fixture() {
 }
 
 afterEach(async () => {
-  await Promise.all(
-    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
-  );
+  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
 describe("backup manifest verification", () => {
@@ -88,11 +83,7 @@ describe("backup manifest verification", () => {
   });
 
   it("rejects invalid timestamps and empty file lists", () => {
-    expect(() =>
-      validateManifest({ createdAt: "bad", source: "x", files: [] }),
-    ).toThrow();
-    expect(() =>
-      validateManifest({ createdAt: "2027-01-02", source: "x", files: [] }),
-    ).toThrow();
+    expect(() => validateManifest({ createdAt: "bad", source: "x", files: [] })).toThrow();
+    expect(() => validateManifest({ createdAt: "2027-01-02", source: "x", files: [] })).toThrow();
   });
 });
