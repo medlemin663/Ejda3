@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { summarizeMerchantOperations } from "@/lib/merchant-analytics";
 
 const input = z.object({ businessId: z.string().uuid().nullable().optional() });
 
@@ -31,7 +32,9 @@ export const getMerchantAnalytics = createServerFn({ method: "GET" })
         cancelledCount: 0,
         totalValueMru: 0,
         completedValueMru: 0,
+        pendingValueMru: 0,
         averageOperationMru: 0,
+        completionRatePercent: 0,
         capped: false,
       };
     }
@@ -47,22 +50,11 @@ export const getMerchantAnalytics = createServerFn({ method: "GET" })
     if (operationsError) throw new Error("تعذر تحميل مؤشرات النشاط");
 
     const rows = operations ?? [];
-    const completed = rows.filter((row) => row.status === "completed");
-    const pendingCount = rows.filter((row) =>
-      ["pending", "confirmed", "in_progress"].includes(row.status),
-    ).length;
-    const totalValueMru = rows.reduce((sum, row) => sum + Number(row.amount_mru ?? 0), 0);
-    const completedValueMru = completed.reduce((sum, row) => sum + Number(row.amount_mru ?? 0), 0);
+    const summary = summarizeMerchantOperations(rows);
 
     return {
       periodDays: 30,
-      operationCount: rows.length,
-      completedCount: completed.length,
-      pendingCount,
-      cancelledCount: rows.filter((row) => row.status === "cancelled").length,
-      totalValueMru,
-      completedValueMru,
-      averageOperationMru: rows.length ? totalValueMru / rows.length : 0,
+      ...summary,
       capped: rows.length === 1000,
     };
   });
