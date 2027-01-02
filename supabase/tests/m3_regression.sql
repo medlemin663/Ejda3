@@ -22,7 +22,7 @@ create type public.operation_status as enum ('created','pending','confirmed','pa
 
 create table public.profiles(id uuid primary key);
 create table public.businesses(id uuid primary key,owner_id uuid not null references public.profiles(id),city text not null default '');
-create table public.orders(id uuid primary key,status public.operation_status not null,delivery_address text not null default '');
+create table public.orders(id uuid primary key,status public.operation_status not null,delivery_address text not null default '',updated_at timestamptz not null default now());
 create table public.operations(
   id uuid primary key,operation_type public.operation_type not null,source_id uuid not null,
   customer_id uuid not null references public.profiles(id),business_id uuid references public.businesses(id),
