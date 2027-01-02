@@ -294,7 +294,8 @@ function StudioPage() {
     String(new FormData(form).get(name) ?? "").trim();
 
   return (
-    <div className="section-shell py-8 md:py-10">
+    <>
+      <div className="section-shell py-8 md:py-10">
       <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
         <div>
           <p className="text-sm font-bold text-primary">TIMINIT BUSINESS</p>
@@ -1356,6 +1357,7 @@ function StudioPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </>
   );
 }
 
