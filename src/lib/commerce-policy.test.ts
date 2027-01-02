@@ -37,11 +37,13 @@ describe("commerce domain policies", () => {
   });
 
   it("4 merges duplicate products while preserving order", () => {
-    expect(mergeCartLines([
-      { productId: "p1", quantity: 2 },
-      { productId: "p2", quantity: 1 },
-      { productId: "p1", quantity: 3 },
-    ])).toEqual([
+    expect(
+      mergeCartLines([
+        { productId: "p1", quantity: 2 },
+        { productId: "p2", quantity: 1 },
+        { productId: "p1", quantity: 3 },
+      ]),
+    ).toEqual([
       { productId: "p1", quantity: 5 },
       { productId: "p2", quantity: 1 },
     ]);
@@ -51,10 +53,12 @@ describe("commerce domain policies", () => {
     expect(() => validateCart([])).toThrow();
     expect(() => validateCart([{ productId: "p1", quantity: 0 }])).toThrow();
     expect(() =>
-      validateCart(Array.from({ length: 51 }, (_, index) => ({
-        productId: `p${index}`,
-        quantity: 1,
-      }))),
+      validateCart(
+        Array.from({ length: 51 }, (_, index) => ({
+          productId: `p${index}`,
+          quantity: 1,
+        })),
+      ),
     ).toThrow();
   });
 
@@ -73,9 +77,7 @@ describe("commerce domain policies", () => {
     expect(() => validateDiscountPolicy(policy, 1000, 200)).not.toThrow();
     expect(() => validateDiscountPolicy(policy, 999, 200)).toThrow();
     expect(() => validateDiscountPolicy(policy, 1000, 300)).toThrow();
-    expect(() =>
-      validateDiscountPolicy({ ...policy, redemptionCount: 5 }, 1000, 200),
-    ).toThrow();
+    expect(() => validateDiscountPolicy({ ...policy, redemptionCount: 5 }, 1000, 200)).toThrow();
   });
 
   it("7 caps discount at both subtotal and configured maximum", () => {
@@ -85,13 +87,16 @@ describe("commerce domain policies", () => {
   });
 
   it("8 calculates consistent order totals and prevents negative totals", () => {
-    expect(calculateOrderTotals([
-      { productId: "p1", quantity: 2, unitPriceMinor: 1250 },
-      { productId: "p2", quantity: 1, unitPriceMinor: 500 },
-    ], 300)).toEqual({ subtotalMinor: 3000, discountMinor: 300, totalMinor: 2700 });
-    expect(() => calculateOrderTotals([
-      { productId: "p1", quantity: 1, unitPriceMinor: 100 },
-    ], 101)).toThrow();
+    expect(
+      calculateOrderTotals(
+        [
+          { productId: "p1", quantity: 2, unitPriceMinor: 1250 },
+          { productId: "p2", quantity: 1, unitPriceMinor: 500 },
+        ],
+        300,
+      ),
+    ).toEqual({ subtotalMinor: 3000, discountMinor: 300, totalMinor: 2700 });
+    expect(() => calculateOrderTotals([{ productId: "p1", quantity: 1, unitPriceMinor: 100 }], 101)).toThrow();
   });
 
   it("9 checks available stock", () => {
