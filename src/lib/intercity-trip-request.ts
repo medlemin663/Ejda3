@@ -19,6 +19,12 @@ export type IntercityTripRequestIssue =
   | "invalid_time_window"
   | "note_too_long";
 
+function isCalendarDate(value: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 export function validateIntercityTripRequest(
   input: IntercityTripRequestInput,
   today = new Date().toISOString().slice(0, 10),
@@ -35,12 +41,9 @@ export function validateIntercityTripRequest(
   ) {
     issues.push("same_city");
   }
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(input.travelDate) ||
-    !Number.isFinite(Date.parse(input.travelDate + "T00:00:00Z"))
-  ) {
+  if (!isCalendarDate(input.travelDate)) {
     issues.push("invalid_date");
-  } else if (input.travelDate < today) {
+  } else if (!isCalendarDate(today) || input.travelDate < today) {
     issues.push("date_in_past");
   }
   if (
@@ -52,12 +55,8 @@ export function validateIntercityTripRequest(
   }
   const from = input.preferredDepartureFrom?.trim() ?? "";
   const until = input.preferredDepartureUntil?.trim() ?? "";
-  if (
-    (from || until) &&
-    (!/^([01]\d|2[0-3]):[0-5]\d$/.test(from) ||
-      !/^([01]\d|2[0-3]):[0-5]\d$/.test(until) ||
-      from >= until)
-  ) {
+  const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  if ((from || until) && (!validTime(from) || !validTime(until) || from >= until)) {
     issues.push("invalid_time_window");
   }
   if ((input.note?.length ?? 0) > 500) issues.push("note_too_long");
@@ -71,7 +70,11 @@ export type TripRequestMatchCandidate = {
   seatsAvailable: number;
 };
 
-/** Advisory client-side match only; the server must re-check live seats and booking rules. */
+/**
+ * Advisory client-side match only. Times are compared in UTC; the server must
+ * re-check live seats, local service timezone and booking rules before acceptance.
+ * A flexible date allows the adjacent calendar day on either side.
+ */
 export function matchesIntercityTripRequest(
   request: IntercityTripRequestInput,
   trip: TripRequestMatchCandidate,
@@ -84,14 +87,23 @@ export function matchesIntercityTripRequest(
   ) {
     return false;
   }
+  const departure = new Date(trip.departureAt);
   if (
-    !Number.isFinite(Date.parse(trip.departureAt)) ||
+    !Number.isFinite(departure.getTime()) ||
+    !Number.isInteger(trip.seatsAvailable) ||
     trip.seatsAvailable < request.passengerCount
   ) {
     return false;
   }
-  if (trip.departureAt.slice(0, 10) !== request.travelDate) return false;
-  const time = trip.departureAt.slice(11, 16);
+  const departureDate = departure.toISOString().slice(0, 10);
+  const requestedDate = new Date(request.travelDate + "T00:00:00.000Z");
+  const actualDate = new Date(departureDate + "T00:00:00.000Z");
+  if (!isCalendarDate(request.travelDate) || !Number.isFinite(requestedDate.getTime())) {
+    return false;
+  }
+  const dayDifference = Math.abs(actualDate.getTime() - requestedDate.getTime()) / 86_400_000;
+  if (request.flexibleDate ? dayDifference > 1 : dayDifference !== 0) return false;
+  const time = departure.toISOString().slice(11, 16);
   const from = request.preferredDepartureFrom?.trim();
   const until = request.preferredDepartureUntil?.trim();
   if (from && until && (time < from || time > until)) return false;
