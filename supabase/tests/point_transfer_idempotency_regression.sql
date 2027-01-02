@@ -94,7 +94,11 @@ values
   ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
    '11111111-1111-4111-8111-111111111111',
    '33333333-3333-4333-8333-333333333333',
-   200, 'transfer', now() + interval '10 minutes');
+   200, 'transfer', now() + interval '10 minutes'),
+  ('cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+   '11111111-1111-4111-8111-111111111111',
+   '22222222-2222-4222-8222-222222222222',
+   100, 'transfer', now() + interval '10 minutes');
 
 \ir ../migrations/20270101020000_point_transfer_idempotency_hardening.sql
 
@@ -118,6 +122,15 @@ begin
     'request-key-transfer-0001'
   );
 
+  -- The server creates a new approval before each RPC attempt. The same
+  -- business payload with a fresh approval must still replay the first result.
+  if public.execute_point_transfer(
+    'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    'request-key-transfer-0001'
+  ) <> first_id then
+    raise exception 'FAIL: same-payload retry with a fresh approval did not replay';
+  end if;
+
   if first_id <> replay_id then
     raise exception 'FAIL: replay did not return the original transfer id';
   end if;
@@ -138,6 +151,10 @@ begin
   end if;
   if (select count(*) from public.notifications) <> 2 then
     raise exception 'FAIL: transfer notifications were duplicated or incomplete';
+  end if;
+  if (select used_at from public.point_transfer_approvals
+      where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc') is null then
+    raise exception 'FAIL: duplicate retry approval was left unused';
   end if;
 end;
 $same_key_replay$;
