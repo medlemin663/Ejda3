@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getMerchantOperationNextAction, prioritizeMerchantOperations } from "./merchant-operation-priority";
+import {
+  getMerchantOperationNextAction,
+  prioritizeMerchantOperations,
+} from "./merchant-operation-priority";
 
 const now = Date.parse("2026-12-31T12:00:00.000Z");
 const rows = [
@@ -50,8 +53,7 @@ describe("merchant operation next action", () => {
     expect(getMerchantOperationNextAction("in_progress")).toContain("الإكمال");
   });
 
-  it("does not suggest an active action for terminal or unknown statuses", async () => {
-    const { getMerchantOperationNextAction } = await import("./merchant-operation-priority");
+  it("does not suggest an active action for terminal or unknown statuses", () => {
     expect(getMerchantOperationNextAction("completed")).toContain("اكتملت");
     expect(getMerchantOperationNextAction("cancelled")).toContain("أُلغيت");
     expect(getMerchantOperationNextAction("unknown")).toContain("راجع");
