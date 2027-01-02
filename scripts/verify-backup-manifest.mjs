@@ -2,7 +2,7 @@
 // Verify an externally-created backup manifest and its local files.
 // This script never connects to or modifies Supabase/production.
 import { createHash } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -22,7 +22,7 @@ export function validateManifest(manifest) {
   const paths = new Set();
   for (const file of manifest.files) {
     if (!file || typeof file.path !== "string" || path.isAbsolute(file.path) ||
-        file.path.split(/[\\/]/).includes("..") || file.path.includes("\\0")) {
+        file.path.split(/[\\/]/).includes("..") || /\\0/.test(file.path)) {
       throw new TypeError("Backup manifest contains an unsafe relative file path.");
     }
     if (paths.has(file.path)) throw new TypeError("Backup manifest contains duplicate file paths.");
@@ -39,7 +39,7 @@ export function validateManifest(manifest) {
 
 export async function verifyBackupManifest(manifest, rootDirectory) {
   validateManifest(manifest);
-  const root = path.resolve(rootDirectory);
+  const root = await realpath(path.resolve(rootDirectory));
   const results = [];
   for (const entry of manifest.files) {
     const filePath = path.resolve(root, entry.path);
@@ -48,7 +48,12 @@ export async function verifyBackupManifest(manifest, rootDirectory) {
       continue;
     }
     try {
-      const [content, metadata] = await Promise.all([readFile(filePath), stat(filePath)]);
+      const resolvedPath = await realpath(filePath);
+      if (resolvedPath !== root && !resolvedPath.startsWith(root + path.sep)) {
+        results.push({ path: entry.path, ok: false, reason: "symlink-escape" });
+        continue;
+      }
+      const [content, metadata] = await Promise.all([readFile(resolvedPath), stat(resolvedPath)]);
       const checksum = createHash("sha256").update(content).digest("hex");
       results.push({
         path: entry.path,
