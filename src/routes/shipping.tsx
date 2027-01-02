@@ -8,7 +8,12 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { shipmentStatusLabels, type ShipmentStatus } from "@/lib/transport-shipping";
+import {
+  normalizePublicShipmentTrackingEvents,
+  shipmentStatusLabels,
+  type ShipmentPublicTrackingEvent,
+  type ShipmentStatus,
+} from "@/lib/transport-shipping";
 import {
   callShipmentRpc,
   getShipmentTimeline,
@@ -42,8 +47,19 @@ function ShippingPage() {
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [tracking, setTracking] = useState<TrackingResult | null>(null);
   const [timeline, setTimeline] = useState<ShipmentTimelineEvent[]>([]);
+  const [publicTimeline, setPublicTimeline] = useState<ShipmentPublicTrackingEvent[]>([]);
   const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
   const [issuingDeliveryCode, setIssuingDeliveryCode] = useState(false);
+
+  async function loadPublicTimeline(trackingCode: string): Promise<ShipmentPublicTrackingEvent[]> {
+    const { data, error } = await callShipmentRpc("get_shipment_tracking_timeline", {
+      p_tracking_code: trackingCode,
+    });
+    if (error) throw error;
+    const first = Array.isArray(data) ? data[0] : null;
+    if (!first || typeof first !== "object") return [];
+    return normalizePublicShipmentTrackingEvents((first as Record<string, unknown>)["events"]);
+  }
 
   async function createRequest(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -114,6 +130,7 @@ function ShippingPage() {
       formElement.reset();
       setTracking(null);
       setTimeline([]);
+      setPublicTimeline([]);
       setDeliveryCode(null);
       navigate({ to: "/shipping", search: { tracking: "" } });
       if (typeof data === "string") {
@@ -129,6 +146,12 @@ function ShippingPage() {
             if (first) {
               setTracking(first as unknown as TrackingResult);
               setTimeline(await getShipmentTimeline(trackingCode));
+              try {
+                setPublicTimeline(await loadPublicTimeline(trackingCode));
+              } catch (publicTimelineError) {
+                console.error("[TIMINIT public shipment timeline]", publicTimelineError);
+                setPublicTimeline([]);
+              }
               navigate({ to: "/shipping", search: { tracking: trackingCode } });
             }
           }
@@ -157,6 +180,7 @@ function ShippingPage() {
     }
     setTracking(null);
     setTimeline([]);
+    setPublicTimeline([]);
     setDeliveryCode(null);
     setTrackingLoading(true);
     try {
@@ -168,6 +192,7 @@ function ShippingPage() {
       setTracking((first as unknown as TrackingResult | null) ?? null);
       if (!first) {
         setTimeline([]);
+        setPublicTimeline([]);
         toast.error("لم نعثر على شحنة بهذا الرقم");
       } else {
         try {
@@ -175,6 +200,14 @@ function ShippingPage() {
         } catch (timelineError) {
           console.error("[TIMINIT shipment timeline]", timelineError);
           setTimeline([]);
+        }
+        try {
+          setPublicTimeline(await loadPublicTimeline(value));
+        } catch (publicTimelineError) {
+          // Keep the existing basic tracking and private participant timeline usable
+          // while older environments have not yet applied the additive migration.
+          console.error("[TIMINIT public shipment timeline]", publicTimelineError);
+          setPublicTimeline([]);
         }
       }
       navigate({ to: "/shipping", search: { tracking: value } });
@@ -321,9 +354,26 @@ function ShippingPage() {
                       })}
                     </ol>
                   </div>
+                ) : publicTimeline.length > 0 ? (
+                  <div className="mt-4 border-t pt-4">
+                    <h3 className="font-bold">سجل تحديثات الشحنة</h3>
+                    <ol className="mt-3 space-y-3">
+                      {publicTimeline.map((event, index) => (
+                        <li key={`${event.status}-${event.created_at}-${index}`} className="flex gap-3 text-sm">
+                          <span className="mt-2 size-2 shrink-0 rounded-full bg-primary" />
+                          <div className="min-w-0">
+                            <p className="font-semibold">{shipmentStatusLabels[event.status]}</p>
+                            <time dateTime={event.created_at} className="mt-1 block text-[11px] text-muted-foreground">
+                              {new Date(event.created_at).toLocaleString("ar-MR")}
+                            </time>
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 ) : (
                   <p className="mt-3 text-xs text-muted-foreground">
-                    السجل التفصيلي يظهر للمرسل أو الناقل بعد تسجيل الدخول.
+                    لا تتوفر تحديثات إضافية لهذه الشحنة بعد.
                   </p>
                 )}
               </div>
