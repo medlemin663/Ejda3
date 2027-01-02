@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  detectListingImageType,
   MAX_LISTING_MEDIA_BYTES,
   MAX_LISTING_MEDIA_FILES,
   sanitizeListingMediaFolder,
@@ -38,5 +39,21 @@ describe("shared listing media validation", () => {
     expect(sanitizeListingMediaFolder("product_01")).toBe("product_01");
     expect(() => sanitizeListingMediaFolder("../private")).toThrow("غير صالح");
     expect(() => sanitizeListingMediaFolder("folder/name")).toThrow("غير صالح");
+  });
+
+  it("checks binary signatures instead of trusting the declared MIME type", async () => {
+    const png = new File(
+      [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+      "valid.png",
+      { type: "image/png" },
+    );
+    const jpeg = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xdb])], "valid.jpg", {
+      type: "image/jpeg",
+    });
+    const fakePng = new File(["not an image"], "fake.png", { type: "image/png" });
+
+    await expect(detectListingImageType(png)).resolves.toBe("image/png");
+    await expect(detectListingImageType(jpeg)).resolves.toBe("image/jpeg");
+    await expect(detectListingImageType(fakePng)).resolves.toBeNull();
   });
 });
