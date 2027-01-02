@@ -3,16 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import {
-  Handshake,
-  Megaphone,
-  PlusCircle,
-  BadgeCheck,
-  Clock3,
-  Pause,
-  Play,
-  XCircle,
-} from "lucide-react";
+import { Handshake, Megaphone, PlusCircle, BadgeCheck, Clock3, Pause, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDate, formatMRU } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -34,14 +25,13 @@ export const Route = createFileRoute("/_authenticated/brokerage")({
 
 type Listing = {
   id: string;
-  owner_id: string;
-  business_id: string | null;
   title: string;
   description: string;
   category: string;
   city: string;
   status: "open" | "paused" | "closed";
   created_at: string;
+  is_mine: boolean;
 };
 type Agreement = {
   id: string;
@@ -74,6 +64,16 @@ type PublicOffer = {
   city: string;
   display_price_mru: number;
   is_active: boolean;
+  created_at: string;
+};
+type CustomerOffer = {
+  id: string;
+  broker_display_name: string;
+  title: string;
+  description: string;
+  category: string;
+  city: string;
+  display_price_mru: number;
   created_at: string;
 };
 type Promotion = {
@@ -128,37 +128,38 @@ function BrokeragePage() {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) throw new Error("يجب تسجيل الدخول لاستخدام الوساطة");
       const userId = authData.user.id;
-      const [listingResult, agreementResult, offerResult, promotionResult] = await Promise.all([
-        db
-          .from("brokerage_listings")
-          .select("id,owner_id,business_id,title,description,category,city,status,created_at")
-          .order("created_at", { ascending: false })
-          .limit(100),
-        db
-          .from("brokerage_agreements")
-          .select("*")
-          .or(`owner_id.eq.${userId},broker_id.eq.${userId}`)
-          .order("created_at", { ascending: false })
-          .limit(100),
-        db
-          .from("brokerage_public_offers")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(100),
-        db
-          .from("brokerage_promotions")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(50),
-      ]);
+      const [listingResult, agreementResult, offerResult, customerOfferResult, promotionResult] =
+        await Promise.all([
+          db.rpc("get_brokerage_listings_for_user"),
+          db
+            .from("brokerage_agreements")
+            .select("*")
+            .or(`owner_id.eq.${userId},broker_id.eq.${userId}`)
+            .order("created_at", { ascending: false })
+            .limit(100),
+          db.rpc("get_my_brokerage_management_offers"),
+          db.rpc("get_active_brokerage_public_offers"),
+          db
+            .from("brokerage_promotions")
+            .select(
+              "id,public_offer_id,placement,duration_days,budget_mru,status,starts_at,ends_at,created_at",
+            )
+            .order("created_at", { ascending: false })
+            .limit(50),
+        ]);
       const failure =
-        listingResult.error || agreementResult.error || offerResult.error || promotionResult.error;
+        listingResult.error ||
+        agreementResult.error ||
+        offerResult.error ||
+        customerOfferResult.error ||
+        promotionResult.error;
       if (failure) throw failure;
       return {
         userId,
         listings: (listingResult.data ?? []) as Listing[],
         agreements: (agreementResult.data ?? []) as Agreement[],
         offers: (offerResult.data ?? []) as PublicOffer[],
+        customerOffers: (customerOfferResult.data ?? []) as CustomerOffer[],
         promotions: (promotionResult.data ?? []) as Promotion[],
       };
     },
@@ -288,12 +289,11 @@ function BrokeragePage() {
       </div>
     );
 
-  const { userId, listings, agreements, offers, promotions } = query.data;
-  const openListings = listings.filter(
-    (item) => item.status === "open" && item.owner_id !== userId,
-  );
+  const { userId, listings, agreements, offers, customerOffers, promotions } = query.data;
+  const openListings = listings.filter((item) => item.status === "open" && !item.is_mine);
   const myOffers = offers.filter((item) => item.broker_id === userId || item.owner_id === userId);
-  const offerTitle = (id: string) => offers.find((item) => item.id === id)?.title ?? "عرض وساطة";
+  const offerTitle = (id: string) =>
+    [...offers, ...customerOffers].find((item) => item.id === id)?.title ?? "عرض وساطة";
 
   function handleListingSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -797,9 +797,9 @@ function BrokeragePage() {
       <section className="mt-8">
         <h2 className="text-xl font-extrabold">عروض الوسطاء الظاهرة للزبائن</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {offers
-            .filter((item) => item.is_active)
-            .map((item) => (
+          {customerOffers.map((item) => {
+            const managementOffer = offers.find((offer) => offer.id === item.id);
+            return (
               <article key={item.id} className="surface-card rounded-2xl p-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-secondary px-2 py-1 text-xs font-bold">
@@ -817,21 +817,22 @@ function BrokeragePage() {
                 <p className="mt-1 text-xs text-muted-foreground">
                   بواسطة {item.broker_display_name}
                 </p>
-                {(item.broker_id === userId || item.owner_id === userId) && (
+                {managementOffer && (
                   <Button
                     size="sm"
                     variant="outline"
                     className="mt-3"
                     disabled={toggleOffer.isPending}
-                    onClick={() => toggleOffer.mutate({ id: item.id, active: !item.is_active })}
+                    onClick={() => toggleOffer.mutate({ id: item.id, active: false })}
                   >
-                    {item.is_active ? <Pause className="size-4" /> : <Play className="size-4" />}
-                    {item.is_active ? "إيقاف العرض" : "إعادة نشر العرض"}
+                    <Pause className="size-4" />
+                    إيقاف العرض
                   </Button>
                 )}
               </article>
-            ))}
-          {offers.filter((item) => item.is_active).length === 0 && (
+            );
+          })}
+          {customerOffers.length === 0 && (
             <p className="surface-card rounded-2xl p-5 text-sm text-muted-foreground">
               لا توجد عروض وساطة منشورة بعد.
             </p>
