@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  getInventoryHealthSummary,
-  getInventoryStockLevel,
-  isLowStock,
-} from "./inventory-health";
+import { getInventoryHealthSummary, getInventoryStockLevel, isLowStock } from "./inventory-health";
 
 describe("inventory stock health", () => {
   it("distinguishes empty, low and healthy stock", () => {
@@ -28,7 +24,13 @@ describe("inventory stock health", () => {
   });
 
   it("summarizes valid stock values in separate buckets", () => {
-    expect(getInventoryHealthSummary([{ stock: 0 }, { stock: 3 }, { stock: 9 }, { stock: null }]))
-      .toEqual({ total: 4, outOfStock: 1, lowStock: 1, healthy: 1, invalid: 1 });
+    expect(
+      getInventoryHealthSummary([
+        { stock: 0 },
+        { stock: 3 },
+        { stock: 9 },
+        { stock: null },
+      ]),
+    ).toEqual({ total: 4, outOfStock: 1, lowStock: 1, healthy: 1, invalid: 1 });
   });
 });
