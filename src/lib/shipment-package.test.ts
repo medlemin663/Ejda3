@@ -10,12 +10,15 @@ describe("shipment package weight contract", () => {
 
   it("rejects zero, negative, non-finite values and invalid divisor", () => {
     expect(
-      validateShipmentPackage({
-        lengthCm: 0,
-        widthCm: -2,
-        heightCm: Number.NaN,
-        actualWeightKg: Number.POSITIVE_INFINITY,
-      }, 0),
+      validateShipmentPackage(
+        {
+          lengthCm: 0,
+          widthCm: -2,
+          heightCm: Number.NaN,
+          actualWeightKg: Number.POSITIVE_INFINITY,
+        },
+        0,
+      ),
     ).toEqual([
       "invalid_length",
       "invalid_width",
