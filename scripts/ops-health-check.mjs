@@ -140,11 +140,11 @@ export function validateBody(kind, body) {
     }
   }
   if (kind === "html") {
-    const valid = /<!doctype\\s+html|<html[\\s>]/i.test(text);
+    const valid = /<!doctype\s+html|<html[\s>]/i.test(text);
     return { ok: valid, detail: valid ? "HTML served" : "response is not HTML" };
   }
   if (kind === "xml") {
-    const valid = /<\\?xml[\\s>]|<urlset[\\s>]|<sitemapindex[\\s>]/i.test(text);
+    const valid = /<\?xml[\s>]|<urlset[\s>]|<sitemapindex[\s>]/i.test(text);
     return { ok: valid, detail: valid ? "XML served" : "response is not expected XML" };
   }
   const valid = text.trim().length > 0;
