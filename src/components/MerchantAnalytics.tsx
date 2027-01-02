@@ -205,7 +205,9 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
                 </div>
               ))}
             </div>
-          ) : <p className="mt-4 text-sm text-muted-foreground">لا توجد عمليات في هذه الفترة.</p>}
+          ) : (
+            <p className="mt-4 text-sm text-muted-foreground">لا توجد عمليات في هذه الفترة.</p>
+          )}
         </article>
 
         <article className="rounded-xl border p-4">
@@ -322,7 +324,8 @@ export function MerchantAnalytics({ data, periodDays, onPeriodChange }: Props) {
       </div>
 
       <p className="mt-4 text-xs leading-5 text-muted-foreground">
-        معدلات الإتمام والإلغاء محسوبة من العمليات المنتهية فقط. القيم تشغيلية وليست أرباحاً صافية أو إثباتاً للتحصيل النقدي. أوقات الذروة معروضة UTC.
+        معدلات الإتمام والإلغاء محسوبة من العمليات المنتهية فقط. القيم تشغيلية وليست أرباحاً صافية أو
+        إثباتاً للتحصيل النقدي. أوقات الذروة معروضة UTC.
         {data.latestOperationAt
           ? ` آخر تحديث للبيانات: ${new Date(data.latestOperationAt).toLocaleString("en-GB")}.`
           : ""}
