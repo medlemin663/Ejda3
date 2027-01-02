@@ -52,9 +52,9 @@ describe("intercity passenger trip request", () => {
       false,
     );
     expect(matchesIntercityTripRequest({ ...request, passengerCount: 0 }, trip)).toBe(false);
-    expect(
-      matchesIntercityTripRequest({ ...request, preferredDepartureFrom: "25:00" }, trip),
-    ).toBe(false);
+    expect(matchesIntercityTripRequest({ ...request, preferredDepartureFrom: "25:00" }, trip)).toBe(
+      false,
+    );
     expect(
       matchesIntercityTripRequest(request, { ...trip, departureAt: "2027-01-15T14:00:00Z" }),
     ).toBe(false);
