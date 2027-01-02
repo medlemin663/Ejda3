@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { reconcileCheckoutCart } from "@/lib/checkout-preflight";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import {
@@ -240,6 +241,42 @@ function MarketPage() {
       if (authError) throw authError;
       if (!auth.user) {
         navigate({ to: "/auth", search: { redirect: "/market" } });
+        return;
+      }
+
+      const { data: liveProducts, error: snapshotError } = await supabase
+        .from("products")
+        .select("id, price_mru, stock, store_id")
+        .in("id", cart.map((item) => item.id))
+        .eq("store_id", storeId);
+      if (snapshotError) throw snapshotError;
+
+      const preflight = reconcileCheckoutCart(
+        cart,
+        (liveProducts ?? []).map((product) => ({
+          id: product.id,
+          price_mru: product.price_mru,
+          stock: product.stock,
+          store_id: product.store_id,
+        })),
+        storeId,
+      );
+      if (!preflight.ok) {
+        if (preflight.lines.length) {
+          setCart((current) =>
+            current.map((item) => preflight.lines.find((line) => line.id === item.id) ?? item),
+          );
+        }
+        const message =
+          preflight.reason === "price_changed"
+            ? "تغير سعر منتج في السلة. حدّثنا السعر؛ راجع الإجمالي ثم أعد تأكيد الطلب."
+            : preflight.reason === "insufficient_stock"
+              ? "المخزون الحالي لا يكفي الكمية المطلوبة. راجع الكميات في السلة."
+              : preflight.reason === "missing_product"
+                ? "أحد المنتجات لم يعد متاحاً في هذا المتجر. حدّث السلة قبل المتابعة."
+                : "تعذر التحقق من بيانات المنتجات الحالية. حاول مرة أخرى.";
+        toast.error(message);
+        await queryClient.invalidateQueries({ queryKey: ["catalog"] });
         return;
       }
 
