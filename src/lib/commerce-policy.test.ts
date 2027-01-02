@@ -96,7 +96,9 @@ describe("commerce domain policies", () => {
         300,
       ),
     ).toEqual({ subtotalMinor: 3000, discountMinor: 300, totalMinor: 2700 });
-    expect(() => calculateOrderTotals([{ productId: "p1", quantity: 1, unitPriceMinor: 100 }], 101)).toThrow();
+    expect(() =>
+      calculateOrderTotals([{ productId: "p1", quantity: 1, unitPriceMinor: 100 }], 101),
+    ).toThrow();
   });
 
   it("9 checks available stock", () => {
