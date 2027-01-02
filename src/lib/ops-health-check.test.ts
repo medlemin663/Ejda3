@@ -11,13 +11,13 @@ import {
   validateBody,
 } from "../../scripts/ops-health-check.mjs";
 
-function response(status = 200, headers = {}, body = "") {
-  const bytes = body instanceof Uint8Array ? body : new TextEncoder().encode(body);
-  return {
-    status,
-    headers: new Headers(headers),
-    arrayBuffer: async () => bytes.slice().buffer as ArrayBuffer,
-  };
+function response(
+  status = 200,
+  headers: Record<string, string> = {},
+  body: string | Uint8Array = "",
+): Response {
+  const bytes = typeof body === "string" ? new TextEncoder().encode(body) : body;
+  return new Response(bytes, { status, headers });
 }
 
 describe("operational health probes", () => {
@@ -153,14 +153,31 @@ describe("operational health probes", () => {
     const report = await runHealthChecks({
       origin: "https://example.com",
       paths: DEFAULT_TARGETS,
-      fetchImpl: vi.fn(async (url) => {
-        const path = new URL(url).pathname;
+      fetchImpl: vi.fn(async (input: URL | RequestInfo) => {
+        const path = new URL(input instanceof Request ? input.url : input.toString()).pathname;
         const html = ["/", "/auth", "/market", "/download"].includes(path);
         const json = ["/manifest.webmanifest", "/.well-known/assetlinks.json"].includes(path);
         const xml = path === "/sitemap.xml";
         const png = path.startsWith("/icons/");
-        const body = html ? "<!doctype html><html></html>" : json ? "{}" : xml ? "<urlset/>" : png ? new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]) : "ok";
-        return response(200, { "content-type": html ? "text/html" : json ? "application/json" : xml ? "application/xml" : png ? "image/png" : "text/plain" }, body);
+        const body = html
+          ? "<!doctype html><html></html>"
+          : json
+            ? "{}"
+            : xml
+              ? "<urlset/>"
+              : png
+                ? new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+                : "ok";
+        const contentType = html
+          ? "text/html"
+          : json
+            ? "application/json"
+            : xml
+              ? "application/xml"
+              : png
+                ? "image/png"
+                : "text/plain";
+        return response(200, { "content-type": contentType }, body);
       }),
       now: (() => {
         let value = 10;
