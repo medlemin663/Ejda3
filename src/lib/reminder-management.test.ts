@@ -2,17 +2,36 @@ import { describe, expect, it } from "vitest";
 import { filterReminderList, getReminderBucket, type ReminderListRow } from "./reminder-management";
 
 const now = new Date("2026-12-30T12:00:00.000Z");
+const overdueReminder: ReminderListRow = {
+  id: "late",
+  title: "متأخر",
+  remind_at: "2026-12-29T12:00:00.000Z",
+  status: "active",
+};
+const upcomingReminder: ReminderListRow = {
+  id: "soon",
+  title: "قادم",
+  remind_at: "2026-12-31T12:00:00.000Z",
+  status: "active",
+};
+const completedReminder: ReminderListRow = {
+  id: "done",
+  title: "مكتمل",
+  remind_at: "2026-12-28T12:00:00.000Z",
+  status: "completed",
+};
+const cancelledReminder: ReminderListRow = {
+  id: "cancel",
+  title: "ملغى",
+  remind_at: "2026-12-27T12:00:00.000Z",
+  status: "cancelled",
+};
 const reminders: ReminderListRow[] = [
-  { id: "late", title: "متأخر", remind_at: "2026-12-29T12:00:00.000Z", status: "active" },
-  { id: "soon", title: "قادم", remind_at: "2026-12-31T12:00:00.000Z", status: "active" },
-  { id: "done", title: "مكتمل", remind_at: "2026-12-28T12:00:00.000Z", status: "completed" },
-  { id: "cancel", title: "ملغى", remind_at: "2026-12-27T12:00:00.000Z", status: "cancelled" },
+  overdueReminder,
+  upcomingReminder,
+  completedReminder,
+  cancelledReminder,
 ];
-
-const overdueReminder = reminders[0]!;
-const upcomingReminder = reminders[1]!;
-const completedReminder = reminders[2]!;
-const cancelledReminder = reminders[3]!;
 
 describe("reminder management", () => {
   it("classifies active reminders by their due time", () => {
