@@ -16,8 +16,17 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 import { catalogQuery } from "@/lib/queries";
+import { reconcileCheckoutCart } from "@/lib/checkout-preflight";
 import { formatMRU } from "@/lib/format";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import {
+  clearMarketCart,
+  getMarketCartStorage,
+  marketCartStorageKey,
+  mergeMarketCarts,
+  readMarketCart,
+  writeMarketCart,
+} from "@/lib/market-cart-persistence";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState } from "@/components/EmptyState";
@@ -69,6 +78,8 @@ function MarketPage() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [userId, setUserId] = useState<string | null>(null);
+  const cartStorageKey = marketCartStorageKey(userId);
+  const [cartHydratedKey, setCartHydratedKey] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     const {
@@ -81,6 +92,56 @@ function MarketPage() {
       subscription.unsubscribe();
     };
   }, []);
+  useEffect(() => {
+    setCartHydratedKey(null);
+    setCart([]);
+    setStoreId(null);
+    setSelectedStoreName(null);
+
+    const storage = getMarketCartStorage();
+    let restored = storage ? readMarketCart(storage, cartStorageKey) : null;
+
+    if (storage && userId) {
+      const guestKey = marketCartStorageKey(null);
+      const guestCart = readMarketCart(storage, guestKey);
+      if (guestCart) {
+        const candidate = restored ? mergeMarketCarts(restored, guestCart) : guestCart;
+        if (candidate && writeMarketCart(storage, cartStorageKey, candidate)) {
+          restored = candidate;
+          clearMarketCart(storage, guestKey);
+        } else if (restored && restored.storeId !== guestCart.storeId) {
+          toast.info("احتفظنا بسلة الزائر منفصلة لأن المتجر مختلف عن سلتك الحالية.");
+        } else if (restored) {
+          toast.info("احتفظنا بسلة الزائر منفصلة لأن دمج الكميات يتجاوز المخزون المحفوظ.");
+        } else {
+          restored = guestCart;
+        }
+      }
+    }
+
+    if (restored) {
+      setCart(restored.items);
+      setStoreId(restored.storeId);
+      setSelectedStoreName(restored.storeName);
+    }
+    setCartHydratedKey(cartStorageKey);
+  }, [cartStorageKey, userId]);
+
+  useEffect(() => {
+    if (cartHydratedKey !== cartStorageKey) return;
+    const storage = getMarketCartStorage();
+    if (!storage) return;
+    if (!storeId || cart.length === 0) {
+      clearMarketCart(storage, cartStorageKey);
+      return;
+    }
+    writeMarketCart(storage, cartStorageKey, {
+      storeId,
+      storeName: selectedStoreName ?? "متجر",
+      items: cart,
+    });
+  }, [cart, cartHydratedKey, cartStorageKey, selectedStoreName, storeId]);
+
   const { data: favoriteIds = [] } = useQuery({
     queryKey: ["favorites", userId],
     enabled: Boolean(userId),
@@ -180,6 +241,45 @@ function MarketPage() {
       if (authError) throw authError;
       if (!auth.user) {
         navigate({ to: "/auth", search: { redirect: "/market" } });
+        return;
+      }
+
+      const { data: liveProducts, error: snapshotError } = await supabase
+        .from("products")
+        .select("id, price_mru, stock, store_id")
+        .in(
+          "id",
+          cart.map((item) => item.id),
+        )
+        .eq("store_id", storeId);
+      if (snapshotError) throw snapshotError;
+
+      const preflight = reconcileCheckoutCart(
+        cart,
+        (liveProducts ?? []).map((product) => ({
+          id: product.id,
+          price_mru: product.price_mru,
+          stock: product.stock,
+          store_id: product.store_id,
+        })),
+        storeId,
+      );
+      if (!preflight.ok) {
+        if (preflight.lines.length) {
+          setCart((current) =>
+            current.map((item) => preflight.lines.find((line) => line.id === item.id) ?? item),
+          );
+        }
+        const message =
+          preflight.reason === "price_changed"
+            ? "تغير سعر منتج في السلة. حدّثنا السعر؛ راجع الإجمالي ثم أعد تأكيد الطلب."
+            : preflight.reason === "insufficient_stock"
+              ? "المخزون الحالي لا يكفي الكمية المطلوبة. راجع الكميات في السلة."
+              : preflight.reason === "missing_product"
+                ? "أحد المنتجات لم يعد متاحاً في هذا المتجر. حدّث السلة قبل المتابعة."
+                : "تعذر التحقق من بيانات المنتجات الحالية. حاول مرة أخرى.";
+        toast.error(message);
+        await queryClient.invalidateQueries({ queryKey: ["catalog"] });
         return;
       }
 
@@ -403,6 +503,11 @@ function MarketPage() {
               {cart.reduce((sum, item) => sum + item.quantity, 0)}
             </span>
           </div>
+          {cart.length > 0 && (
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">
+              نحفظ سلتك على هذا الجهاز لمدة 7 أيام لتكمل الشراء لاحقاً. لا نحفظ عنوان التسليم.
+            </p>
+          )}
           {cart.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               اختر منتجات لإضافتها إلى السلة
@@ -456,7 +561,8 @@ function MarketPage() {
                   <span className="text-primary">{formatMRU(total)}</span>
                 </div>
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  الدفع نقداً عند الاستلام في هذه المرحلة.
+                  الدفع نقداً عند الاستلام في هذه المرحلة. يُعاد التحقق من السعر والمخزون عند تأكيد
+                  الطلب.
                 </p>
               </div>
               <Label htmlFor="address">عنوان التسليم</Label>
