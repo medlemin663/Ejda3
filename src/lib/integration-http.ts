@@ -52,10 +52,10 @@ function retryAfterMs(value: string | null, now = Date.now()): number | undefine
   return Number.isFinite(date) ? Math.max(0, Math.min(date - now, 30_000)) : undefined;
 }
 
-function delay(ms: number, signal?: AbortSignal): Promise<void> {
+function delay(ms: number, signal: AbortSignal | undefined, requestId: string): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", "unknown"));
+      reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", requestId));
       return;
     }
     const timer = setTimeout(() => {
@@ -69,22 +69,6 @@ function delay(ms: number, signal?: AbortSignal): Promise<void> {
     };
     signal?.addEventListener("abort", abort, { once: true });
   });
-}
-
-function responseErrorCode(body: unknown): string | undefined {
-  if (typeof body !== "object" || body === null || !("code" in body)) return undefined;
-  const code = (body as { code?: unknown }).code;
-  return typeof code === "string" && /^[a-z0-9_.-]{1,80}$/i.test(code) ? code : undefined;
-}
-
-async function readErrorBody(response: Response): Promise<unknown> {
-  const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("json")) return undefined;
-  try {
-    return await response.clone().json();
-  } catch {
-    return undefined;
-  }
 }
 
 /**
@@ -142,7 +126,7 @@ export async function requestIntegrationJson<T>(
         if (!retryable || attempt + 1 >= maxAttempts) throw lastError;
         const serverDelay = retryAfterMs(response.headers.get("retry-after"));
         const backoff = Math.min(retryBaseMs * 2 ** attempt, retryMaxMs);
-        await delay(serverDelay ?? backoff, callerSignal);
+        await delay(serverDelay ?? backoff, callerSignal, requestId);
         void responseErrorCode(body);
         continue;
       }
@@ -193,7 +177,7 @@ export async function requestIntegrationJson<T>(
       }
 
       if (attempt + 1 >= maxAttempts) throw lastError;
-      await delay(Math.min(retryBaseMs * 2 ** attempt, retryMaxMs), callerSignal);
+      await delay(Math.min(retryBaseMs * 2 ** attempt, retryMaxMs), callerSignal, requestId);
     } finally {
       clearTimeout(timer);
       callerSignal?.removeEventListener("abort", abortFromCaller);
