@@ -27,7 +27,9 @@ const operations = [
 
 describe("customer operation filters", () => {
   it("returns all operations when filters are empty", () => {
-    expect(filterCustomerOperations(operations, { query: "", status: "", operationType: "" })).toHaveLength(3);
+    expect(
+      filterCustomerOperations(operations, { query: "", status: "", operationType: "" }),
+    ).toHaveLength(3);
   });
 
   it("combines status and operation type filters", () => {
