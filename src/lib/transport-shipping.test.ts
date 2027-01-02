@@ -6,6 +6,7 @@ import {
   canTransitionShipmentStatus,
   getAllowedShipmentStatusTransitions,
   shipmentStatusLabels,
+  normalizePublicShipmentTrackingEvents,
   type ShipmentEstimateInput,
   type ShipmentRateCard,
 } from "./transport-shipping";
@@ -159,5 +160,28 @@ describe("parcel shipment lifecycle", () => {
     expect(getAllowedShipmentStatusTransitions("delivered")).toEqual([]);
     expect(getAllowedShipmentStatusTransitions("cancelled")).toEqual([]);
     expect(Object.keys(shipmentStatusLabels)).toHaveLength(14);
+  });
+});
+
+
+describe("public shipment tracking timeline", () => {
+  it("keeps only known statuses and valid timestamps in chronological order", () => {
+    expect(
+      normalizePublicShipmentTrackingEvents([
+        { status: "in_transit", created_at: "2027-01-02T12:00:00Z" },
+        { status: "picked_up", created_at: "2027-01-02T10:00:00Z" },
+        { status: "unknown", created_at: "2027-01-02T11:00:00Z" },
+        { status: "delivered", created_at: "invalid-date" },
+        null,
+      ]),
+    ).toEqual([
+      { status: "picked_up", created_at: "2027-01-02T10:00:00Z" },
+      { status: "in_transit", created_at: "2027-01-02T12:00:00Z" },
+    ]);
+  });
+
+  it("returns an empty list for malformed payloads", () => {
+    expect(normalizePublicShipmentTrackingEvents(null)).toEqual([]);
+    expect(normalizePublicShipmentTrackingEvents({ events: [] })).toEqual([]);
   });
 });
