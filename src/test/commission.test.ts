@@ -11,28 +11,28 @@ describe("TIMINIT collected-deal commission rules", () => {
       total: 7_000,
     });
   });
-  it("returns the unused merchant referral share to the platform", () => {
+  it("keeps the 5% platform base when only the customer referral qualifies", () => {
     expect(calculateCommission(100_000, true, false)).toMatchObject({
-      platform: 6_000,
+      platform: 5_000,
       customerReferral: 1_000,
       merchantReferral: 0,
-      total: 7_000,
+      total: 6_000,
     });
   });
-  it("returns the unused customer referral share to the platform", () => {
+  it("keeps the 5% platform base when only the merchant referral qualifies", () => {
     expect(calculateCommission(100_000, false, true)).toMatchObject({
-      platform: 6_000,
+      platform: 5_000,
       customerReferral: 0,
       merchantReferral: 1_000,
-      total: 7_000,
+      total: 6_000,
     });
   });
-  it("allocates the full 7% to the platform when neither referral is eligible", () => {
+  it("charges only the 5% platform base when neither referral is eligible", () => {
     expect(calculateCommission(100_000, false, false)).toMatchObject({
-      platform: 7_000,
+      platform: 5_000,
       customerReferral: 0,
       merchantReferral: 0,
-      total: 7_000,
+      total: 5_000,
     });
   });
   it("computes commission only on the eligible collected partial amount", () => {
