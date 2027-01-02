@@ -165,7 +165,7 @@ function OperationsPage() {
               />
             </div>
           ) : (
-              <div className="mt-5 space-y-4">
+            <div className="mt-5 space-y-4">
               {filteredOperations.map((operation) => (
                 <article key={operation.id} className="surface-card rounded-2xl p-5">
                   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
