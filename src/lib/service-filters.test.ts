@@ -17,46 +17,58 @@ const defaults = {
 
 describe("filterServiceListings", () => {
   it("applies inclusive minimum and maximum price boundaries", () => {
-    expect(filterServiceListings(services, {
-      ...defaults,
-      minPrice: "500",
-      maxPrice: "1500",
-    }).map((item) => item.id)).toEqual(["low", "mid"]);
+    expect(
+      filterServiceListings(services, {
+        ...defaults,
+        minPrice: "500",
+        maxPrice: "1500",
+      }).map((item) => item.id),
+    ).toEqual(["low", "mid"]);
   });
 
   it("combines city, price, and maximum duration filters", () => {
-    expect(filterServiceListings(services, {
-      ...defaults,
-      city: "نواكشوط",
-      minPrice: "1000",
-      maxDuration: "60",
-    }).map((item) => item.id)).toEqual(["mid"]);
+    expect(
+      filterServiceListings(services, {
+        ...defaults,
+        city: "نواكشوط",
+        minPrice: "1000",
+        maxDuration: "60",
+      }).map((item) => item.id),
+    ).toEqual(["mid"]);
   });
 
   it("supports ascending and descending price sorting", () => {
-    expect(filterServiceListings(services, {
-      ...defaults,
-      sort: "price-asc",
-    }).map((item) => item.id)).toEqual(["low", "mid", "high"]);
-    expect(filterServiceListings(services, {
-      ...defaults,
-      sort: "price-desc",
-    }).map((item) => item.id)).toEqual(["high", "mid", "low"]);
+    expect(
+      filterServiceListings(services, {
+        ...defaults,
+        sort: "price-asc",
+      }).map((item) => item.id),
+    ).toEqual(["low", "mid", "high"]);
+    expect(
+      filterServiceListings(services, {
+        ...defaults,
+        sort: "price-desc",
+      }).map((item) => item.id),
+    ).toEqual(["high", "mid", "low"]);
   });
 
   it("returns no results when the minimum price exceeds the maximum", () => {
-    expect(filterServiceListings(services, {
-      ...defaults,
-      minPrice: "2000",
-      maxPrice: "1000",
-    })).toEqual([]);
+    expect(
+      filterServiceListings(services, {
+        ...defaults,
+        minPrice: "2000",
+        maxPrice: "1000",
+      }),
+    ).toEqual([]);
   });
 
   it("ignores invalid optional bounds rather than filtering everything out", () => {
-    expect(filterServiceListings(services, {
-      ...defaults,
-      minPrice: "-5",
-      maxDuration: "invalid",
-    })).toHaveLength(3);
+    expect(
+      filterServiceListings(services, {
+        ...defaults,
+        minPrice: "-5",
+        maxDuration: "invalid",
+      }),
+    ).toHaveLength(3);
   });
 });
