@@ -39,12 +39,23 @@ describe("trip itinerary validation", () => {
   });
 
   it("rejects invalid stop timestamps and departure before arrival", () => {
-    const result = validateTripItinerary({
+    const invalidTimestamp = validateTripItinerary({
       ...itinerary,
-      stops: [{ city: "أكجوجت", arrivalAt: "bad", departureAt: "2027-01-15T07:00:00Z" }],
+      stops: [{ city: "أكجوجت", arrivalAt: "bad", departureAt: null }],
     });
-    expect(result).toContain("invalid_timestamp");
-    expect(result).toContain("arrival_after_departure");
+    expect(invalidTimestamp).toContain("invalid_timestamp");
+
+    const reversedTimes = validateTripItinerary({
+      ...itinerary,
+      stops: [
+        {
+          city: "أكجوجت",
+          arrivalAt: "2027-01-15T08:00:00Z",
+          departureAt: "2027-01-15T07:00:00Z",
+        },
+      ],
+    });
+    expect(reversedTimes).toContain("arrival_after_departure");
   });
 
   it("rejects event times that move backwards along the route", () => {
