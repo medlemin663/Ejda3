@@ -62,14 +62,20 @@ describe("operational health probes", () => {
   });
 
   it("validates HTML, JSON, XML, text and PNG response bodies", () => {
-    expect(validateBody("html", new TextEncoder().encode("<!doctype html><html></html>")).ok).toBe(true);
+    expect(
+      validateBody("html", new TextEncoder().encode("<!doctype html><html></html>")).ok,
+    ).toBe(true);
     expect(validateBody("html", new TextEncoder().encode("not a page")).ok).toBe(false);
     expect(validateBody("json", new TextEncoder().encode('{"ok":true}')).ok).toBe(true);
     expect(validateBody("json", new TextEncoder().encode("<html>error</html>")).ok).toBe(false);
-    expect(validateBody("xml", new TextEncoder().encode('<?xml version="1.0"?><urlset/>')).ok).toBe(true);
+    expect(
+      validateBody("xml", new TextEncoder().encode('<?xml version="1.0"?><urlset/>')).ok,
+    ).toBe(true);
     expect(validateBody("text", new TextEncoder().encode("robots")).ok).toBe(true);
-    expect(validateBody("png", new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])).ok).toBe(true);
-    expect(validateBody("png", new Uint8Array([1,2,3,4])).ok).toBe(false);
+    expect(
+      validateBody("png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])).ok,
+    ).toBe(true);
+    expect(validateBody("png", new Uint8Array([1, 2, 3, 4])).ok).toBe(false);
   });
 
   it("checks status and reports missing security headers", () => {
