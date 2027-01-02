@@ -6,7 +6,7 @@ export type IntegrationHttpErrorCode =
   | "invalid_json";
 
 export class IntegrationHttpError extends Error {
-  readonly name = "IntegrationHttpError";
+  override readonly name = "IntegrationHttpError";
 
   constructor(
     message: string,
