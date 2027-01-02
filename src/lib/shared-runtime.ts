@@ -42,8 +42,7 @@ export async function withRetry<T>(
 ): Promise<T> {
   const attempts = Math.max(1, Math.floor(options.attempts ?? 3));
   const sleep =
-    options.sleep ??
-    ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   for (let attempt = 1; ; attempt++) {
     try {
       return await operation(attempt);
@@ -255,7 +254,7 @@ export function getNetworkState(): "online" | "offline" | "unknown" {
 export function subscribeToNetwork(
   listener: (state: "online" | "offline") => void,
   target: Pick<Window, "addEventListener" | "removeEventListener"> | undefined = typeof window ===
-    "undefined"
+  "undefined"
     ? undefined
     : window,
 ): () => void {
