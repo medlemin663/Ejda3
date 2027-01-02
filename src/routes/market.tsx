@@ -22,6 +22,7 @@ import {
   clearMarketCart,
   getMarketCartStorage,
   marketCartStorageKey,
+  mergeMarketCarts,
   readMarketCart,
   writeMarketCart,
 } from "@/lib/market-cart-persistence";
@@ -95,15 +96,35 @@ function MarketPage() {
     setCart([]);
     setStoreId(null);
     setSelectedStoreName(null);
+
     const storage = getMarketCartStorage();
-    const saved = storage ? readMarketCart(storage, cartStorageKey) : null;
-    if (saved) {
-      setCart(saved.items);
-      setStoreId(saved.storeId);
-      setSelectedStoreName(saved.storeName);
+    let restored = storage ? readMarketCart(storage, cartStorageKey) : null;
+
+    if (storage && userId) {
+      const guestKey = marketCartStorageKey(null);
+      const guestCart = readMarketCart(storage, guestKey);
+      if (guestCart) {
+        const candidate = restored ? mergeMarketCarts(restored, guestCart) : guestCart;
+        if (candidate && writeMarketCart(storage, cartStorageKey, candidate)) {
+          restored = candidate;
+          clearMarketCart(storage, guestKey);
+        } else if (restored && restored.storeId !== guestCart.storeId) {
+          toast.info("احتفظنا بسلة الزائر منفصلة لأن المتجر مختلف عن سلتك الحالية.");
+        } else if (restored) {
+          toast.info("احتفظنا بسلة الزائر منفصلة لأن دمج الكميات يتجاوز المخزون المحفوظ.");
+        } else {
+          restored = guestCart;
+        }
+      }
+    }
+
+    if (restored) {
+      setCart(restored.items);
+      setStoreId(restored.storeId);
+      setSelectedStoreName(restored.storeName);
     }
     setCartHydratedKey(cartStorageKey);
-  }, [cartStorageKey]);
+  }, [cartStorageKey, userId]);
 
   useEffect(() => {
     if (cartHydratedKey !== cartStorageKey) return;
