@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DiscoverRouteImport } from './routes/discover'
+import { Route as SavedSearchesRouteImport } from './routes/saved-searches'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as LegalRouteImport } from './routes/legal'
 import { Route as MarketRouteImport } from './routes/market'
@@ -51,6 +52,11 @@ const AuthRoute = AuthRouteImport.update({
 const DiscoverRoute = DiscoverRouteImport.update({
   id: '/discover',
   path: '/discover',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavedSearchesRoute = SavedSearchesRouteImport.update({
+  id: '/saved-searches',
+  path: '/saved-searches',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DownloadRoute = DownloadRouteImport.update({
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/saved-searches': typeof SavedSearchesRoute
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/saved-searches': typeof SavedSearchesRoute
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
@@ -213,6 +221,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
+  '/saved-searches': typeof SavedSearchesRoute
   '/download': typeof DownloadRoute
   '/legal': typeof LegalRoute
   '/market': typeof MarketRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/discover'
+    | '/saved-searches'
     | '/download'
     | '/legal'
     | '/market'
@@ -265,6 +275,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/discover'
+    | '/saved-searches'
     | '/download'
     | '/legal'
     | '/market'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/discover'
+    | '/saved-searches'
     | '/download'
     | '/legal'
     | '/market'
@@ -318,6 +330,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   DiscoverRoute: typeof DiscoverRoute
+  SavedSearchesRoute: typeof SavedSearchesRoute
   DownloadRoute: typeof DownloadRoute
   LegalRoute: typeof LegalRoute
   MarketRoute: typeof MarketRoute
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       path: '/discover'
       fullPath: '/discover'
       preLoaderRoute: typeof DiscoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saved-searches': {
+      id: '/saved-searches'
+      path: '/saved-searches'
+      fullPath: '/saved-searches'
+      preLoaderRoute: typeof SavedSearchesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/download': {
@@ -538,6 +558,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   DiscoverRoute: DiscoverRoute,
+  SavedSearchesRoute: SavedSearchesRoute,
   DownloadRoute: DownloadRoute,
   LegalRoute: LegalRoute,
   MarketRoute: MarketRoute,
