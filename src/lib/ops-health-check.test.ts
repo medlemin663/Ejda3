@@ -88,14 +88,27 @@ describe("operational health probes", () => {
     expect(sleep).toHaveBeenCalledTimes(1);
   });
 
-  it("does not retry HTTP responses and can enforce headers", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(response(503));
+  it("retries transient server responses but not client errors", async () => {
+    const retrying = vi.fn()
+      .mockResolvedValueOnce(response(503))
+      .mockResolvedValueOnce(response(200));
+    const sleep = vi.fn(async () => undefined);
     const result = await probeTarget("/health", {
       origin: "https://example.com",
-      fetchImpl,
+      fetchImpl: retrying,
+      sleep,
     });
-    expect(result.pass).toBe(false);
-    expect(result.attempts).toBe(1);
+    expect(result.pass).toBe(true);
+    expect(result.attempts).toBe(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+
+    const clientError = vi.fn().mockResolvedValue(response(404));
+    const notRetried = await probeTarget("/missing", {
+      origin: "https://example.com",
+      fetchImpl: clientError,
+    });
+    expect(notRetried.pass).toBe(false);
+    expect(notRetried.attempts).toBe(1);
 
     const strict = await probeTarget("/health", {
       origin: "https://example.com",
