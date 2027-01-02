@@ -95,7 +95,9 @@ function SavedSearchesPage() {
       return;
     }
     const next: SavedSearch = {
-      id: globalThis.crypto?.randomUUID?.() ?? `saved-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id:
+        globalThis.crypto?.randomUUID?.() ??
+        `saved-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       title,
       query,
       sector: form.sector,
@@ -131,63 +133,120 @@ function SavedSearchesPage() {
       <form onSubmit={save} className="surface-card mt-7 grid gap-4 rounded-2xl p-5 md:grid-cols-2">
         <div className="md:col-span-2">
           <Label htmlFor="saved-title">اسم يسهل تذكره</Label>
-          <Input id="saved-title" className="mt-2" maxLength={60} required value={form.title}
+          <Input
+            id="saved-title"
+            className="mt-2"
+            maxLength={60}
+            required
+            value={form.title}
             onChange={(event) => setForm({ ...form, title: event.target.value })}
-            placeholder="مثال: شقق للإيجار في نواكشوط" />
+            placeholder="مثال: شقق للإيجار في نواكشوط"
+          />
         </div>
         <div>
           <Label htmlFor="saved-query">كلمات البحث (اختياري)</Label>
-          <Input id="saved-query" className="mt-2" maxLength={100} value={form.query}
+          <Input
+            id="saved-query"
+            className="mt-2"
+            maxLength={100}
+            value={form.query}
             onChange={(event) => setForm({ ...form, query: event.target.value })}
-            placeholder="اسم المنتج أو الخدمة" />
+            placeholder="اسم المنتج أو الخدمة"
+          />
         </div>
         <div>
           <Label htmlFor="saved-city">المدينة (اختياري)</Label>
-          <Input id="saved-city" className="mt-2" maxLength={80} value={form.city}
+          <Input
+            id="saved-city"
+            className="mt-2"
+            maxLength={80}
+            value={form.city}
             onChange={(event) => setForm({ ...form, city: event.target.value })}
-            placeholder="نواكشوط" />
+            placeholder="نواكشوط"
+          />
         </div>
         <div>
           <Label htmlFor="saved-sector">المجال</Label>
-          <select id="saved-sector" value={form.sector}
+          <select
+            id="saved-sector"
+            value={form.sector}
             onChange={(event) => setForm({ ...form, sector: event.target.value as Sector })}
-            className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
-            {sectors.map((sector) => <option key={sector.value} value={sector.value}>{sector.label}</option>)}
+            className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            {sectors.map((sector) => (
+              <option key={sector.value} value={sector.value}>
+                {sector.label}
+              </option>
+            ))}
           </select>
         </div>
         <div className="flex items-end">
-          <Button type="submit" className="w-full"><Bookmark className="size-4" /> حفظ البحث</Button>
+          <Button type="submit" className="w-full">
+            <Bookmark className="size-4" /> حفظ البحث
+          </Button>
         </div>
       </form>
 
       <div className="mt-8 flex items-center justify-between gap-3">
         <h2 className="text-lg font-extrabold">قائمتك ({items.length}/30)</h2>
-        <Button asChild variant="outline" size="sm"><Link to="/discover"><Search className="size-4" /> اكتشف الخدمات</Link></Button>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/discover">
+            <Search className="size-4" /> اكتشف الخدمات
+          </Link>
+        </Button>
       </div>
       {!ready ? (
-        <div className="mt-4 rounded-2xl border p-6 text-sm text-muted-foreground">جارٍ تحميل عمليات البحث...</div>
+        <div className="mt-4 rounded-2xl border p-6 text-sm text-muted-foreground">
+          جارٍ تحميل عمليات البحث...
+        </div>
       ) : items.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={Bookmark} title="لا توجد عمليات بحث محفوظة" description="أضف أول بحث تستخدمه باستمرار، وسيبقى متاحاً على هذا الجهاز." />
+          <EmptyState
+            icon={Bookmark}
+            title="لا توجد عمليات بحث محفوظة"
+            description="أضف أول بحث تستخدمه باستمرار، وسيبقى متاحاً على هذا الجهاز."
+          />
         </div>
       ) : (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {items.map((item) => (
-            <article key={item.id} className="surface-card flex items-center justify-between gap-3 rounded-2xl p-4">
+            <article
+              key={item.id}
+              className="surface-card flex items-center justify-between gap-3 rounded-2xl p-4"
+            >
               <div className="min-w-0">
                 <h3 className="truncate font-bold">{item.title}</h3>
                 <p className="mt-1 truncate text-xs text-muted-foreground">
-                  {[item.query, sectors.find((sector) => sector.value === item.sector)?.label, item.city]
-                    .filter(Boolean).join(" · ")}
+                  {[
+                    item.query,
+                    sectors.find((sector) => sector.value === item.sector)?.label,
+                    item.city,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   {new Date(item.createdAt).toLocaleDateString("ar-MR")}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <Button asChild size="sm"><Link to="/discover" search={{ q: item.query, sector: item.sector, city: item.city }}>فتح</Link></Button>
-                <Button type="button" size="icon" variant="ghost" aria-label={`حذف ${item.title}`}
-                  onClick={() => remove(item.id)}><Trash2 className="size-4" /></Button>
+                <Button asChild size="sm">
+                  <Link
+                    to="/discover"
+                    search={{ q: item.query, sector: item.sector, city: item.city }}
+                  >
+                    فتح
+                  </Link>
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`حذف ${item.title}`}
+                  onClick={() => remove(item.id)}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
               </div>
             </article>
           ))}
