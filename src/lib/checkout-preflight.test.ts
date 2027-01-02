@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { reconcileCheckoutCart } from "./checkout-preflight";
+import { reconcileCheckoutCart, type LiveProductSnapshot } from "./checkout-preflight";
 
-const cart = [{ id: "p1", price: 100, quantity: 2, stock: 5 }];
-const live = [{ id: "p1", price_mru: "100", stock: 4, store_id: "s1" }];
+const cart = [{ id: "p1", name: "تمر", price: 100, quantity: 2, stock: 5 }];
+const liveProduct: LiveProductSnapshot = {
+  id: "p1",
+  price_mru: "100",
+  stock: 4,
+  store_id: "s1",
+};
+const live = [liveProduct];
 
 describe("checkout live catalog preflight", () => {
   it("accepts unchanged prices and sufficient live stock", () => {
@@ -10,7 +16,7 @@ describe("checkout live catalog preflight", () => {
   });
 
   it("blocks checkout and refreshes the line when the price changed", () => {
-    const result = reconcileCheckoutCart(cart, [{ ...live[0], price_mru: 125 }], "s1");
+    const result = reconcileCheckoutCart(cart, [{ ...liveProduct, price_mru: 125 }], "s1");
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.reason).toBe("price_changed");
@@ -19,7 +25,7 @@ describe("checkout live catalog preflight", () => {
   });
 
   it("blocks checkout when current stock is below requested quantity", () => {
-    const result = reconcileCheckoutCart(cart, [{ ...live[0], stock: 1 }], "s1");
+    const result = reconcileCheckoutCart(cart, [{ ...liveProduct, stock: 1 }], "s1");
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe("insufficient_stock");
   });
@@ -30,16 +36,16 @@ describe("checkout live catalog preflight", () => {
       reason: "missing_product",
     });
     expect(
-      reconcileCheckoutCart(cart, [{ ...live[0], store_id: "s2" }], "s1"),
+      reconcileCheckoutCart(cart, [{ ...liveProduct, store_id: "s2" }], "s1"),
     ).toMatchObject({ ok: false, reason: "missing_product" });
   });
 
   it("rejects malformed live stock and duplicate product snapshots", () => {
     expect(
-      reconcileCheckoutCart(cart, [{ ...live[0], stock: -1 }], "s1"),
+      reconcileCheckoutCart(cart, [{ ...liveProduct, stock: -1 }], "s1"),
     ).toMatchObject({ ok: false, reason: "invalid_snapshot" });
     expect(
-      reconcileCheckoutCart(cart, [...live, live[0]], "s1"),
+      reconcileCheckoutCart(cart, [...live, liveProduct], "s1"),
     ).toMatchObject({ ok: false, reason: "invalid_snapshot" });
   });
 
