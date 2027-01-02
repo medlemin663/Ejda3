@@ -1672,6 +1672,7 @@ export type Database = {
           points: number
           recipient_id: string
           reference: string
+          request_hash: string
           sender_id: string
           status: string
         }
@@ -1683,6 +1684,7 @@ export type Database = {
           points: number
           recipient_id: string
           reference?: string
+          request_hash: string
           sender_id: string
           status?: string
         }
@@ -1693,6 +1695,7 @@ export type Database = {
           points?: number
           recipient_id?: string
           reference?: string
+          request_hash?: string
           sender_id?: string
           status?: string
         }
