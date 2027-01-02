@@ -1,11 +1,4 @@
-export type ModerationStatusFilter =
-  | "active"
-  | "all"
-  | "open"
-  | "in_review"
-  | "waiting_user"
-  | "resolved"
-  | "closed";
+export type ModerationStatusFilter = "active" | "all" | "open" | "in_review" | "waiting_user" | "resolved" | "closed";
 export type ModerationCategoryFilter = "all" | "support" | "complaint" | "report" | "dispute";
 
 export interface ModerationTicketRow {
