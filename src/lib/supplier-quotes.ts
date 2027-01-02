@@ -49,10 +49,15 @@ export function compareSupplierQuotes(
   const seen = new Set<string>();
   const rankedQuotes = quotes.map((quote): SupplierQuoteAssessment => {
     const {
-      supplierId, supplierName, unitPriceMru,
-      transportCostMru = 0, otherCostsMru = 0,
-      minimumOrderQuantity = 1, availableQuantity,
-      leadTimeDays, reliabilityPercent,
+      supplierId,
+      supplierName,
+      unitPriceMru,
+      transportCostMru = 0,
+      otherCostsMru = 0,
+      minimumOrderQuantity = 1,
+      availableQuantity,
+      leadTimeDays,
+      reliabilityPercent,
     } = quote;
     if (!supplierId.trim() || !supplierName.trim() || seen.has(supplierId)) {
       throw new Error("بيانات المورد ناقصة أو معرف المورد مكرر");
@@ -67,14 +72,22 @@ export function compareSupplierQuotes(
     if (!Number.isInteger(minimumOrderQuantity) || minimumOrderQuantity <= 0) {
       throw new Error("الحد الأدنى للطلب يجب أن يكون عدداً صحيحاً موجباً");
     }
-    if (!Number.isFinite(reliabilityPercent) || reliabilityPercent < 0 || reliabilityPercent > 100) {
+    if (
+      !Number.isFinite(reliabilityPercent) ||
+      reliabilityPercent < 0 ||
+      reliabilityPercent > 100
+    ) {
       throw new Error("موثوقية المورد يجب أن تكون بين 0 و100");
     }
 
     const orderedQuantity = Math.max(requestedQuantity, minimumOrderQuantity);
     const reasons: string[] = [];
-    if (availableQuantity < orderedQuantity) reasons.push("الكمية المتاحة أقل من الكمية المطلوبة للشراء");
-    if (reliabilityPercent < 70) reasons.push("موثوقية المورد منخفضة");
+    if (availableQuantity < orderedQuantity) {
+      reasons.push("الكمية المتاحة أقل من الكمية المطلوبة للشراء");
+    }
+    if (reliabilityPercent < 70) {
+      reasons.push("موثوقية المورد منخفضة");
+    }
     const feasible = availableQuantity >= orderedQuantity;
     const totalCostMru = feasible
       ? orderedQuantity * unitPriceMru + transportCostMru + otherCostsMru
