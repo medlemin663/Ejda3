@@ -65,5 +65,15 @@ export function matchesAppointmentWaitlist(
   const time = startsAt.toISOString().slice(11, 16);
   const from = request.preferredTimeFrom?.trim();
   const until = request.preferredTimeUntil?.trim();
-  return !(from && until) || (time >= from && time <= until);
+  const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
+  if (
+    (from && !validTime(from)) ||
+    (until && !validTime(until)) ||
+    (from && until && from >= until) ||
+    (from && time < from) ||
+    (until && time > until)
+  ) {
+    return false;
+  }
+  return true;
 }
