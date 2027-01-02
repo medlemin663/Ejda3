@@ -100,7 +100,7 @@ const reminderSchema = z.object({
     .string()
     .datetime()
     .refine(
-      (value) => new Date(value).getTime() > Date.now() - 60_000,
+      (value) => new Date(value).getTime() > Date.now(),
       "يجب أن يكون موعد التذكير في المستقبل.",
     ),
   recurrence: z.enum(["none", "daily", "weekly", "monthly"]),
