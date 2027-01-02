@@ -22,7 +22,7 @@ export function validateManifest(manifest) {
   const paths = new Set();
   for (const file of manifest.files) {
     if (!file || typeof file.path !== "string" || path.isAbsolute(file.path) ||
-        file.path.split(/[\\/]/).includes("..") || /\\0/.test(file.path)) {
+        file.path.split(/[\\/]/).includes("..") || /\0/.test(file.path)) {
       throw new TypeError("Backup manifest contains an unsafe relative file path.");
     }
     if (paths.has(file.path)) throw new TypeError("Backup manifest contains duplicate file paths.");
