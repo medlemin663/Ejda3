@@ -4,7 +4,12 @@ import { countSupportTicketsByStatus, filterSupportTickets } from "./support-tic
 const tickets = [
   { reference: "T-100", subject: "تأخر الطلب", message: "أحتاج تحديثاً", status: "in_review" },
   { reference: "T-101", subject: "استفسار دفع", message: "تم حل المشكلة", status: "resolved" },
-  { reference: "T-102", subject: "تعديل موعد", message: "بانتظار معلومات إضافية", status: "waiting_user" },
+  {
+    reference: "T-102",
+    subject: "تعديل موعد",
+    message: "بانتظار معلومات إضافية",
+    status: "waiting_user",
+  },
   { reference: "T-103", subject: "بلاغ", message: "تم إغلاق البلاغ", status: "closed" },
 ];
 
