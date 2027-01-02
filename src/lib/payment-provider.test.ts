@@ -38,18 +38,21 @@ describe("M2 payment provider contract", () => {
 
   it("verifies a correctly signed fake webhook within the replay window", async () => {
     vi.stubEnv("TIMINIT_FAKE_WEBHOOK_SECRET", secret);
-    const body = new TextEncoder().encode(JSON.stringify({
-      provider: "fake",
-      providerRef: "fake_ci-order-123",
-      merchantReference: "order-123",
-      status: "completed",
-      amount: 10000,
-      currency: "MRU",
-      deliveryId: "delivery-123",
-    }));
+    const body = new TextEncoder().encode(
+      JSON.stringify({
+        provider: "fake",
+        providerRef: "fake_ci-order-123",
+        merchantReference: "order-123",
+        status: "completed",
+        amount: 10000,
+        currency: "MRU",
+        deliveryId: "delivery-123",
+      }),
+    );
     const provider = new FakePaymentProvider();
-    await expect(provider.verifyWebhook(body, await sign(body), String(Math.floor(Date.now() / 1000))))
-      .resolves.toMatchObject({ providerRef: "fake_ci-order-123", status: "completed" });
+    await expect(
+      provider.verifyWebhook(body, await sign(body), String(Math.floor(Date.now() / 1000))),
+    ).resolves.toMatchObject({ providerRef: "fake_ci-order-123", status: "completed" });
   });
 
   it("rejects expired timestamps even when the body signature is valid", async () => {
@@ -71,10 +74,12 @@ describe("M2 payment provider contract", () => {
     vi.stubEnv("TIMINIT_FAKE_WEBHOOK_SECRET", secret);
     const provider = new FakePaymentProvider();
     const body = new TextEncoder().encode("{}");
-    await expect(provider.verifyWebhook(body, `sha256=${"0".repeat(64)}`, String(Math.floor(Date.now() / 1000))))
-      .resolves.toBeNull();
-    await expect(provider.verifyWebhook(body, null, String(Math.floor(Date.now() / 1000))))
-      .resolves.toBeNull();
+    await expect(
+      provider.verifyWebhook(body, `sha256=${"0".repeat(64)}`, String(Math.floor(Date.now() / 1000))),
+    ).resolves.toBeNull();
+    await expect(
+      provider.verifyWebhook(body, null, String(Math.floor(Date.now() / 1000))),
+    ).resolves.toBeNull();
   });
 
   it("checks webhook timestamp syntax and replay tolerance", () => {
