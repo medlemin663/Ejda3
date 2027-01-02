@@ -145,7 +145,9 @@ export function buildMerchantAnalyticsDetail(
   }
 
   const dailyTrend = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
-  const amounts = operations.map((item) => safeAmount(item.amount_mru)).filter((value) => value > 0);
+  const amounts = operations
+    .map((item) => safeAmount(item.amount_mru))
+    .filter((value) => value > 0);
   const latestOperationAt = operations.find((item) => item.created_at)?.created_at ?? null;
   const recentOperations = operations.slice(0, 5).map((item) => ({
     status: item.status,
