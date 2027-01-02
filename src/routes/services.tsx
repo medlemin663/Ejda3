@@ -22,9 +22,21 @@ export const Route = createFileRoute("/services")({
     q: z.string().trim().max(100).optional().default(""),
     city: z.string().trim().max(80).optional().default(""),
     sort: z.enum(["newest", "price-asc", "price-desc", "duration"]).optional().default("newest"),
-    minPrice: z.string().regex(/^\d{0,9}$/).optional().default(""),
-    maxPrice: z.string().regex(/^\d{0,9}$/).optional().default(""),
-    maxDuration: z.string().regex(/^\d{0,5}$/).optional().default(""),
+    minPrice: z
+      .string()
+      .regex(/^\d{0,9}$/)
+      .optional()
+      .default(""),
+    maxPrice: z
+      .string()
+      .regex(/^\d{0,9}$/)
+      .optional()
+      .default(""),
+    maxDuration: z
+      .string()
+      .regex(/^\d{0,5}$/)
+      .optional()
+      .default(""),
   }),
   loaderDeps: ({ search }) => ({ q: search.q }),
   loader: ({ context, deps }) =>
@@ -279,9 +291,21 @@ function ServicesPage() {
         ) : services.length === 0 ? (
           <EmptyState
             icon={CalendarCheck2}
-            title={filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration ? "لا توجد خدمات مطابقة" : "لا توجد خدمات منشورة بعد"}
+            title={
+              filters.q ||
+              filters.city ||
+              filters.minPrice ||
+              filters.maxPrice ||
+              filters.maxDuration
+                ? "لا توجد خدمات مطابقة"
+                : "لا توجد خدمات منشورة بعد"
+            }
             description={
-              filters.q || filters.city || filters.minPrice || filters.maxPrice || filters.maxDuration
+              filters.q ||
+              filters.city ||
+              filters.minPrice ||
+              filters.maxPrice ||
+              filters.maxDuration
                 ? "غيّر عبارة البحث أو المدينة أو حدود السعر والمدة لإظهار خدمات أخرى."
                 : "أضف خدمتك الحقيقية وحدد سعرها ومدتها ومدينتك لتظهر هنا ويمكن حجزها."
             }
