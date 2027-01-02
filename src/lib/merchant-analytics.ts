@@ -22,7 +22,13 @@ export type MerchantAnalyticsDetail = MerchantOperationSummary & {
   largestOperationMru: number;
   smallestOperationMru: number;
   averageDailyOperations: number;
-  dailyTrend: Array<{ day: string; count: number; completed: number; cancelled: number; valueMru: number }>;
+  dailyTrend: Array<{
+    day: string;
+    count: number;
+    completed: number;
+    cancelled: number;
+    valueMru: number;
+  }>;
   weekdayStats: Array<{ day: string; count: number; valueMru: number }>;
   hourlyStats: number[];
   aging: { underTwoDays: number; twoToSevenDays: number; overSevenDays: number };
@@ -84,14 +90,20 @@ export function buildMerchantAnalyticsDetail(
   now = new Date(),
 ): MerchantAnalyticsDetail {
   const summary = summarizeMerchantOperations(operations);
-  const values = operations.map((item) => safeAmount(item.amount_mru)).filter((value) => value > 0).sort((a, b) => a - b);
+  const values = operations
+    .map((item) => safeAmount(item.amount_mru))
+    .filter((value) => value > 0)
+    .sort((a, b) => a - b);
   const middle = Math.floor(values.length / 2);
   const medianOperationMru = values.length
     ? values.length % 2
       ? (values[middle] ?? 0)
       : ((values[middle - 1] ?? 0) + (values[middle] ?? 0)) / 2
     : 0;
-  const dailyMap = new Map<string, { day: string; count: number; completed: number; cancelled: number; valueMru: number }>();
+  const dailyMap = new Map<
+    string,
+    { day: string; count: number; completed: number; cancelled: number; valueMru: number }
+  >();
   const weekdayStats = WEEKDAYS.map((day) => ({ day, count: 0, valueMru: 0 }));
   const hourlyStats = Array.from({ length: 24 }, () => 0);
   let underTwoDays = 0;
@@ -103,7 +115,13 @@ export function buildMerchantAnalyticsDetail(
     const date = new Date(operation.created_at);
     if (!Number.isFinite(date.getTime())) continue;
     const dayKey = date.toISOString().slice(0, 10);
-    const day = dailyMap.get(dayKey) ?? { day: dayKey, count: 0, completed: 0, cancelled: 0, valueMru: 0 };
+    const day = dailyMap.get(dayKey) ?? {
+      day: dayKey,
+      count: 0,
+      completed: 0,
+      cancelled: 0,
+      valueMru: 0,
+    };
     const amount = safeAmount(operation.amount_mru);
     day.count += 1;
     day.valueMru += amount;
@@ -135,11 +153,21 @@ export function buildMerchantAnalyticsDetail(
     createdAt: item.created_at ?? null,
   }));
   const recommendations: string[] = [];
-  if (summary.pendingCount > 0) recommendations.push(`تابع ${summary.pendingCount} عملية معلقة لتسريع إتمامها.`);
-  if (overSevenDays > 0) recommendations.push(`راجع ${overSevenDays} عملية معلقة تجاوزت 7 أيام.`);
-  if (summary.cancellationRate >= 15 && summary.operationCount >= 5) recommendations.push("راجع أسباب الإلغاء وشروط التأكيد قبل قبول الطلب.");
-  if (summary.completionRate >= 80 && summary.completedCount >= 5) recommendations.push("معدل الإتمام جيد؛ اختبر زيادة الظهور أو الطاقة التشغيلية تدريجياً.");
-  if (!recommendations.length) recommendations.push("واصل تسجيل العمليات وتحديث حالاتها للحصول على توصيات أدق.");
+  if (summary.pendingCount > 0) {
+    recommendations.push(`تابع ${summary.pendingCount} عملية معلقة لتسريع إتمامها.`);
+  }
+  if (overSevenDays > 0) {
+    recommendations.push(`راجع ${overSevenDays} عملية معلقة تجاوزت 7 أيام.`);
+  }
+  if (summary.cancellationRate >= 15 && summary.operationCount >= 5) {
+    recommendations.push("راجع أسباب الإلغاء وشروط التأكيد قبل قبول الطلب.");
+  }
+  if (summary.completionRate >= 80 && summary.completedCount >= 5) {
+    recommendations.push("معدل الإتمام جيد؛ اختبر زيادة الظهور أو الطاقة التشغيلية تدريجياً.");
+  }
+  if (!recommendations.length) {
+    recommendations.push("واصل تسجيل العمليات وتحديث حالاتها للحصول على توصيات أدق.");
+  }
 
   return {
     ...summary,
