@@ -166,47 +166,47 @@ function OperationsPage() {
             </div>
           ) : (
               <div className="mt-5 space-y-4">
-                {filteredOperations.map((operation) => (
-                  <article key={operation.id} className="surface-card rounded-2xl p-5">
-                    <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-extrabold">
-                            {operationLabels[operation.operation_type]}
-                          </h2>
-                          <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-secondary-foreground">
-                            {statusLabels[operation.status]}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
-                          {operation.reference}
-                        </p>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {operation.businesses?.name} · {formatDate(operation.created_at)}
-                        </p>
+              {filteredOperations.map((operation) => (
+                <article key={operation.id} className="surface-card rounded-2xl p-5">
+                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="font-extrabold">
+                          {operationLabels[operation.operation_type]}
+                        </h2>
+                        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-bold text-secondary-foreground">
+                          {statusLabels[operation.status]}
+                        </span>
                       </div>
-                      <div className="text-left">
-                        <strong className="text-lg text-primary">
-                          {formatMRU(operation.amount_mru)}
-                        </strong>
-                        {["pending", "confirmed"].includes(operation.status) && (
-                          <div>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="mt-3"
-                              disabled={loading === operation.id}
-                              onClick={() => cancel(operation.id)}
-                            >
-                              إلغاء العملية
-                            </Button>
-                          </div>
-                        )}
-                      </div>
+                      <p className="mt-2 text-xs text-muted-foreground" dir="ltr">
+                        {operation.reference}
+                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {operation.businesses?.name} · {formatDate(operation.created_at)}
+                      </p>
                     </div>
-                  </article>
-                ))}
-              </div>
+                    <div className="text-left">
+                      <strong className="text-lg text-primary">
+                        {formatMRU(operation.amount_mru)}
+                      </strong>
+                      {["pending", "confirmed"].includes(operation.status) && (
+                        <div>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="mt-3"
+                            disabled={loading === operation.id}
+                            onClick={() => cancel(operation.id)}
+                          >
+                            إلغاء العملية
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
           )}
         </>
       )}
