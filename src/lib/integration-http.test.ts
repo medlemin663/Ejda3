@@ -77,7 +77,9 @@ describe("requestIntegrationJson", () => {
 
   it("supports a 204 response without attempting JSON parsing", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
-    const result = await requestIntegrationJson<void>("https://api.example.test/empty", {\n      fetcher,\n    });
+    const result = await requestIntegrationJson<void>("https://api.example.test/empty", {
+      fetcher,
+    });
     expect(result.status).toBe(204);
     expect(result.data).toBeUndefined();
   });
@@ -124,7 +126,9 @@ describe("requestIntegrationJson", () => {
   });
 
   it("does not retry authentication and permission failures", async () => {
-    const fetcher = vi\n      .fn<typeof fetch>()\n      .mockResolvedValue(new Response("denied", { status: 401 }));
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("denied", { status: 401 }));
     await expect(
       requestIntegrationJson("https://api.example.test/private", { fetcher, retries: 3 }),
     ).rejects.toMatchObject({ code: "http", status: 401 });
