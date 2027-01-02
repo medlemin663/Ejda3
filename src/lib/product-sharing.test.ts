@@ -14,8 +14,6 @@ describe("buildProductShareUrl", () => {
   });
 
   it("returns the market root when the product name is blank", () => {
-    expect(buildProductShareUrl("  ", "https://example.com")).toBe(
-      "https://example.com/market",
-    );
+    expect(buildProductShareUrl("  ", "https://example.com")).toBe("https://example.com/market");
   });
 });
