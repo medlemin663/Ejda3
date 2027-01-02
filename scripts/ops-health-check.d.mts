@@ -30,7 +30,7 @@ export function redactUrl(value: string): string;
 export function percentile(values: number[], fraction: number): number | null;
 export function mapLimit<T, R>(items: T[], limit: number, mapper: (item: T, index: number) => Promise<R>): Promise<R[]>;
 export function isRetryableStatus(status: number): boolean;
-export function evaluateResponse(response: Response, expected?: number[]): {
+export function evaluateResponse(response: Pick<Response, "status" | "headers">, expected?: number[]): {
   ok: boolean; status: number; contentType: string; isHtml: boolean;
   cacheControl: string | null; edgeCacheStatus: string | null; requestId: string | null;
   serverTiming: string | null; securityHeaders: Record<string, boolean>; missingSecurityHeaders: string[];
