@@ -105,9 +105,13 @@ export function mergeCartLines(lines: readonly CartLine[]): CartLine[] {
 /** 5. Validate cart size and reject an empty checkout. */
 export function validateCart(lines: readonly CartLine[]): void {
   if (lines.length === 0) throw new Error("Cart cannot be empty");
-  if (lines.length > MAX_CART_LINES) throw new Error("Cart exceeds the maximum line count");
+  if (lines.length > MAX_CART_LINES) {
+    throw new Error("Cart exceeds the maximum line count");
+  }
   const normalized = mergeCartLines(lines);
-  if (normalized.length > MAX_CART_LINES) throw new Error("Cart exceeds the maximum unique products");
+  if (normalized.length > MAX_CART_LINES) {
+    throw new Error("Cart exceeds the maximum unique products");
+  }
 }
 
 /** 6. Validate a promotion's date, redemption and customer eligibility. */
@@ -124,10 +128,7 @@ export function validateDiscountPolicy(
   if (policy.endsAt !== undefined && now >= policy.endsAt) {
     throw new Error("Promotion has expired");
   }
-  if (
-    policy.minimumSubtotalMinor !== undefined &&
-    subtotalMinor < policy.minimumSubtotalMinor
-  ) {
+  if (policy.minimumSubtotalMinor !== undefined && subtotalMinor < policy.minimumSubtotalMinor) {
     throw new Error("Order does not meet the promotion minimum");
   }
   if (
