@@ -8,10 +8,7 @@ const secondStop = { city: "أطار", address: "وسط المدينة", recipie
 const validInput = {
   originCity: "نواكشوط",
   originAddress: "الميناء",
-  stops: [
-    { city: "أكجوجت", address: "السوق" },
-    secondStop,
-  ],
+  stops: [{ city: "أكجوجت", address: "السوق" }, secondStop],
   pickupDate: "2027-01-05",
   note: "تسليم بالترتيب المحدد",
 };
@@ -39,12 +36,7 @@ describe("multi-destination shipment contract", () => {
         },
         "2027-01-01",
       ),
-    ).toEqual([
-      "missing_origin",
-      "invalid_stop_count",
-      "duplicate_stop",
-      "invalid_pickup_date",
-    ]);
+    ).toEqual(["missing_origin", "invalid_stop_count", "duplicate_stop", "invalid_pickup_date"]);
   });
 
   it("rejects incomplete stops and oversized notes", () => {
