@@ -9,11 +9,18 @@ const products = [
 
 describe("filterMarketProducts", () => {
   it("applies inclusive minimum and maximum price bounds", () => {
-    expect(filterMarketProducts(products, { minPrice: "100", maxPrice: "250" }).map((p) => p.id)).toEqual(["a", "b"]);
+    expect(
+      filterMarketProducts(products, { minPrice: "100", maxPrice: "250" }).map((p) => p.id),
+    ).toEqual(["a", "b"]);
   });
   it("filters products by stock availability", () => {
-    expect(filterMarketProducts(products, { availability: "in-stock" }).map((p) => p.id)).toEqual(["a", "c"]);
-    expect(filterMarketProducts(products, { availability: "out-of-stock" }).map((p) => p.id)).toEqual(["b"]);
+    expect(filterMarketProducts(products, { availability: "in-stock" }).map((p) => p.id)).toEqual([
+      "a",
+      "c",
+    ]);
+    expect(
+      filterMarketProducts(products, { availability: "out-of-stock" }).map((p) => p.id),
+    ).toEqual(["b"]);
   });
   it("ignores malformed bounds rather than excluding every result", () => {
     expect(filterMarketProducts(products, { minPrice: "-1", maxPrice: "NaN" })).toEqual(products);
