@@ -11,9 +11,10 @@ const oldLines = [
 
 describe("customer reorder preflight", () => {
   it("marks unchanged products ready", () => {
-    const result = assessReorder([firstOldLine], [
-      { id: "a", name: "تمر", priceMru: 100, stock: 5, active: true },
-    ]);
+    const result = assessReorder(
+      [firstOldLine],
+      [{ id: "a", name: "تمر", priceMru: 100, stock: 5, active: true }],
+    );
     expect(result[0]).toMatchObject({
       availableQuantity: 3,
       priceChanged: false,
@@ -23,9 +24,10 @@ describe("customer reorder preflight", () => {
   });
 
   it("requires review when the live price changed", () => {
-    const result = assessReorder([firstOldLine], [
-      { id: "a", name: "تمر", priceMru: 120, stock: 5, active: true },
-    ]);
+    const result = assessReorder(
+      [firstOldLine],
+      [{ id: "a", name: "تمر", priceMru: 120, stock: 5, active: true }],
+    );
     expect(result[0]).toMatchObject({
       currentUnitPriceMru: 120,
       priceChanged: true,
@@ -34,9 +36,10 @@ describe("customer reorder preflight", () => {
   });
 
   it("caps suggested quantity to current stock without silently restoring the old quantity", () => {
-    const result = assessReorder([firstOldLine], [
-      { id: "a", name: "تمر", priceMru: 100, stock: 2, active: true },
-    ]);
+    const result = assessReorder(
+      [firstOldLine],
+      [{ id: "a", name: "تمر", priceMru: 100, stock: 2, active: true }],
+    );
     expect(result[0]).toMatchObject({
       requestedQuantity: 3,
       availableQuantity: 2,
