@@ -61,9 +61,12 @@ export const getMerchantAnalytics = createServerFn({ method: "GET" })
     });
     const current = buildMerchantAnalyticsDetail(currentRows, data.periodDays);
     const previousPeriod = summarizeMerchantOperations(previousRows);
-    const changePercent = previousPeriod.operationCount
-      ? ((current.operationCount - previousPeriod.operationCount) / previousPeriod.operationCount) * 100
-      : null;
+    const changePercent =
+      previousPeriod.operationCount > 0
+        ? ((current.operationCount - previousPeriod.operationCount) /
+            previousPeriod.operationCount) *
+          100
+        : null;
 
     return {
       periodDays: data.periodDays,
