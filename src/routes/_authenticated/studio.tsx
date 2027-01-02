@@ -78,6 +78,7 @@ function StudioPage() {
   const { data } = useSuspenseQuery(accountQuery());
   const [tab, setTab] = useState<Tab>("business");
   const [businessId, setBusinessId] = useState(data.businesses[0]?.id ?? "");
+  const [analyticsPeriodDays, setAnalyticsPeriodDays] = useState<7 | 30 | 90>(30);
   const [loading, setLoading] = useState(false);
   const [transitioning, setTransitioning] = useState<string | null>(null);
   const [verificationBusy, setVerificationBusy] = useState<string | null>(null);
@@ -86,9 +87,12 @@ function StudioPage() {
   const business = data.businesses.find((item) => item.id === businessId) ?? data.businesses[0];
   const businessIds = data.businesses.map((item) => item.id);
   const { data: merchantAnalytics } = useQuery({
-    queryKey: ["merchant-analytics", business?.id ?? "all"],
+    queryKey: ["merchant-analytics", business?.id ?? "all", analyticsPeriodDays],
     enabled: businessIds.length > 0,
-    queryFn: () => getMerchantAnalytics({ data: { businessId: business?.id ?? null } }),
+    queryFn: () =>
+      getMerchantAnalytics({
+        data: { businessId: business?.id ?? null, periodDays: analyticsPeriodDays },
+      }),
     staleTime: 60_000,
   });
   const { data: ownerOperations = [] } = useQuery({
@@ -310,7 +314,13 @@ function StudioPage() {
         )}
       </div>
       <StudioOverview businesses={data.businesses} operations={ownerOperations} />
-      {merchantAnalytics && <MerchantAnalytics data={merchantAnalytics} />}
+      {merchantAnalytics && (
+        <MerchantAnalytics
+          data={merchantAnalytics}
+          periodDays={analyticsPeriodDays}
+          onPeriodChange={setAnalyticsPeriodDays}
+        />
+      )}
       <div className="mt-7 flex gap-2 overflow-x-auto pb-2">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
