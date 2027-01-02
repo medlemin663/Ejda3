@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { Headphones, LockKeyhole, RefreshCw, Search, Send, ShieldCheck } from "lucide-react";
@@ -189,21 +193,15 @@ function SupportModerationPage() {
           <span className="rounded-full bg-secondary px-3 py-1.5 font-bold">
             الإجمالي: {counts.all}
           </span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">
-            جديد: {counts.open}
-          </span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">جديد: {counts.open}</span>
           <span className="rounded-full bg-secondary px-3 py-1.5">
             قيد المراجعة: {counts.in_review}
           </span>
           <span className="rounded-full bg-secondary px-3 py-1.5">
             بانتظار العميل: {counts.waiting_user}
           </span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">
-            تم الحل: {counts.resolved}
-          </span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">
-            مغلق: {counts.closed}
-          </span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">تم الحل: {counts.resolved}</span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">مغلق: {counts.closed}</span>
         </div>
       </section>
 
