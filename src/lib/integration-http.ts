@@ -1,9 +1,4 @@
-export type IntegrationHttpErrorCode =
-  | "aborted"
-  | "timeout"
-  | "network"
-  | "http"
-  | "invalid_json";
+export type IntegrationHttpErrorCode = "aborted" | "timeout" | "network" | "http" | "invalid_json";
 
 export class IntegrationHttpError extends Error {
   override readonly name = "IntegrationHttpError";
