@@ -58,16 +58,15 @@ function delay(ms: number, signal: AbortSignal | undefined, requestId: string): 
       reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", requestId));
       return;
     }
-    let timer: ReturnType<typeof setTimeout>;
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
     const abort = () => {
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
       reject(new IntegrationHttpError("تم إلغاء طلب التكامل", "aborted", requestId));
     };
-    timer = setTimeout(() => {
-      signal?.removeEventListener("abort", abort);
-      resolve();
-    }, ms);
     signal?.addEventListener("abort", abort, { once: true });
   });
 }
@@ -109,7 +108,12 @@ export async function requestIntegrationJson<T>(
     const timer = setTimeout(() => controller.abort("timeout"), Math.max(1, timeoutMs));
 
     try {
-      const response = await fetcher(input, { ...init, method, headers, signal: controller.signal });
+      const response = await fetcher(input, {
+        ...init,
+        method,
+        headers,
+        signal: controller.signal,
+      });
       if (!response.ok) {
         const retryable = RETRYABLE_STATUS.has(response.status);
         lastError = new IntegrationHttpError(
@@ -185,7 +189,9 @@ export async function requestIntegrationJson<T>(
     }
   }
 
-  throw lastError ?? new IntegrationHttpError("تعذر الاتصال بالخدمة الخارجية", "network", requestId);
+  throw (
+    lastError ?? new IntegrationHttpError("تعذر الاتصال بالخدمة الخارجية", "network", requestId)
+  );
 }
 
 export function integrationErrorMessage(error: unknown): string {
