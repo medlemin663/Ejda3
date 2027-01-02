@@ -16,7 +16,7 @@ function response(status = 200, headers = {}, body = "") {
   return {
     status,
     headers: new Headers(headers),
-    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+    arrayBuffer: async () => bytes.slice().buffer as ArrayBuffer,
   };
 }
 
@@ -134,15 +134,7 @@ describe("operational health probes", () => {
 
     const strict = await probeTarget("/health", {
       origin: "https://example.com",
-      fetchImpl: vi.fn(async (url) => {
-        const path = new URL(url).pathname;
-        const html = ["/", "/auth", "/market", "/download"].includes(path);
-        const json = ["/manifest.webmanifest", "/.well-known/assetlinks.json"].includes(path);
-        const xml = path === "/sitemap.xml";
-        const png = path.startsWith("/icons/");
-        const body = html ? "<!doctype html><html></html>" : json ? "{}" : xml ? "<urlset/>" : png ? new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]) : "ok";
-        return response(200, { "content-type": html ? "text/html" : json ? "application/json" : xml ? "application/xml" : png ? "image/png" : "text/plain" }, body);
-      }),
+      fetchImpl: vi.fn().mockResolvedValue(response(200)),
       strictHeaders: true,
     });
     expect(strict.pass).toBe(false);
@@ -161,7 +153,15 @@ describe("operational health probes", () => {
     const report = await runHealthChecks({
       origin: "https://example.com",
       paths: DEFAULT_TARGETS,
-      fetchImpl: vi.fn().mockResolvedValue(response(200)),
+      fetchImpl: vi.fn(async (url) => {
+        const path = new URL(url).pathname;
+        const html = ["/", "/auth", "/market", "/download"].includes(path);
+        const json = ["/manifest.webmanifest", "/.well-known/assetlinks.json"].includes(path);
+        const xml = path === "/sitemap.xml";
+        const png = path.startsWith("/icons/");
+        const body = html ? "<!doctype html><html></html>" : json ? "{}" : xml ? "<urlset/>" : png ? new Uint8Array([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]) : "ok";
+        return response(200, { "content-type": html ? "text/html" : json ? "application/json" : xml ? "application/xml" : png ? "image/png" : "text/plain" }, body);
+      }),
       now: (() => {
         let value = 10;
         return () => value++;
