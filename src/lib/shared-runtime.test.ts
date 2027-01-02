@@ -35,9 +35,9 @@ describe("shared runtime utilities", () => {
   });
 
   it("times out a pending operation and clears its timer", async () => {
-    await expect(
-      withTimeout(new Promise(() => undefined), 1, "timeout"),
-    ).rejects.toThrow("timeout");
+    await expect(withTimeout(new Promise(() => undefined), 1, "timeout")).rejects.toThrow(
+      "timeout",
+    );
     await expect(withTimeout(Promise.resolve(7), 100)).resolves.toBe(7);
   });
 
