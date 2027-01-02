@@ -182,7 +182,7 @@ values (
 insert into public.referral_guard_fixture (id) values (1);
 
 -- SECURITY DEFINER trigger helper has an explicit trusted search path.
-do $
+do $referral_search_path$
 begin
   if not exists (
     select 1 from pg_proc
@@ -192,7 +192,7 @@ begin
     raise exception 'FAIL: referral trigger function search_path is not hardened';
   end if;
 end;
-$;
+$referral_search_path$;
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
 set local role authenticated;
