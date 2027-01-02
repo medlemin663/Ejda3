@@ -29,7 +29,11 @@ export function MerchantAnalytics({ data }: { data: Analytics }) {
     },
     { label: "قيد التنفيذ", value: data.pendingCount.toLocaleString("ar-MR"), icon: Clock3 },
     { label: "قيمة العمليات قيد التنفيذ", value: formatMRU(data.pendingValueMru), icon: Clock3 },
-    { label: "معدل الإكمال", value: `${data.completionRatePercent.toFixed(1)}%`, icon: CheckCircle2 },
+    {
+      label: "معدل الإكمال",
+      value: `${data.completionRatePercent.toFixed(1)}%`,
+      icon: CheckCircle2,
+    },
     { label: "ملغاة", value: data.cancelledCount.toLocaleString("ar-MR"), icon: XCircle },
     { label: "قيمة العمليات المسجلة", value: formatMRU(data.totalValueMru), icon: Wallet },
     {
