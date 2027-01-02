@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  IntegrationHttpError,
-  requestIntegrationJson,
-} from "./integration-http";
+import { IntegrationHttpError, requestIntegrationJson } from "./integration-http";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -11,13 +8,16 @@ afterEach(() => {
 
 describe("requestIntegrationJson", () => {
   it("sends a stable request correlation ID and JSON accept header", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const result = await requestIntegrationJson<{ ok: boolean }>(
+      "https://api.example.test/status",
+      {
+        fetcher,
+        requestId: "req-123",
+      },
     );
-    const result = await requestIntegrationJson<{ ok: boolean }>("https://api.example.test/status", {
-      fetcher,
-      requestId: "req-123",
-    });
     const init = fetcher.mock.calls[0]?.[1];
     const headers = new Headers(init?.headers);
 
@@ -28,14 +28,18 @@ describe("requestIntegrationJson", () => {
   });
 
   it("retries a transient GET response and succeeds", async () => {
-    const fetcher = vi.fn<typeof fetch>()
+    const fetcher = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response("busy", { status: 503 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ready: true }), { status: 200 }));
-    const result = await requestIntegrationJson<{ ready: boolean }>("https://api.example.test/health", {
-      fetcher,
-      retries: 1,
-      retryBaseMs: 1,
-    });
+    const result = await requestIntegrationJson<{ ready: boolean }>(
+      "https://api.example.test/health",
+      {
+        fetcher,
+        retries: 1,
+        retryBaseMs: 1,
+      },
+    );
 
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(result.data.ready).toBe(true);
@@ -102,13 +106,19 @@ describe("requestIntegrationJson", () => {
   });
 
   it("honors Retry-After when the provider asks for an immediate retry", async () => {
-    const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response("busy", { status: 429, headers: { "retry-after": "0" } }))
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response("busy", { status: 429, headers: { "retry-after": "0" } }),
+      )
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    const result = await requestIntegrationJson<{ ok: boolean }>("https://api.example.test/limited", {
-      fetcher,
-      retries: 1,
-    });
+    const result = await requestIntegrationJson<{ ok: boolean }>(
+      "https://api.example.test/limited",
+      {
+        fetcher,
+        retries: 1,
+      },
+    );
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(result.data.ok).toBe(true);
   });
@@ -122,14 +132,18 @@ describe("requestIntegrationJson", () => {
   });
 
   it("retries transient network failures for safe requests", async () => {
-    const fetcher = vi.fn<typeof fetch>()
+    const fetcher = vi
+      .fn<typeof fetch>()
       .mockRejectedValueOnce(new TypeError("socket closed"))
       .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
-    const result = await requestIntegrationJson<{ ok: boolean }>("https://api.example.test/health", {
-      fetcher,
-      retries: 1,
-      retryBaseMs: 1,
-    });
+    const result = await requestIntegrationJson<{ ok: boolean }>(
+      "https://api.example.test/health",
+      {
+        fetcher,
+        retries: 1,
+        retryBaseMs: 1,
+      },
+    );
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(result.data.ok).toBe(true);
   });
@@ -148,9 +162,9 @@ describe("requestIntegrationJson", () => {
   });
 
   it("preserves caller headers while adding correlation metadata", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ ok: true }), { status: 200 }),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
     await requestIntegrationJson("https://api.example.test/health", {
       fetcher,
       headers: { Authorization: "Bearer test-token", "X-Client": "timinit-web" },
@@ -160,5 +174,4 @@ describe("requestIntegrationJson", () => {
     expect(headers.get("x-client")).toBe("timinit-web");
     expect(headers.get("x-request-id")).toBeTruthy();
   });
-
 });
