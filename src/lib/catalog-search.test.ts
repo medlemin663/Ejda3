@@ -7,7 +7,8 @@ describe("catalog search normalization", () => {
   });
 
   it("removes PostgREST filter syntax, separators and wildcard characters", () => {
-    expect(normalizeCatalogSearch('x%,name.ilike.*, "or" (a):b')).toBe("x name ilike or a b");
+    expect(normalizeCatalogSearch('x%,name.ilike.*, "or" (a):b!eq.[c]')).toBe("x name ilike or a b eq c");
+    expect(normalizeCatalogSearch("موريتانيا_tractor")).toBe("موريتانيا tractor");
   });
 
   it("collapses whitespace and handles empty input", () => {
