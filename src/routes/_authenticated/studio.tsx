@@ -102,7 +102,9 @@ function StudioPage() {
       if (!business) return [];
       const { data: rows, error } = await supabase
         .from("operations")
-        .select("id,business_id,reference,operation_type,status,amount_mru,created_at,businesses(name)")
+        .select(
+          "id,business_id,reference,operation_type,status,amount_mru,created_at,businesses(name)",
+        )
         .eq("business_id", business.id)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -628,16 +630,33 @@ function StudioPage() {
                 const health = getInventoryHealth(inventory);
                 const metrics = [
                   { label: "إجمالي المنتجات", value: health.total, tone: "" },
-                  { label: "نفد المخزون", value: health.outOfStock, tone: health.outOfStock ? "text-destructive" : "" },
-                  { label: "مخزون منخفض (≤ 5)", value: health.lowStock, tone: health.lowStock ? "text-amber-600" : "" },
-                  { label: "قيمة المخزون النشط", value: formatMRU(health.inventoryValueMru), tone: "" },
+                  {
+                    label: "نفد المخزون",
+                    value: health.outOfStock,
+                    tone: health.outOfStock ? "text-destructive" : "",
+                  },
+                  {
+                    label: "مخزون منخفض (≤ 5)",
+                    value: health.lowStock,
+                    tone: health.lowStock ? "text-amber-600" : "",
+                  },
+                  {
+                    label: "قيمة المخزون النشط",
+                    value: formatMRU(health.inventoryValueMru),
+                    tone: "",
+                  },
                 ];
                 return (
-                  <div className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="ملخص صحة المخزون">
+                  <div
+                    className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4"
+                    aria-label="ملخص صحة المخزون"
+                  >
                     {metrics.map((metric) => (
                       <article key={metric.label} className="surface-card rounded-2xl p-4">
                         <p className="text-xs text-muted-foreground">{metric.label}</p>
-                        <p className={`mt-2 text-xl font-extrabold ${metric.tone}`}>{metric.value}</p>
+                        <p className={`mt-2 text-xl font-extrabold ${metric.tone}`}>
+                          {metric.value}
+                        </p>
                       </article>
                     ))}
                   </div>
@@ -1325,66 +1344,68 @@ function StudioPage() {
                   <div className="space-y-4">
                     {visibleOwnerOperations.map((operation) => (
                       <article key={operation.id} className="surface-card rounded-2xl p-5">
-                    <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="font-extrabold">
-                            {operationLabels[operation.operation_type]}
-                          </h2>
-                          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
-                            {statusLabels[operation.status]}
-                          </span>
+                        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h2 className="font-extrabold">
+                                {operationLabels[operation.operation_type]}
+                              </h2>
+                              <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">
+                                {statusLabels[operation.status]}
+                              </span>
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              {operation.businesses?.name} · {formatDate(operation.created_at)}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                              {operation.reference}
+                            </p>
+                          </div>
+                          <strong className="text-primary">
+                            {formatMRU(operation.amount_mru)}
+                          </strong>
                         </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {operation.businesses?.name} · {formatDate(operation.created_at)}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
-                          {operation.reference}
-                        </p>
-                      </div>
-                      <strong className="text-primary">{formatMRU(operation.amount_mru)}</strong>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-                      {operation.status === "pending" && (
-                        <Button
-                          size="sm"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "confirmed")}
-                        >
-                          تأكيد
-                        </Button>
-                      )}
-                      {["confirmed", "paid"].includes(operation.status) && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "in_progress")}
-                        >
-                          بدء التنفيذ
-                        </Button>
-                      )}
-                      {["confirmed", "paid", "in_progress"].includes(operation.status) && (
-                        <Button
-                          size="sm"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "completed")}
-                        >
-                          إكمال العملية
-                        </Button>
-                      )}
-                      {["pending", "confirmed"].includes(operation.status) && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={transitioning !== null}
-                          onClick={() => transition(operation.id, "cancelled")}
-                        >
-                          إلغاء
-                        </Button>
-                      )}
-                    </div>
-                    </article>
+                        <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
+                          {operation.status === "pending" && (
+                            <Button
+                              size="sm"
+                              disabled={transitioning !== null}
+                              onClick={() => transition(operation.id, "confirmed")}
+                            >
+                              تأكيد
+                            </Button>
+                          )}
+                          {["confirmed", "paid"].includes(operation.status) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={transitioning !== null}
+                              onClick={() => transition(operation.id, "in_progress")}
+                            >
+                              بدء التنفيذ
+                            </Button>
+                          )}
+                          {["confirmed", "paid", "in_progress"].includes(operation.status) && (
+                            <Button
+                              size="sm"
+                              disabled={transitioning !== null}
+                              onClick={() => transition(operation.id, "completed")}
+                            >
+                              إكمال العملية
+                            </Button>
+                          )}
+                          {["pending", "confirmed"].includes(operation.status) && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={transitioning !== null}
+                              onClick={() => transition(operation.id, "cancelled")}
+                            >
+                              إلغاء
+                            </Button>
+                          )}
+                        </div>
+                      </article>
                     ))}
                   </div>
                 )}
