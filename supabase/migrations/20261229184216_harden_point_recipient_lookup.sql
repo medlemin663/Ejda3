@@ -1,4 +1,8 @@
--- Minimize data exposed by recipient resolution and constrain identifier probing.
+-- Reconciled from the live project catalog on 2027-01-02.
+-- The live migration registry already contains version 20261229184216.
+-- This file restores the missing repository-side migration so fresh environments
+-- receive the same lookup rate limit and least-privilege table/function grants.
+-- Recipient full_name is returned for transfer confirmation; referral_code is never returned.
 
 create table if not exists public.point_recipient_lookup_limits (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -7,12 +11,13 @@ create table if not exists public.point_recipient_lookup_limits (
 );
 
 alter table public.point_recipient_lookup_limits enable row level security;
+
 revoke all on table public.point_recipient_lookup_limits from public, anon, authenticated;
+grant all on table public.point_recipient_lookup_limits to service_role;
 
 create or replace function public.resolve_point_recipient(p_identifier text)
 returns table(id uuid, full_name text, referral_code text)
 language plpgsql
-volatile
 security definer
 set search_path = public, pg_temp
 as $function$
@@ -62,5 +67,5 @@ begin
 end;
 $function$;
 
-revoke execute on function public.resolve_point_recipient(text) from public, anon;
+revoke all on function public.resolve_point_recipient(text) from public, anon;
 grant execute on function public.resolve_point_recipient(text) to authenticated, service_role;
