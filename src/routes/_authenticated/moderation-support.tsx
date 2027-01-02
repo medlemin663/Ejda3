@@ -186,12 +186,24 @@ function SupportModerationPage() {
           </select>
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-secondary px-3 py-1.5 font-bold">الإجمالي: {counts.all}</span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">جديد: {counts.open}</span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">قيد المراجعة: {counts.in_review}</span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">بانتظار العميل: {counts.waiting_user}</span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">تم الحل: {counts.resolved}</span>
-          <span className="rounded-full bg-secondary px-3 py-1.5">مغلق: {counts.closed}</span>
+          <span className="rounded-full bg-secondary px-3 py-1.5 font-bold">
+            الإجمالي: {counts.all}
+          </span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">
+            جديد: {counts.open}
+          </span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">
+            قيد المراجعة: {counts.in_review}
+          </span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">
+            بانتظار العميل: {counts.waiting_user}
+          </span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">
+            تم الحل: {counts.resolved}
+          </span>
+          <span className="rounded-full bg-secondary px-3 py-1.5">
+            مغلق: {counts.closed}
+          </span>
         </div>
       </section>
 
