@@ -77,7 +77,8 @@ export function evaluateResponse(response, expected = [200]) {
     isHtml,
     cacheControl: response.headers?.get?.("cache-control") ?? null,
     edgeCacheStatus: response.headers?.get?.("cf-cache-status") ?? response.headers?.get?.("x-cache") ?? null,
-    requestId: response.headers?.get?.("cf-ray") ?? response.headers?.get?.("x-request-id") ?? null,
+    requestId:
+      response.headers?.get?.("cf-ray") ?? response.headers?.get?.("x-request-id") ?? null,
     serverTiming: response.headers?.get?.("server-timing") ?? null,
     securityHeaders,
     missingSecurityHeaders: Object.entries(securityHeaders)
@@ -149,9 +150,7 @@ export async function probeTarget(path, options = {}) {
 
 export async function runHealthChecks(options = {}) {
   const origin = normalizeOrigin(
-    options.origin ??
-      process.env.OPS_HEALTH_BASE_URL ??
-      "https://ejda3.medlemin065.workers.dev",
+    options.origin ?? process.env.OPS_HEALTH_BASE_URL ?? "https://ejda3.medlemin065.workers.dev",
   );
   const paths = options.paths ?? DEFAULT_TARGETS;
   const results = await mapLimit(paths, options.concurrency ?? 3, (path) =>
