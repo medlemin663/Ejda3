@@ -10,7 +10,10 @@ export type MerchantDiscountRule = {
 
 export type MerchantDiscountResult =
   | { eligible: true; subtotalMru: number; discountMru: number; totalMru: number }
-  | { eligible: false; reason: "invalid_rule" | "inactive" | "not_started" | "expired" | "below_minimum" };
+  | {
+      eligible: false;
+      reason: "invalid_rule" | "inactive" | "not_started" | "expired" | "below_minimum";
+    };
 
 const validMoney = (value: number): boolean =>
   Number.isFinite(value) && value >= 0 && Number.isSafeInteger(Math.round(value * 100));
@@ -51,17 +54,12 @@ export function calculateMerchantDiscount(
   }
 
   const subtotalCents = cents(subtotalMru);
-  if (
-    rule.minimumSubtotalMru !== undefined &&
-    subtotalCents < cents(rule.minimumSubtotalMru)
-  ) {
+  if (rule.minimumSubtotalMru !== undefined && subtotalCents < cents(rule.minimumSubtotalMru)) {
     return { eligible: false, reason: "below_minimum" };
   }
 
   const rawDiscountCents =
-    rule.kind === "percentage"
-      ? Math.round((subtotalCents * rule.value) / 100)
-      : cents(rule.value);
+    rule.kind === "percentage" ? Math.round((subtotalCents * rule.value) / 100) : cents(rule.value);
   const cappedDiscountCents =
     rule.maximumDiscountMru === undefined
       ? rawDiscountCents
