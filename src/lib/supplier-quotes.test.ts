@@ -16,7 +16,13 @@ describe("supplier quote comparison", () => {
   it("ranks offers by landed cost including transport and other costs", () => {
     const result = compareSupplierQuotes(10, [
       base,
-      { ...base, supplierId: "supplier-b", supplierName: "المورد ب", unitPriceMru: 110, transportCostMru: 0 },
+      {
+        ...base,
+        supplierId: "supplier-b",
+        supplierName: "المورد ب",
+        unitPriceMru: 110,
+        transportCostMru: 0,
+      },
     ]);
     expect(result.bestValueSupplierId).toBe("supplier-b");
     expect(result.rankedQuotes[0]).toMatchObject({ landedUnitCostMru: 110 });
@@ -45,10 +51,18 @@ describe("supplier quote comparison", () => {
   it("uses lead time and reliability only as tie breakers and flags low reliability", () => {
     const result = compareSupplierQuotes(10, [
       { ...base, leadTimeDays: 6, reliabilityPercent: 65 },
-      { ...base, supplierId: "supplier-b", supplierName: "المورد ب", leadTimeDays: 3, reliabilityPercent: 90 },
+      {
+        ...base,
+        supplierId: "supplier-b",
+        supplierName: "المورد ب",
+        leadTimeDays: 3,
+        reliabilityPercent: 90,
+      },
     ]);
     expect(result.bestValueSupplierId).toBe("supplier-b");
-    expect(result.rankedQuotes[1]).toMatchObject({ reasons: expect.arrayContaining(["موثوقية المورد منخفضة"]) });
+    expect(result.rankedQuotes[1]).toMatchObject({
+      reasons: expect.arrayContaining(["موثوقية المورد منخفضة"]),
+    });
   });
 
   it("rejects invalid quantities, costs, duplicate ids and reliability", () => {
