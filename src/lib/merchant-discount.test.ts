@@ -5,9 +5,7 @@ describe("merchant discount campaign rules", () => {
   const now = new Date("2026-12-31T12:00:00.000Z");
 
   it("calculates a percentage discount and rounds to the nearest centime", () => {
-    expect(
-      calculateMerchantDiscount(1250, { kind: "percentage", value: 12.5 }, now),
-    ).toEqual({
+    expect(calculateMerchantDiscount(1250, { kind: "percentage", value: 12.5 }, now)).toEqual({
       eligible: true,
       subtotalMru: 1250,
       discountMru: 156.25,
@@ -16,9 +14,7 @@ describe("merchant discount campaign rules", () => {
   });
 
   it("applies fixed discounts without allowing the total to become negative", () => {
-    expect(
-      calculateMerchantDiscount(80, { kind: "fixed", value: 120 }, now),
-    ).toEqual({
+    expect(calculateMerchantDiscount(80, { kind: "fixed", value: 120 }, now)).toEqual({
       eligible: true,
       subtotalMru: 80,
       discountMru: 80,
@@ -47,15 +43,17 @@ describe("merchant discount campaign rules", () => {
       endsAt: "2027-01-01T00:00:00.000Z",
     };
     expect(calculateMerchantDiscount(100, rule, now).eligible).toBe(true);
-    expect(
-      calculateMerchantDiscount(100, rule, new Date("2027-01-01T00:00:00.000Z")),
-    ).toEqual({ eligible: false, reason: "expired" });
+    expect(calculateMerchantDiscount(100, rule, new Date("2027-01-01T00:00:00.000Z"))).toEqual({
+      eligible: false,
+      reason: "expired",
+    });
   });
 
   it("rejects malformed rules and inactive campaigns", () => {
-    expect(
-      calculateMerchantDiscount(100, { kind: "percentage", value: 101 }, now),
-    ).toEqual({ eligible: false, reason: "invalid_rule" });
+    expect(calculateMerchantDiscount(100, { kind: "percentage", value: 101 }, now)).toEqual({
+      eligible: false,
+      reason: "invalid_rule",
+    });
     expect(
       calculateMerchantDiscount(100, { kind: "fixed", value: 10, active: false }, now),
     ).toEqual({ eligible: false, reason: "inactive" });
