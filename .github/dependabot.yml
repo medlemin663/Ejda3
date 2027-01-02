@@ -6,6 +6,18 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    groups:
+      production-patch-and-minor:
+        applies-to: version-updates
+        update-types:
+          - patch
+          - minor
+      security-updates:
+        applies-to: security-updates
+        update-types:
+          - patch
+          - minor
+          - major
     labels:
       - dependencies
       - security
@@ -16,6 +28,12 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    groups:
+      github-actions-patch-and-minor:
+        applies-to: version-updates
+        update-types:
+          - patch
+          - minor
     labels:
       - dependencies
       - github-actions
