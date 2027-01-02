@@ -100,4 +100,65 @@ describe("requestIntegrationJson", () => {
     });
     expect(result.requestId).toBe("provider-456");
   });
+
+  it("honors Retry-After when the provider asks for an immediate retry", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("busy", { status: 429, headers: { "retry-after": "0" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const result = await requestIntegrationJson<{ ok: boolean }>("https://api.example.test/limited", {
+      fetcher,
+      retries: 1,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(result.data.ok).toBe(true);
+  });
+
+  it("does not retry authentication and permission failures", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("denied", { status: 401 }));
+    await expect(
+      requestIntegrationJson("https://api.example.test/private", { fetcher, retries: 3 }),
+    ).rejects.toMatchObject({ code: "http", status: 401 });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries transient network failures for safe requests", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("socket closed"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    const result = await requestIntegrationJson<{ ok: boolean }>("https://api.example.test/health", {
+      fetcher,
+      retries: 1,
+      retryBaseMs: 1,
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(result.data.ok).toBe(true);
+  });
+
+  it("does not start a request when the caller has already cancelled it", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(
+      requestIntegrationJson("https://api.example.test/health", {
+        fetcher,
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ code: "aborted" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("preserves caller headers while adding correlation metadata", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ ok: true }), { status: 200 }),
+    );
+    await requestIntegrationJson("https://api.example.test/health", {
+      fetcher,
+      headers: { Authorization: "Bearer test-token", "X-Client": "timinit-web" },
+    });
+    const headers = new Headers(fetcher.mock.calls[0]?.[1]?.headers);
+    expect(headers.get("authorization")).toBe("Bearer test-token");
+    expect(headers.get("x-client")).toBe("timinit-web");
+    expect(headers.get("x-request-id")).toBeTruthy();
+  });
+
 });
