@@ -3,13 +3,19 @@ export interface BackupManifestFile {
   sizeBytes: number;
   sha256: string;
 }
+
 export interface BackupManifest {
   createdAt: string;
   source: string;
   files: BackupManifestFile[];
 }
+
 export function validateManifest(manifest: BackupManifest): true;
-export function verifyBackupManifest(manifest: BackupManifest, rootDirectory: string): Promise<{
+
+export function verifyBackupManifest(
+  manifest: BackupManifest,
+  rootDirectory: string,
+): Promise<{
   ok: boolean;
   source: string;
   createdAt: string;
