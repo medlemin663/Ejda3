@@ -163,7 +163,6 @@ describe("parcel shipment lifecycle", () => {
   });
 });
 
-
 describe("public shipment tracking timeline", () => {
   it("keeps only known statuses and valid timestamps in chronological order", () => {
     expect(
