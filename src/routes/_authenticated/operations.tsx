@@ -117,12 +117,18 @@ function OperationsPage() {
           ))}
         </div>
       )}
-      <AlertDialog open={cancelTarget !== null} onOpenChange={(open) => { if (!open && loading === null) setCancelTarget(null); }}>
+      <AlertDialog
+        open={cancelTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && loading === null) setCancelTarget(null);
+        }}
+      >
         <AlertDialogContent dir="rtl">
           <AlertDialogHeader>
             <AlertDialogTitle>تأكيد إلغاء العملية</AlertDialogTitle>
             <AlertDialogDescription>
-              هل تريد إلغاء هذه العملية؟ قد لا يمكن التراجع عن الإلغاء بعد تسجيله، وقد تتغير حالة الطلب إذا بدأ النشاط بتنفيذه.
+              هل تريد إلغاء هذه العملية؟ قد لا يمكن التراجع عن الإلغاء بعد تسجيله، وقد تتغير حالة
+              الطلب إذا بدأ النشاط بتنفيذه.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
