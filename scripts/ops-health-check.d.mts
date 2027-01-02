@@ -45,7 +45,10 @@ export function mapLimit<T, R>(
 ): Promise<R[]>;
 
 export function isRetryableStatus(status: number): boolean;
-export function validateBody(kind: string | undefined, body: Uint8Array): { ok: boolean; detail: string };
+export function validateBody(
+  kind: string | undefined,
+  body: Uint8Array,
+): { ok: boolean; detail: string };
 
 export function evaluateResponse(
   response: Pick<Response, "status" | "headers">,
