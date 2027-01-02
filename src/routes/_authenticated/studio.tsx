@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { accountQuery } from "@/lib/queries";
+import { getInventoryHealth } from "@/lib/inventory-health";
 import { formatDate, formatMRU, operationLabels, statusLabels } from "@/lib/format";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -603,6 +604,42 @@ function StudioPage() {
                   تحديث القائمة
                 </Button>
               </div>
+              {(() => {
+                const health = getInventoryHealth(inventory);
+                const metrics = [
+                  { label: "إجمالي المنتجات", value: health.total, tone: "" },
+                  {
+                    label: "نفد المخزون",
+                    value: health.outOfStock,
+                    tone: health.outOfStock ? "text-destructive" : "",
+                  },
+                  {
+                    label: "مخزون منخفض (≤ 5)",
+                    value: health.lowStock,
+                    tone: health.lowStock ? "text-amber-600" : "",
+                  },
+                  {
+                    label: "قيمة المخزون النشط",
+                    value: formatMRU(health.inventoryValueMru),
+                    tone: "",
+                  },
+                ];
+                return (
+                  <div
+                    className="mb-5 grid grid-cols-2 gap-3 xl:grid-cols-4"
+                    aria-label="ملخص صحة المخزون"
+                  >
+                    {metrics.map((metric) => (
+                      <article key={metric.label} className="surface-card rounded-2xl p-4">
+                        <p className="text-xs text-muted-foreground">{metric.label}</p>
+                        <p className={`mt-2 text-xl font-extrabold ${metric.tone}`}>
+                          {metric.value}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                );
+              })()}
               {inventory.length === 0 ? (
                 <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                   لا توجد منتجات في متاجرك حتى الآن. أضف أول منتج من النموذج أعلاه.
