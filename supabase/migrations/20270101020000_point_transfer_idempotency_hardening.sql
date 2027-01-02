@@ -99,6 +99,12 @@ begin
         message = 'Idempotency key was already used with a different transfer payload';
     end if;
 
+    -- A server retry may have created a fresh short-lived approval before
+    -- reaching this RPC. Consume that duplicate approval as part of the replay.
+    update public.point_transfer_approvals
+       set used_at = coalesce(used_at, now())
+     where id = p_approval_id;
+
     return v_existing.id;
   end if;
 
