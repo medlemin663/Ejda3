@@ -12,11 +12,17 @@ export type LiveProductSnapshot = {
   store_id: string;
 };
 
+export type CheckoutFailureReason =
+  | "missing_product"
+  | "invalid_snapshot"
+  | "insufficient_stock"
+  | "price_changed";
+
 export type CheckoutPreflight =
   | { ok: true; lines: CheckoutCartLine[] }
   | {
       ok: false;
-      reason: "missing_product" | "invalid_snapshot" | "insufficient_stock" | "price_changed";
+      reason: CheckoutFailureReason;
       lines: CheckoutCartLine[];
       changedProductIds: string[];
     };
@@ -37,7 +43,7 @@ export function reconcileCheckoutCart(
 
   const refreshed: CheckoutCartLine[] = [];
   const changedProductIds: string[] = [];
-  let failure: CheckoutPreflight extends { ok: false; reason: infer R } ? R | null : never = null;
+  let failure: CheckoutFailureReason | null = null;
 
   for (const line of cart) {
     const product = byId.get(line.id);
