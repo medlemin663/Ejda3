@@ -76,14 +76,8 @@ export function evaluateResponse(response, expected = [200]) {
     contentType,
     isHtml,
     cacheControl: response.headers?.get?.("cache-control") ?? null,
-    edgeCacheStatus:
-      response.headers?.get?.("cf-cache-status") ??
-      response.headers?.get?.("x-cache") ??
-      null,
-    requestId:
-      response.headers?.get?.("cf-ray") ??
-      response.headers?.get?.("x-request-id") ??
-      null,
+    edgeCacheStatus: response.headers?.get?.("cf-cache-status") ?? response.headers?.get?.("x-cache") ?? null,
+    requestId: response.headers?.get?.("cf-ray") ?? response.headers?.get?.("x-request-id") ?? null,
     serverTiming: response.headers?.get?.("server-timing") ?? null,
     securityHeaders,
     missingSecurityHeaders: Object.entries(securityHeaders)
@@ -126,7 +120,8 @@ export async function probeTarget(path, options = {}) {
         await sleep(Math.min(250 * 2 ** attempt, 2_000));
         continue;
       }
-      const pass = evaluation.ok && (!strictHeaders || evaluation.missingSecurityHeaders.length === 0);
+      const pass =
+        evaluation.ok && (!strictHeaders || evaluation.missingSecurityHeaders.length === 0);
       return {
         path,
         url: redactUrl(url),
@@ -153,8 +148,11 @@ export async function probeTarget(path, options = {}) {
 }
 
 export async function runHealthChecks(options = {}) {
-  const origin = normalizeOrigin(options.origin ?? process.env.OPS_HEALTH_BASE_URL ??
-    "https://ejda3.medlemin065.workers.dev");
+  const origin = normalizeOrigin(
+    options.origin ??
+      process.env.OPS_HEALTH_BASE_URL ??
+      "https://ejda3.medlemin065.workers.dev",
+  );
   const paths = options.paths ?? DEFAULT_TARGETS;
   const results = await mapLimit(paths, options.concurrency ?? 3, (path) =>
     probeTarget(path, { ...options, origin }),
@@ -187,20 +185,26 @@ async function main() {
     for (const result of report.results) {
       const state = result.pass ? "PASS" : "FAIL";
       const latency = result.latencyMs === null ? "n/a" : `${result.latencyMs}ms`;
-      process.stdout.write(`${state} ${result.path}: HTTP ${result.status} ${latency} attempts=${result.attempts}\n`);
+      process.stdout.write(
+        `${state} ${result.path}: HTTP ${result.status} ${latency} attempts=${result.attempts}\n`,
+      );
       if (result.missingSecurityHeaders?.length) {
         process.stdout.write(`  missing headers: ${result.missingSecurityHeaders.join(", ")}\n`);
       }
       if (result.error) process.stdout.write(`  error: ${result.error}\n`);
     }
-    process.stdout.write(`\nOperational health: ${report.passed}/${report.total} passed; p95=${report.latencyMs.p95 ?? "n/a"}ms\n`);
+    process.stdout.write(
+      `\nOperational health: ${report.passed}/${report.total} passed; p95=${report.latencyMs.p95 ?? "n/a"}ms\n`,
+    );
   }
   process.exitCode = report.ok ? 0 : 1;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   main().catch((error) => {
-    process.stderr.write(`Health check failed: ${error instanceof Error ? error.message : "unknown error"}\n`);
+    process.stderr.write(
+      `Health check failed: ${error instanceof Error ? error.message : "unknown error"}\n`,
+    );
     process.exitCode = 1;
   });
 }
