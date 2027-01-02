@@ -77,8 +77,7 @@ export function evaluateResponse(response, expected = [200]) {
     isHtml,
     cacheControl: response.headers?.get?.("cache-control") ?? null,
     edgeCacheStatus:
-      response.headers?.get?.("cf-cache-status") ??
-      response.headers?.get?.("x-cache") ??
+      response.headers?.get?.("cf-cache-status") ?? response.headers?.get?.("x-cache") ??
       null,
     requestId: response.headers?.get?.("cf-ray") ?? response.headers?.get?.("x-request-id") ?? null,
     serverTiming: response.headers?.get?.("server-timing") ?? null,
