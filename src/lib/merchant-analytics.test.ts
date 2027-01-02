@@ -3,12 +3,14 @@ import { summarizeMerchantOperations } from "./merchant-analytics";
 
 describe("merchant analytics breakdown", () => {
   it("separates completed, pending and cancelled operation value", () => {
-    expect(summarizeMerchantOperations([
-      { status: "completed", amount_mru: 100 },
-      { status: "confirmed", amount_mru: "50" },
-      { status: "in_progress", amount_mru: 25 },
-      { status: "cancelled", amount_mru: 20 },
-    ])).toEqual({
+    expect(
+      summarizeMerchantOperations([
+        { status: "completed", amount_mru: 100 },
+        { status: "confirmed", amount_mru: "50" },
+        { status: "in_progress", amount_mru: 25 },
+        { status: "cancelled", amount_mru: 20 },
+      ]),
+    ).toEqual({
       operationCount: 4,
       completedCount: 1,
       pendingCount: 2,
