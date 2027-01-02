@@ -15,6 +15,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  appendAppointmentNote,
+  appointmentNotePrompts,
+  APPOINTMENT_NOTE_MAX_LENGTH,
+} from "@/lib/appointment-note";
 
 export const Route = createFileRoute("/services")({
   validateSearch: z.object({
@@ -305,13 +310,30 @@ function ServicesPage() {
               <Label htmlFor="appointment-notes">تفاصيل الخدمة</Label>
               <Textarea
                 id="appointment-notes"
-                maxLength={1000}
+                maxLength={APPOINTMENT_NOTE_MAX_LENGTH}
                 disabled={loading}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 className="mt-2"
                 placeholder="اشرح لمقدم الخدمة ما تحتاجه..."
               />
+              <div className="mt-2 flex flex-wrap gap-2">
+                {appointmentNotePrompts.map((prompt) => (
+                  <Button
+                    key={prompt}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={loading || notes.includes(prompt)}
+                    onClick={() => setNotes((current) => appendAppointmentNote(current, prompt))}
+                  >
+                    + {prompt}
+                  </Button>
+                ))}
+              </div>
+              <p className="mt-2 text-end text-xs text-muted-foreground" aria-live="polite">
+                {notes.length}/{APPOINTMENT_NOTE_MAX_LENGTH} حرفاً
+              </p>
             </div>
             <div className="mt-5 flex items-center justify-between rounded-xl bg-muted p-4">
               <span className="text-sm">سعر الخدمة</span>
