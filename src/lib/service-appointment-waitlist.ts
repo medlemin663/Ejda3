@@ -7,25 +7,33 @@ export type AppointmentWaitlistInput = {
 };
 
 export type AppointmentWaitlistIssue =
-  "service_required" | "invalid_date" | "date_in_past" | "invalid_time_window" | "note_too_long";
+  | "service_required"
+  | "invalid_date"
+  | "date_in_past"
+  | "invalid_time_window"
+  | "note_too_long";
+
+function isCalendarDate(value: string): boolean {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
 
 export function validateAppointmentWaitlistInput(
   input: AppointmentWaitlistInput,
   today = new Date().toISOString().slice(0, 10),
 ): AppointmentWaitlistIssue[] {
   const issues: AppointmentWaitlistIssue[] = [];
-  if (!input.serviceId.trim() || input.serviceId.length > 100) issues.push("service_required");
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(input.preferredDate) ||
-    !Number.isFinite(Date.parse(input.preferredDate + "T00:00:00Z"))
-  ) {
+  const serviceId = input.serviceId.trim();
+  if (!serviceId || serviceId.length > 100) issues.push("service_required");
+  if (!isCalendarDate(input.preferredDate)) {
     issues.push("invalid_date");
-  } else if (input.preferredDate < today) {
+  } else if (!isCalendarDate(today) || input.preferredDate < today) {
     issues.push("date_in_past");
   }
   const from = input.preferredTimeFrom?.trim() ?? "";
   const until = input.preferredTimeUntil?.trim() ?? "";
-  const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  const validTime = (value: string) => /^([01]\\d|2[0-3]):[0-5]\\d$/.test(value);
   if ((from || until) && (!validTime(from) || !validTime(until) || from >= until)) {
     issues.push("invalid_time_window");
   }
@@ -39,16 +47,26 @@ export type AppointmentWaitlistCandidate = {
   durationMinutes: number;
 };
 
-/** Advisory slot match; provider availability and booking must be rechecked by the server. */
+/**
+ * Advisory slot match only. Date and time are compared in UTC; the server must
+ * re-check the provider's local timezone, live availability and booking rules.
+ */
 export function matchesAppointmentWaitlist(
   request: AppointmentWaitlistInput,
   slot: AppointmentWaitlistCandidate,
 ): boolean {
-  if (request.serviceId !== slot.serviceId || !Number.isFinite(Date.parse(slot.startsAt))) {
+  const startsAt = new Date(slot.startsAt);
+  if (
+    request.serviceId.trim() !== slot.serviceId ||
+    !Number.isFinite(startsAt.getTime()) ||
+    !Number.isInteger(slot.durationMinutes) ||
+    slot.durationMinutes <= 0 ||
+    !isCalendarDate(request.preferredDate)
+  ) {
     return false;
   }
-  if (slot.startsAt.slice(0, 10) !== request.preferredDate) return false;
-  const time = slot.startsAt.slice(11, 16);
+  if (startsAt.toISOString().slice(0, 10) !== request.preferredDate) return false;
+  const time = startsAt.toISOString().slice(11, 16);
   const from = request.preferredTimeFrom?.trim();
   const until = request.preferredTimeUntil?.trim();
   return !(from && until) || (time >= from && time <= until);
