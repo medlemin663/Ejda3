@@ -131,6 +131,19 @@ using (owner_id = (select auth.uid()) or broker_id = (select auth.uid()));
 grant usage on schema public, storage to authenticated, anon, service_role;
 grant select on storage.buckets to authenticated, anon, service_role;
 
+-- Reproduce the live trigger-function grant so the migration is regression-tested.
+create function public.protect_business_referral()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as 'BEGIN RETURN NEW; END;';
+grant execute on function public.protect_business_referral() to anon, authenticated;
+create table public.referral_guard_fixture (id integer primary key);
+create trigger referral_guard_fixture_before_insert
+before insert on public.referral_guard_fixture
+for each row execute function public.protect_business_referral();
+
 insert into auth.users (id, email) values
   ('33333333-3333-4333-8333-333333333333', null),
   ('55555555-5555-4555-8555-555555555555', 'not-eligible@example.invalid');
@@ -160,7 +173,26 @@ values (
   '22222222-2222-4222-8222-222222222222'
 );
 
-\ir ../migrations/20261225113000_live_database_security_regressions.sql
+\ir ../migrations/20261225164135_live_database_security_regressions.sql
+\ir ../migrations/20261229184211_revoke_public_trigger_function_execution.sql
+\ir ../migrations/20261229184216_harden_point_recipient_lookup.sql
+\ir ../migrations/20270102090000_harden_referral_trigger_search_path.sql
+
+-- Trigger execution remains intact after revoking direct API execution.
+insert into public.referral_guard_fixture (id) values (1);
+
+-- SECURITY DEFINER trigger helper has an explicit trusted search path.
+do $referral_search_path$
+begin
+  if not exists (
+    select 1 from pg_proc
+    where oid = 'public.protect_business_referral()'::regprocedure
+      and proconfig @> array['search_path=public, pg_temp']::text[]
+  ) then
+    raise exception 'FAIL: referral trigger function search_path is not hardened';
+  end if;
+end;
+$referral_search_path$;
 
 -- DB-05: the first-admin bootstrap rejects NULL and non-eligible emails.
 set local role authenticated;
@@ -309,6 +341,20 @@ begin
 end;
 $$;
 
+-- Agreement terms remain visible only to the owner and the named broker.
+do $$
+declare visible_count integer;
+begin
+  select count(*) into visible_count
+  from public.brokerage_agreements
+  where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+
+  if visible_count <> 0 then
+    raise exception 'FAIL: unrelated user can read private brokerage agreement terms';
+  end if;
+end;
+$$;
+
 -- DB-03: business owner may edit ordinary fields, but not self-assign a higher trust level.
 select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
 update public.businesses
@@ -342,6 +388,24 @@ do $anon_check$
 begin
   if has_function_privilege('anon', 'public.has_role(uuid, public.app_role)', 'EXECUTE') then
     raise exception 'FAIL: anon can execute the role lookup RPC';
+  end if;
+  if has_table_privilege('anon', 'public.brokerage_agreements', 'SELECT') then
+    raise exception 'FAIL: anon has direct access to private brokerage agreements';
+  end if;
+  if has_function_privilege('anon', 'public.protect_business_referral()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.protect_business_referral()', 'EXECUTE') then
+    raise exception 'FAIL: API roles can execute the internal referral trigger function';
+  end if;
+  if has_function_privilege('anon', 'public.resolve_point_recipient(text)', 'EXECUTE') then
+    raise exception 'FAIL: anon can resolve point recipients';
+  end if;
+  if not has_function_privilege('authenticated', 'public.resolve_point_recipient(text)', 'EXECUTE') then
+    raise exception 'FAIL: authenticated cannot resolve a point recipient';
+  end if;
+  if has_table_privilege('anon', 'public.point_recipient_lookup_limits', 'SELECT')
+    or has_table_privilege('authenticated', 'public.point_recipient_lookup_limits', 'SELECT')
+    or has_table_privilege('authenticated', 'public.point_recipient_lookup_limits', 'INSERT') then
+    raise exception 'FAIL: API roles have direct access to the private recipient lookup limiter';
   end if;
 end;
 $anon_check$;
@@ -397,6 +461,6 @@ begin
 end;
 $$;
 
-select 'PASS: bootstrap and RPC guards, role privacy (including missing-subject sessions), brokerage visibility, business verification, and storage limits' as result;
+select 'PASS: bootstrap and RPC guards, role privacy, brokerage visibility, business verification, storage limits, and internal trigger ACLs' as result;
 
 rollback;

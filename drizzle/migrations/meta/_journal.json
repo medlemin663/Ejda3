@@ -73,25 +73,60 @@
       "breakpoints": true
     },
     {
-      "idx": 10,
+      "version": "7",
+      "when": 1797466379382,
+      "tag": "0010_timinit_operation_transition_state_machine",
+      "breakpoints": true,
+      "idx": 10
+    },
+    {
+      "idx": 11,
       "version": "7",
       "when": 1797466421967,
       "tag": "0010_timinit_points_transfers_redemptions_admin",
       "breakpoints": true
     },
     {
-      "idx": 11,
+      "idx": 12,
       "version": "7",
       "when": 1797466453276,
       "tag": "0011_timinit_notifications_reminders_support",
       "breakpoints": true
     },
     {
-      "idx": 12,
+      "version": "7",
+      "when": 1797466453277,
+      "tag": "0011_timinit_financial_refund_state",
+      "breakpoints": true,
+      "idx": 13
+    },
+    {
+      "idx": 14,
       "version": "7",
       "when": 1797590195960,
       "tag": "0012_bind_listing_media_reads_to_owner",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "when": 1797590195961,
+      "tag": "0012_timinit_cash_collection_idempotency",
+      "breakpoints": true,
+      "idx": 15
+    },
+    {
+      "version": "7",
+      "when": 1797590195962,
+      "tag": "0013_timinit_ledger_balance_enforcement",
+      "breakpoints": true,
+      "idx": 16
+    },
+    {
+      "version": "7",
+      "when": 1797590195963,
+      "tag": "0014_timinit_commission_close_idempotency",
+      "breakpoints": true,
+      "idx": 17
     }
   ]
 }

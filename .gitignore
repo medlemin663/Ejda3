@@ -60,3 +60,7 @@ twa/manifest-checksum.txt
 
 # Safe-release gate local state
 scripts/.safe-release-state.json
+
+# Playwright output
+playwright-report/
+test-results/
