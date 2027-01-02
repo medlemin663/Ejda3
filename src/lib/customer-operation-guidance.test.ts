@@ -10,7 +10,7 @@ describe("customer operation guidance", () => {
   ] as const)(
     "returns a relevant discovery destination for completed %s operations",
     (type, route) => {
-    const guidance = getCustomerOperationGuidance("completed", type);
+      const guidance = getCustomerOperationGuidance("completed", type);
       expect(guidance.destination).toBe(route);
       expect(guidance.actionLabel).toBe("استكشف المزيد");
     },
